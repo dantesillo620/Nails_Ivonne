@@ -6,7 +6,7 @@
 # Crea public/images/trabajos/web/<id>-480.webp, -960.webp y -1440.webp
 # (sin ampliar fotos pequeñas), la vista previa para WhatsApp en
 # public/images/trabajos/og/<id>.jpg (800 px, sin datos EXIF ni ubicación)
-# e imprime el INSERT para registrar el diseño en MySQL.
+# e imprime el INSERT para registrar el diseño en la base (Postgres).
 # El original no se modifica. Requiere `sips` (incluido en macOS) y `cwebp`
 # y `dwebp` (brew install webp).
 set -euo pipefail
@@ -57,12 +57,13 @@ LIST=$(IFS=,; echo "${WIDTHS[*]}")
 UPPER="$(echo "$ID" | tr '[:lower:]' '[:upper:]')"
 
 echo
-echo "Registra el diseño en la base de datos (cuando exista el panel, se subirá desde ahí)."
-echo "Completa título, alt y categoría (1 clasicos, 2 brillo, 3 arte) y ejecútalo en MySQL:"
+echo "Lo normal es subir la foto desde el panel (/admin). Para registrarla a mano, completa"
+echo "título, alt y categoría (clasicos, brillo o arte) y ejecútalo en Neon (SQL Editor):"
 echo
 echo "  INSERT INTO trabajos (codigo, titulo, alt, categoria_id, destacado, visible, orden,"
-echo "    imagen_base, imagen_ancho, imagen_alto, imagen_anchos, created, modified)"
-echo "  VALUES ('$UPPER', 'TÍTULO', 'Describe lo que se ve en la foto.', 3, 0, 1, 0,"
-echo "    '/images/trabajos/web/$ID', $W, $H, '$LIST', NOW(), NOW());"
+echo "    imagen_base, imagen_ancho, imagen_alto, imagen_anchos)"
+echo "  VALUES ('$UPPER', 'TÍTULO', 'Describe lo que se ve en la foto.',"
+echo "    (SELECT id FROM categorias WHERE slug = 'arte'), false, true, 0,"
+echo "    '/images/trabajos/web/$ID', $W, $H, '$LIST');"
 echo
 echo "Aparece en el sitio al recargar; con 'orden' 0 sale primero en el catálogo."

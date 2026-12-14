@@ -1,11 +1,12 @@
 # Nails Ivonne
 
 Sitio web de Nails Ivonne hecho con Angular 22 y **prerenderizado (SSG)**: la página se
-genera como HTML estático con su SEO incluido y se puede publicar en Vercel o en cualquier
-hosting (Hostinger, Apache).
+genera como HTML estático con su SEO incluido.
 
-El backend (CakePHP 5 + MySQL) está en [`api/`](api/README.md): el catálogo vive en la base de
-datos y el sitio lo lee de `/api` (ver [Catálogo](#catálogo)).
+Está publicado en **https://nails-ivonne.vercel.app** (Vercel, plan gratis). La API son funciones
+de Vercel en TypeScript ([`api/`](api/)) con una base **Postgres en Neon** y las fotos del panel en
+**Vercel Blob**: el catálogo, las citas y la cuenta de Ivonne viven en la base y el sitio los lee de
+`/api` (ver [Catálogo](#catálogo)). No hace falta comprar dominio ni hosting.
 
 ## Requisitos
 
@@ -16,8 +17,11 @@ datos y el sitio lo lee de `/api` (ver [Catálogo](#catálogo)).
 | Comando | Qué hace |
 |---|---|
 | `npm start` | Servidor de desarrollo en http://localhost:4200; `/api` va a la API local |
-| `npm run build` | Descarga el catálogo de la API y genera el sitio en `dist/nails-ivonne/browser` |
-| `npx ng test` | Ejecuta las pruebas |
+| `npm run api` | API local en el puerto 8765, con su propia base (no toca producción) |
+| `npm run build` | Descarga el catálogo y genera el sitio en `dist/nails-ivonne/browser` |
+| `npx ng test` | Pruebas del sitio |
+| `npm run test:api` | Pruebas de la API (con un Postgres en memoria) |
+| `npm run db -- <acción>` | Administra la base de producción (ver [Base de datos](#base-de-datos)) |
 | `npm run iconos` | Vuelve a generar los íconos de las apps instalables desde `public/brand/app/*.svg` (macOS) |
 | `npm run fotos -- "<archivo>" ni-37` | Genera las copias WebP y la vista previa JPEG de una foto nueva (macOS) |
 
@@ -56,21 +60,23 @@ Todo está en **`src/app/core/site.config.ts`**:
 
 ## Catálogo
 
-Los diseños están en MySQL (tabla `trabajos`) y la API los entrega en `GET /api/catalogo`.
+Los diseños están en Postgres (tabla `trabajos`) y la API los entrega en `GET /api/catalogo`.
 
-- **Al compilar**, `scripts/catalogo.mjs` descarga el catálogo y lo guarda en
-  `src/app/data/catalogo.json` (se sube a git). Con esa copia se prerenderiza una página por
-  diseño, con su SEO y su vista previa para WhatsApp, y es lo primero que ve la clienta.
-  - `API_URL` elige la API (por defecto `http://127.0.0.1:8765`, la local).
-  - Si la API no responde se usa la copia guardada. Para publicar usa la API de producción con
-    `CATALOGO_ESTRICTO=1`, así el build falla en lugar de salir con un catálogo viejo (o con las
-    fotos de prueba de tu computadora).
+- **Al compilar**, `scripts/catalogo.ts` guarda el catálogo en `src/app/data/catalogo.json`
+  (se sube a git). Con esa copia se prerenderiza una página por diseño, con su SEO y su vista
+  previa para WhatsApp, y es lo primero que ve la clienta.
+  - En Vercel lo lee directo de la base. Si no puede, el build falla en lugar de salir con un
+    catálogo viejo.
+  - En tu computadora lo pide a la API local (`npm run api`, o la que diga `API_URL`). Si no
+    responde se usa la copia guardada.
 - **En el navegador**, `CatalogoService` pide el catálogo fresco a `/api/catalogo` después
   del primer render. Lo que se agregue u oculte en la base aparece **sin volver a compilar**.
-- **Un diseño nuevo** no tiene página prerenderizada. En Hostinger, el `.htaccess` manda
-  `/disenos/ni-37` a la API, que devuelve el sitio con el título y la foto del diseño en las meta
-  tags (WhatsApp y Google no ejecutan JavaScript). Lo mismo con `/sitemap.xml`, que incluye
-  todos los diseños visibles.
+- **Un diseño nuevo** no tiene página prerenderizada. `vercel.json` manda `/disenos/ni-37` a la
+  API, que devuelve el sitio con el título y la foto del diseño en las meta tags (WhatsApp y
+  Google no ejecutan JavaScript). Lo mismo con `/sitemap.xml`, que incluye todos los diseños
+  visibles.
+- **Las fotos que sube Ivonne** se guardan en Vercel Blob (`trabajos/web/` y `trabajos/og/`):
+  su `imagen.base` es una URL completa. Las del repositorio siguen en `/images/trabajos`.
 - **Un diseño oculto** que todavía tiene página prerenderizada pasa a la página 404 en cuanto
   llega el catálogo fresco. Desaparece del todo con el siguiente build.
 
@@ -95,14 +101,13 @@ Desde el celular o la computadora, Ivonne:
 
 Los cambios se ven en el sitio al recargar, sin compilar.
 
-- La cuenta se crea en el servidor con `bin/cake usuario crear <correo> "<nombre>"`; la
-  contraseña se pide sin mostrarse (ver [`api/README.md`](api/README.md)).
+- La cuenta se crea con `npm run db -- usuario <correo> "<nombre>"`; la contraseña se pide sin
+  mostrarse. El mismo comando cambia la contraseña de una cuenta que ya existe.
 - La sesión dura 30 días sin actividad. Después de 5 intentos fallidos hay que esperar 15 minutos.
 - El panel no se prerenderiza, no se indexa (`noindex` y `robots.txt`) y su código solo lo
   descarga quien entra a `/admin`.
 
-`npm run fotos` sigue sirviendo para preparar fotos a mano (imprime el `INSERT` para MySQL),
-pero el camino normal es el panel.
+`npm run fotos` sigue sirviendo para preparar fotos a mano, pero el camino normal es el panel.
 
 ## App instalable y avisos
 
@@ -120,7 +125,10 @@ El sitio compilado es una **PWA** (service worker de Angular, `ngsw-config.json`
   una recarga completa, para no mezclar archivos de dos versiones.
 - **Avisos (Web Push)** en la pestaña *Avisos* del panel: *Nueva cita por confirmar* cada vez que
   alguien aparta (al tocarlo abre la semana de la cita), un **recordatorio antes de cada cita**
-  (Ivonne elige con cuánta anticipación, o lo apaga) y un resumen del día cada mañana. A las
+  (Ivonne elige con cuánta anticipación, o lo apaga) y un resumen del día cada mañana a las 8:00.
+  Los dos últimos los corre **Vercel Schedules** (`schedules` en `vercel.json`, funciones de
+  `api/cron/`). En el plan gratis la tarea corre cada 15 minutos con hasta 15 de retraso, así que
+  el recordatorio llega entre la anticipación elegida y media hora antes (dice cuánto falta). A las
   clientas no se les manda nada automático: Ivonne les escribe por WhatsApp desde el panel. Se activan
   en cada dispositivo. **En iPhone y iPad solo funcionan con el panel instalado en la pantalla de
   inicio** (iOS 16.4 o más reciente): es una regla de Apple. El panel lo explica paso a paso.
@@ -157,19 +165,36 @@ src/app/
 
 ## Desarrollo local
 
-1. Enciende MySQL en MAMP y levanta la API (ver [`api/README.md`](api/README.md)):
-   `cd api && $PHP /opt/homebrew/bin/composer serve`.
+1. `npm run api`: la API local con una base Postgres propia (PGlite en `.dev/db`) y las fotos
+   en `.dev/fotos`. La primera vez carga el catálogo y crea la cuenta del panel
+   `demo@nailsivonne.mx` / `demo-ivonne-123`. Nunca toca la base de producción.
 2. En otra terminal, `npm start`. El proxy (`proxy.conf.json`) manda `/api/*` a la API.
 
 Sin la API el sitio también funciona: muestra la copia de `catalogo.json`.
 
+## Base de datos
+
+Neon (Postgres) y Vercel Blob se crearon desde el Marketplace de Vercel y ya están conectados al
+proyecto: sus variables (`DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`) las pone Vercel. Además el
+proyecto tiene `SESSION_SECRET` (firma la sesión del panel) y `PUSH_PUBLIC_KEY`,
+`PUSH_PRIVATE_KEY` y `PUSH_SUBJECT` (avisos). Si cambian las claves de push, cada dispositivo
+tiene que volver a activar los avisos.
+
+Para administrar la base desde tu computadora, primero `vercel env pull` (crea `.env.local`):
+
+```
+npm run db -- migrar                         # crea las tablas que falten (api/_lib/esquema.sql)
+npm run db -- sembrar                        # catálogo inicial y horario; no toca lo que ya existe
+npm run db -- usuario <correo> "<nombre>"    # crea la cuenta del panel o cambia su contraseña
+```
+
 ## Despliegue
 
-- **Hostinger (hosting compartido):** sube el contenido de `dist/nails-ivonne/browser` a
-  `public_html` y la API a `public_html/api`. El `.htaccess` del sitio sirve las páginas
-  prerenderizadas y manda a la API los diseños nuevos y el sitemap. Los pasos completos se
-  definirán al rentar el hosting.
-- **Vercel:** `vercel.json` sigue sirviendo el sitio estático, pero Vercel no ejecuta PHP:
-  sin la API no hay catálogo fresco ni páginas para los diseños nuevos.
+- **Vercel:** `vercel deploy --prod` (o un push a `main` si el repositorio está conectado).
+  `vercel.json` sirve las páginas prerenderizadas, manda `/api/*`, `/sitemap.xml` y los diseños
+  nuevos a la función `api/index.ts`, y `/admin` al HTML del panel.
+- **Dominio propio (opcional):** si algún día se compra, se agrega en Vercel → *Domains* y se
+  cambia `SITE.url` en `site.config.ts` (y `public/robots.txt`). Mientras tanto todo funciona en
+  `nails-ivonne.vercel.app`.
 - **SSR más adelante:** cambia `"outputMode"` a `"server"` en `angular.json` y define
   `RenderMode.Server` en `src/app/app.routes.server.ts` (necesita un hosting con Node.js).
