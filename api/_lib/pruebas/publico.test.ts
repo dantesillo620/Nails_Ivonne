@@ -1,0 +1,159 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import type { Db } from '../db';
+import { usarShell } from '../pagina';
+import { usarEnvio } from '../push';
+import { baseDePrueba, Navegador, proximo } from './ayuda';
+
+let db: Db & { cerrar(): Promise<void> };
+const enviados: string[] = [];
+
+beforeAll(async () => {
+  db = await baseDePrueba();
+  usarShell(
+    '<html><head><title>Nails Ivonne</title><meta name="description" content="x"><meta property="og:title" content="x"><link rel="canonical" href="/"></head><body></body></html>',
+  );
+});
+afterAll(async () => {
+  usarShell(null);
+  await db.cerrar();
+});
+afterEach(async () => {
+  usarEnvio(null);
+  enviados.length = 0;
+  await db.query('delete from citas');
+  await db.query('delete from bloqueos');
+  await db.query('delete from limites');
+  await db.query('delete from push_suscripciones');
+});
+
+describe('catálogo', () => {
+  it('entrega categorías y diseños visibles en orden', async () => {
+    await db.query("update trabajos set visible = false where codigo = 'NI-02'");
+    const { status, datos } = await new Navegador(db).json('GET', '/catalogo');
+    expect(status).toBe(200);
+    expect(datos['categorias'].map((c: { id: string }) => c.id)).toEqual(['clasicos', 'brillo', 'arte']);
+    expect(datos['trabajos'].length).toBe(35);
+    expect(datos['trabajos'].some((t: { id: string }) => t.id === 'NI-02')).toBe(false);
+    expect(datos['trabajos'][0]).toMatchObject({ imagen: { widths: expect.any(Array) } });
+    await db.query("update trabajos set visible = true where codigo = 'NI-02'");
+  });
+
+  it('busca un diseño sin importar mayúsculas', async () => {
+    const n = new Navegador(db);
+    expect((await n.json('GET', '/catalogo/ni-25')).datos['trabajo'].id).toBe('NI-25');
+    expect((await n.json('GET', '/catalogo/NI-99')).status).toBe(404);
+  });
+
+  it('arma la página de un diseño con sus meta tags', async () => {
+    const r = await new Navegador(db).pedir('GET', '/disenos/ni-25');
+    const html = await r.text();
+    expect(r.status).toBe(200);
+    expect(html).toContain('<link rel="canonical" href="https://nails.test/disenos/ni-25">');
+    expect(html).toContain('<meta property="og:image" content="https://nails.test/images/trabajos/og/ni-25.jpg">');
+    expect(html.match(/og:title/g)?.length).toBe(1);
+    const noExiste = await new Navegador(db).pedir('GET', '/disenos/ni-99');
+    expect(noExiste.status).toBe(404);
+    expect(await noExiste.text()).toContain('noindex');
+  });
+
+  it('el sitemap incluye los diseños visibles', async () => {
+    const xml = await (await new Navegador(db).pedir('GET', '/sitemap.xml')).text();
+    expect(xml).toContain('<loc>https://nails.test/</loc>');
+    expect(xml).toContain('<loc>https://nails.test/disenos/ni-25</loc>');
+  });
+
+  it('responde 404 y 405 en JSON', async () => {
+    const n = new Navegador(db);
+    expect((await n.json('GET', '/nada')).status).toBe(404);
+    expect((await n.json('DELETE', '/catalogo')).status).toBe(405);
+  });
+});
+
+describe('agenda pública', () => {
+  const lunes = proximo(1);
+  const pedir = (n: Navegador, extra: Record<string, unknown> = {}) =>
+    n.json('POST', '/agenda/citas', {
+      nombre: 'Ana López',
+      telefono: '33 1234 5678',
+      fecha: lunes,
+      hora: '16:00',
+      nota: 'Quiero algo discreto',
+      disenos: ['ni-25', 'NI-02', 'NI-99'],
+      ...extra,
+    });
+
+  it('aparta una cita pendiente con sus diseños y avisa a Ivonne', async () => {
+    usarEnvio(async (_s, payload) => {
+      enviados.push(payload);
+      return 201;
+    });
+    await db.query(
+      "insert into push_suscripciones (usuario_id, endpoint, p256dh, auth) values (1, 'https://push.test/1', 'k', 'a')",
+    );
+    const { status, datos } = await pedir(new Navegador(db));
+    expect(status).toBe(201);
+    expect(datos['cita']).toMatchObject({ fecha: lunes, hora: '16:00', estado: 'pendiente' });
+
+    const [cita] = await db.query<{ telefono: string; disenos: number }>(
+      'select telefono, (select count(*)::int from citas_trabajos where cita_id = citas.id) as disenos from citas',
+    );
+    expect(cita).toEqual({ telefono: '523312345678', disenos: 2 });
+    expect(enviados).toHaveLength(1);
+    expect(JSON.parse(enviados[0]!).notification).toMatchObject({
+      title: 'Nueva cita por confirmar',
+      body: expect.stringContaining('Ana López · lunes'),
+    });
+  });
+
+  it('no ofrece ni deja apartar un horario ocupado o bloqueado', async () => {
+    const n = new Navegador(db);
+    expect((await pedir(n)).status).toBe(201);
+    const otra = await pedir(new Navegador(db));
+    expect(otra.status).toBe(422);
+    expect(otra.datos).toMatchObject({ ocupado: true, errores: { hora: 'Ese horario ya está apartado.' } });
+
+    await db.query("insert into bloqueos (fecha, hora) values ($1, '18:00')", [lunes]);
+    await db.query('insert into bloqueos (fecha) values ($1::date + 1)', [lunes]);
+    const bloqueada = await pedir(n, { hora: '18:00' });
+    expect(bloqueada.datos).toMatchObject({ ocupado: true, errores: { hora: 'Ese horario no está disponible. Elige otro.' } });
+
+    const { datos } = await n.json('GET', '/agenda/disponibilidad');
+    expect(datos['ocupados']).toEqual([`${lunes} 16:00`, `${lunes} 18:00`]);
+    expect(datos['diasBloqueados']).toHaveLength(1);
+    expect(datos['agenda'].zonaHoraria).toBe('America/Mexico_City');
+    expect(JSON.stringify(datos)).not.toContain('Ana');
+  });
+
+  it('una cita cancelada libera el horario', async () => {
+    expect((await pedir(new Navegador(db))).status).toBe(201);
+    await db.query("update citas set estado = 'cancelada'");
+    expect((await pedir(new Navegador(db))).status).toBe(201);
+  });
+
+  it('revisa los datos', async () => {
+    const { status, datos } = await pedir(new Navegador(db), { nombre: ' ', telefono: '123', hora: '15:00' });
+    expect(status).toBe(422);
+    expect(datos['ocupado']).toBe(false);
+    expect(datos['errores']).toEqual({
+      nombre: 'Escribe tu nombre.',
+      telefono: 'Revisa el número: escribe los 10 dígitos con lada.',
+      hora: 'Esa hora no está en el horario de ese día.',
+    });
+  });
+
+  it('frena a los bots y los abusos', async () => {
+    expect((await pedir(new Navegador(db), { sitio: 'spam' })).status).toBe(400);
+    const n = new Navegador(db);
+    const horas = ['14:00', '16:00', '18:00', '20:00'];
+    for (let i = 0; i < 5; i++) {
+      const fecha = i < 4 ? lunes : proximo(2);
+      expect((await pedir(n, { fecha, hora: horas[i % 4] })).status).toBe(201);
+    }
+    const sexta = await pedir(n, { fecha: proximo(2), hora: '16:00' });
+    expect(sexta.status).toBe(429);
+    // Otra IP sí puede.
+    const otra = new Navegador(db);
+    otra.ip = '198.51.100.1';
+    expect((await pedir(otra, { fecha: proximo(2), hora: '16:00' })).status).toBe(201);
+  });
+});

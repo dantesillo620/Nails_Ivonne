@@ -42,3 +42,11 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+.vercel
+.env*
+
+# Se genera al compilar (en Vercel lo sirve la API)
+/public/sitemap.xml
+
+# API local (npm run api): base PGlite y fotos del panel
+/.dev

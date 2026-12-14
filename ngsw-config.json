@@ -31,7 +31,8 @@
       "installMode": "lazy",
       "updateMode": "lazy",
       "resources": {
-        "files": ["/images/**", "/fotos/**", "/api/fotos/**"]
+        "files": ["/images/**"],
+        "urls": ["https://*.public.blob.vercel-storage.com/trabajos/**"]
       }
     }
   ],

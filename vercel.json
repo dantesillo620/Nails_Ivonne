@@ -3,9 +3,42 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist/nails-ivonne/browser",
   "trailingSlash": false,
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "dist/nails-ivonne/browser/index.csr.html",
+      "maxDuration": 60
+    },
+    "api/cron/resumen.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    },
+    "api/cron/recordatorios.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "resumen-del-dia": {
+      "schedule": "0 8 * * *",
+      "timezone": "America/Mexico_City",
+      "function": "api/cron/resumen"
+    },
+    "recordatorios": {
+      "schedule": "*/15 * * * *",
+      "timezone": "America/Mexico_City",
+      "function": "api/cron/recordatorios"
+    }
+  },
+  "headers": [
+    {
+      "source": "/(ngsw\\.json|ngsw-worker\\.js|safety-worker\\.js|worker-basic\\.min\\.js)",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+    }
+  ],
   "rewrites": [
+    { "source": "/api/:ruta((?!cron/).*)", "destination": "/api?ruta=:ruta" },
+    { "source": "/sitemap.xml", "destination": "/api?ruta=sitemap.xml" },
+    { "source": "/disenos/:codigo", "destination": "/api?ruta=disenos/:codigo" },
     { "source": "/admin", "destination": "/panel.html" },
-    { "source": "/admin/(.*)", "destination": "/panel.html" },
+    { "source": "/admin/:resto*", "destination": "/panel.html" },
     { "source": "/(.*)", "destination": "/index.csr.html" }
   ]
 }
