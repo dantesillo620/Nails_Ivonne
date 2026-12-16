@@ -99,6 +99,8 @@
 }
 
 .enlace-flecha {
+  display: flex;
+  width: fit-content;
   margin-top: 0.25rem;
 
   &.probar {

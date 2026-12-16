@@ -129,18 +129,35 @@
         @if (seleccion.activa) {
           <app-elegir [trabajo]="t" variante="boton" />
         }
-        @if (modo() === '3d') {
+        @if (hayCamara) {
           <a
             class="btn btn-claro"
+            routerLink="/disena"
+            [queryParams]="desde(t.id, true)"
+            fragment="mano"
+            (click)="cerrar()"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"
+              />
+              <circle cx="12" cy="13" r="3.2" />
+            </svg>
+            Probar en vivo
+          </a>
+        }
+        @if (modo() === '3d') {
+          <a
+            class="btn btn-contorno"
             routerLink="/disena"
             [queryParams]="desde(t.id)"
             (click)="cerrar()"
           >
-            Personalizar y probar en mi mano
+            Personalizarlo
           </a>
         } @else if (seleccion.activa) {
           @if (whatsapp(); as wa) {
-            <a class="btn btn-claro" [href]="wa" target="_blank" rel="noopener">
+            <a class="btn btn-contorno" [href]="wa" target="_blank" rel="noopener">
               Quiero algo similar
               <span class="sr-only">(abre WhatsApp)</span>
             </a>

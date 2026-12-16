@@ -58,6 +58,8 @@ export default class Probador {
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
   private readonly catalogo = inject(CatalogoService);
+  /** /disena?desde=ni-25&en=vivo: la cámara en vivo se abre sola con ese diseño. */
+  protected readonly enVivo = this.ruta.snapshot.queryParamMap.get('en') === 'vivo';
   private readonly injector = inject(Injector);
   private readonly lienzo = viewChild.required<ElementRef<HTMLCanvasElement>>('lienzo');
 
@@ -191,11 +193,16 @@ export default class Probador {
       await actualizar;
       if (!this.inspirarse(id)) return;
     }
+    // Centra el diseño en el carrusel sin mover la página (con "en vivo" se baja a la cámara).
     afterNextRender(
-      () =>
-        document
-          .querySelector('.inspiracion [aria-pressed="true"]')
-          ?.scrollIntoView({ block: 'nearest', inline: 'center' }),
+      () => {
+        const boton = document.querySelector<HTMLElement>('.inspiracion [aria-pressed="true"]');
+        const carrusel = boton?.parentElement;
+        if (!boton || !carrusel) return;
+        const b = boton.getBoundingClientRect();
+        const c = carrusel.getBoundingClientRect();
+        carrusel.scrollLeft += b.left - c.left - (c.width - b.width) / 2;
+      },
       { injector: this.injector },
     );
   }

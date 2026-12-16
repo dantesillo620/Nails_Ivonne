@@ -195,6 +195,27 @@
   }
 }
 
+/* Acción secundaria sobre el fondo oscuro */
+.btn-contorno {
+  border-color: color-mix(in srgb, var(--marfil) 45%, transparent);
+  background: transparent;
+  color: var(--marfil);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-contorno:hover {
+    border-color: var(--marfil);
+    background: color-mix(in srgb, var(--marfil) 12%, transparent);
+  }
+}
+
+.acciones .btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
 /* ---------- Foto o 3D ---------- */
 
 .modos,

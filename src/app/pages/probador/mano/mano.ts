@@ -74,6 +74,8 @@ const sinAjustes = (): Record<Dedo, Ajuste> => porDedo(() => SIN_AJUSTE);
 })
 export class Mano {
   readonly diseno = input.required<Diseno>();
+  /** Llega desde el botón "En vivo" del catálogo: abre la cámara en cuanto carga. */
+  readonly vivoAlAbrir = input(false);
 
   private readonly lienzo = viewChild<ElementRef<HTMLCanvasElement>>('lienzo');
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
@@ -138,6 +140,8 @@ export class Mano {
       });
       this.puedeCompartir.set(!!navigator.canShare?.({ files: [prueba] }));
       this.hayCamara.set(!!navigator.mediaDevices?.getUserMedia);
+      // El enlace trae #mano, así que el router ya baja hasta aquí.
+      if (this.vivoAlAbrir() && this.hayCamara()) void this.abrirCamara();
 
       // Si la página pasa a segundo plano, se apaga la cámara. (Solo en el navegador.)
       const alOcultar = () => {

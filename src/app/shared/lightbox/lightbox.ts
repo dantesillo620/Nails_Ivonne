@@ -159,9 +159,13 @@ export class Lightbox {
     if (event.target === event.currentTarget) this.cerrar();
   }
 
-  /** La foto y su ID, para abrir el diseño en el probador. */
-  protected desde(id: string): { desde: string } {
-    return { desde: id.toLowerCase() };
+  /** El visor solo se abre en el navegador, así que aquí ya se puede preguntar. */
+  protected readonly hayCamara =
+    typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+
+  /** Abre el diseño en el probador; con `vivo`, directo en la cámara. */
+  protected desde(id: string, vivo = false): Record<string, string> {
+    return vivo ? { desde: id.toLowerCase(), en: 'vivo' } : { desde: id.toLowerCase() };
   }
 
   protected inicioGesto(event: PointerEvent): void {
