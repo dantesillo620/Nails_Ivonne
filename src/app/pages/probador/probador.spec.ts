@@ -1,4 +1,4 @@
-import { aplicar, colocarEnFila, colocarEnMano, tocaUna } from './colocar';
+import { aplicar, colocarEnFila, colocarEnMano, enEspejo, suavizar, tocaUna } from './colocar';
 import { contorno, malla } from './contorno';
 import { DEDOS, DISENO_INICIAL, FORMAS, LARGOS, describir, leerDiseno } from './opciones';
 
@@ -115,5 +115,22 @@ describe('Probador: uñas sobre la foto de la mano', () => {
       expect(c.x).toBeLessThan(1000);
       expect(c.angulo).toBe(0);
     }
+  });
+});
+
+describe('Probador: cámara en vivo', () => {
+  const c = { x: 100, y: 100, angulo: 0, pxPorMm: 4 };
+
+  it('suaviza el movimiento a medio camino y gira por el camino corto', () => {
+    const s = suavizar(c, { x: 200, y: 0, angulo: 0, pxPorMm: 6 }, 0.5);
+    expect(s).toEqual({ x: 150, y: 50, angulo: 0, pxPorMm: 5 });
+    // De 170° a -170° hay 20° de diferencia, no 340°.
+    const a = (g: number) => (g * Math.PI) / 180;
+    const giro = suavizar({ ...c, angulo: a(170) }, { ...c, angulo: a(-170) }, 0.5).angulo;
+    expect(Math.abs(Math.cos(giro) - Math.cos(a(180)))).toBeLessThan(1e-9);
+  });
+
+  it('refleja la colocación en espejo para la cámara frontal', () => {
+    expect(enEspejo({ ...c, angulo: 0.3 }, 1000)).toEqual({ ...c, x: 900, angulo: -0.3 });
   });
 });

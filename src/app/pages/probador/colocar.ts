@@ -105,3 +105,23 @@ export function tocaUna(
   const ly = (dx * sin + dy * cos) / c.pxPorMm;
   return Math.abs(lx) <= (ancho / 2) * holgura && ly <= largo * 0.15 && ly >= -largo * holgura;
 }
+
+/**
+ * Suaviza el movimiento en video: cada cuadro se acerca a lo detectado sin brincar.
+ * `k` = cuánto se acerca (0 = no se mueve, 1 = salta directo). El giro toma el camino corto.
+ */
+export function suavizar(antes: Colocacion, ahora: Colocacion, k: number): Colocacion {
+  let giro = ahora.angulo - antes.angulo;
+  giro = Math.atan2(Math.sin(giro), Math.cos(giro));
+  return {
+    x: antes.x + (ahora.x - antes.x) * k,
+    y: antes.y + (ahora.y - antes.y) * k,
+    angulo: antes.angulo + giro * k,
+    pxPorMm: antes.pxPorMm + (ahora.pxPorMm - antes.pxPorMm) * k,
+  };
+}
+
+/** Lo mismo visto en espejo (cámara frontal): para guardar la foto tal como se veía. */
+export function enEspejo(c: Colocacion, ancho: number): Colocacion {
+  return { ...c, x: ancho - c.x, angulo: -c.angulo };
+}

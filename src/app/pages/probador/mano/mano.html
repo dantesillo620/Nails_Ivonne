@@ -3,12 +3,52 @@
     <p class="etiqueta">Nuevo</p>
     <h2 id="mano-titulo" class="titulo-seccion">Pruébalo en <em>tu mano</em></h2>
     <p class="texto-seccion">
-      Toma una foto del dorso de tu mano y te ponemos el diseño encima. Después puedes acomodar cada
-      uña y guardar la imagen o compartirla con Ivonne.
+      Apunta la cámara a tu mano y mira el diseño en vivo, o usa una foto. Después puedes acomodar
+      cada uña y guardar la imagen o compartirla con Ivonne.
     </p>
   </header>
 
+  <!-- El video de la cámara no se muestra: se dibuja en el lienzo junto con las uñas. -->
+  <video #video class="video-oculto" playsinline muted aria-hidden="true"></video>
+
   @switch (estado()) {
+    @case ('camara') {
+      <div class="vivo">
+        <div class="marco oscuro">
+          <canvas
+            #vivo
+            role="img"
+            [attr.aria-label]="'Cámara en vivo con el diseño. ' + describirDiseno()"
+          ></canvas>
+          @if (!manoVisible()) {
+            <p class="pista-vivo" role="status">Muestra el dorso de tu mano a la cámara</p>
+          }
+        </div>
+        <div class="botones-vivo">
+          <button type="button" class="btn btn-primario capturar" (click)="capturar()">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />
+            </svg>
+            Capturar
+          </button>
+          <button type="button" class="btn btn-secundario" (click)="cambiarCamara()">
+            Cambiar cámara
+          </button>
+          <button type="button" class="enlace" (click)="cerrarCamara()">Cerrar cámara</button>
+        </div>
+        <p class="ayuda">
+          Cambia el diseño arriba y míralo al momento. Al capturar puedes acomodar las uñas y
+          compartir la imagen.
+        </p>
+      </div>
+    }
     @case ('listo') {
       <div class="editor">
         <div class="marco">
@@ -100,7 +140,7 @@
           </div>
           <div class="secundarias">
             <button type="button" class="enlace" (click)="restablecer()">Restablecer</button>
-            <button type="button" class="enlace" (click)="otraFoto()">Usar otra foto</button>
+            <button type="button" class="enlace" (click)="otraFoto()">Empezar de nuevo</button>
           </div>
         </div>
       </div>
@@ -113,33 +153,64 @@
           <li>Busca buena luz y, si puedes, un fondo liso.</li>
         </ol>
 
-        <label class="btn btn-primario subir" [class.ocupado]="estado() === 'trabajando'">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            aria-hidden="true"
+        <div class="opciones-inicio">
+          @if (hayCamara()) {
+            <button
+              type="button"
+              class="btn btn-primario"
+              [disabled]="estado() === 'trabajando'"
+              (click)="abrirCamara()"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                aria-hidden="true"
+              >
+                <rect x="3" y="6" width="13" height="12" rx="2" />
+                <path d="M16 10l5-3v10l-5-3z" stroke-linejoin="round" />
+              </svg>
+              Usar cámara en vivo
+            </button>
+          }
+          <label
+            class="btn subir"
+            [class.btn-primario]="!hayCamara()"
+            [class.btn-secundario]="hayCamara()"
+            [class.ocupado]="estado() === 'trabajando'"
           >
-            <path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke-linejoin="round" />
-            <circle cx="12" cy="13" r="3.5" />
-          </svg>
-          {{ estado() === 'trabajando' ? mensaje() : 'Tomar o elegir foto' }}
-          <input
-            type="file"
-            accept="image/*"
-            class="sr-only"
-            [disabled]="estado() === 'trabajando'"
-            (change)="elegirFoto($event)"
-          />
-        </label>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke-linejoin="round" />
+              <circle cx="12" cy="13" r="3.5" />
+            </svg>
+            Usar una foto
+            <input
+              type="file"
+              accept="image/*"
+              class="sr-only"
+              [disabled]="estado() === 'trabajando'"
+              (change)="elegirFoto($event)"
+            />
+          </label>
+        </div>
+
+        @if (estado() === 'trabajando') {
+          <p class="trabajando" role="status">{{ mensaje() }}</p>
+        }
 
         @if (estado() === 'error') {
           <p class="error" role="alert">{{ mensaje() }}</p>
         }
         <p class="privacidad">
-          Tu foto se queda en tu teléfono: no se sube a internet. La primera vez se descarga el
-          detector de manos (unos 12 MB).
+          Tu foto y tu cámara se quedan en tu teléfono: nada se sube a internet. La primera vez se
+          descarga el detector de manos (unos 12 MB).
         </p>
       </div>
     }

@@ -12,12 +12,15 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import type { Seguidor } from '../deteccion';
 import type { Calca, Estudio } from '../escena';
 import {
   SIN_AJUSTE,
   aplicar,
   colocarEnFila,
   colocarEnMano,
+  enEspejo,
+  suavizar,
   tocaUna,
   type Ajuste,
   type Colocacion,
@@ -36,15 +39,23 @@ interface Foto {
   alto: number;
 }
 
-const sinAjustes = (): Record<Dedo, Ajuste> =>
-  Object.fromEntries(DEDOS.map((d) => [d.valor, SIN_AJUSTE])) as Record<Dedo, Ajuste>;
+/** Tras este tiempo sin ver la mano en el video, las uñas se ocultan (ms). */
+const MANO_PERDIDA = 350;
+
+const porDedo = <T>(f: (d: Dedo) => T): Record<Dedo, T> =>
+  Object.fromEntries(DEDOS.map((d) => [d.valor, f(d.valor)])) as Record<Dedo, T>;
+
+const sinAjustes = (): Record<Dedo, Ajuste> => porDedo(() => SIN_AJUSTE);
 
 /**
  * "Pruébalo en tu mano": la clienta toma o elige una foto del dorso de su mano, se
  * detectan sus dedos y se pegan encima las uñas del diseño. Puede mover, girar y
  * cambiar el tamaño de cada una, y guardar o compartir la imagen.
  *
- * Todo pasa en el teléfono: la foto no se sube a ningún lado.
+ * También funciona en vivo con la cámara: las uñas siguen a la mano y "Capturar" pasa
+ * la imagen al mismo editor.
+ *
+ * Todo pasa en el teléfono: ni la foto ni el video se suben a ningún lado.
  */
 @Component({
   selector: 'app-mano',
@@ -56,9 +67,13 @@ export class Mano {
   readonly diseno = input.required<Diseno>();
 
   private readonly lienzo = viewChild<ElementRef<HTMLCanvasElement>>('lienzo');
+  private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
+  private readonly vivo = viewChild<ElementRef<HTMLCanvasElement>>('vivo');
 
   protected readonly dedos = DEDOS;
-  protected readonly estado = signal<'inicio' | 'trabajando' | 'listo' | 'error'>('inicio');
+  protected readonly estado = signal<'inicio' | 'trabajando' | 'camara' | 'listo' | 'error'>(
+    'inicio',
+  );
   protected readonly mensaje = signal('');
   protected readonly aviso = signal('');
 
@@ -81,10 +96,22 @@ export class Mano {
       : `la uña del ${DEDOS.find((d) => d.valor === s)!.nombre.toLowerCase()}`;
   });
   protected readonly puedeCompartir = signal(false);
+  protected readonly hayCamara = signal(false);
+  /** Cámara trasera para apuntar a la otra mano; la frontal se ve en espejo. */
+  protected readonly camara = signal<'environment' | 'user'>('environment');
+  protected readonly manoVisible = signal(false);
   protected readonly describirDiseno = computed(() => describir(this.diseno()));
 
   private estudio: Estudio | null = null;
   private arrastre: { dedo: Dedo; desde: Punto; inicio: Ajuste } | null = null;
+
+  // Cámara en vivo
+  private seguidor: Seguidor | null = null;
+  private flujo: MediaStream | null = null;
+  private cuadro = 0;
+  private suave: Record<Dedo, Colocacion> | null = null;
+  private ultimaMano = 0;
+  private ultimoTiempo = -1;
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -94,12 +121,24 @@ export class Mano {
         type: 'image/jpeg',
       });
       this.puedeCompartir.set(!!navigator.canShare?.({ files: [prueba] }));
+      this.hayCamara.set(!!navigator.mediaDevices?.getUserMedia);
+
+      // Si la página pasa a segundo plano, se apaga la cámara. (Solo en el navegador.)
+      const alOcultar = () => {
+        if (document.hidden && this.estado() === 'camara') this.cerrarCamara();
+      };
+      document.addEventListener('visibilitychange', alOcultar);
+      destroyRef.onDestroy(() => {
+        document.removeEventListener('visibilitychange', alOcultar);
+        this.detenerCamara();
+        this.seguidor?.cerrar();
+      });
     });
 
-    // Las calcas se rehacen cuando cambia el diseño (solo si ya hay foto).
+    // Las calcas se rehacen cuando cambia el diseño (si ya hay foto o cámara).
     effect(() => {
       const d = this.diseno();
-      if (!this.foto()) return;
+      if (!this.foto() && this.estado() !== 'camara') return;
       untracked(() => {
         if (this.estudio) this.calcas.set(this.estudio.calcas(d));
       });
@@ -205,6 +244,162 @@ export class Mano {
     else this.ajustes.update((todos) => ({ ...todos, [s]: cambio(todos[s]) }));
   }
 
+  // ---------- Cámara en vivo ----------
+
+  protected async abrirCamara(): Promise<void> {
+    this.estado.set('trabajando');
+    this.mensaje.set('Encendiendo la cámara…');
+    this.aviso.set('');
+    try {
+      const [{ crearEstudio }, { crearSeguidor }] = await Promise.all([
+        import('../escena'),
+        import('../deteccion'),
+      ]);
+      await this.encender();
+      this.mensaje.set('Preparando el detector de manos…');
+      this.seguidor ??= await crearSeguidor();
+      this.estudio ??= crearEstudio();
+      this.calcas.set(this.estudio.calcas(this.diseno()));
+      this.estado.set('camara');
+      this.cuadro = requestAnimationFrame(this.bucle);
+    } catch (e) {
+      console.error('[mano] cámara', e);
+      this.detenerCamara();
+      const nombre = e instanceof DOMException ? e.name : '';
+      this.estado.set('error');
+      this.mensaje.set(
+        nombre === 'NotAllowedError' || nombre === 'SecurityError'
+          ? 'No tenemos permiso para usar la cámara. Actívalo en los ajustes del navegador, o usa una foto.'
+          : nombre === 'NotFoundError' || nombre === 'OverconstrainedError'
+            ? 'No encontramos una cámara en este dispositivo. Puedes usar una foto.'
+            : 'No pudimos encender la cámara. Puedes usar una foto.',
+      );
+    }
+  }
+
+  private async encender(): Promise<void> {
+    this.flujo = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: this.camara(), width: { ideal: 1280 }, height: { ideal: 720 } },
+      audio: false,
+    });
+    const video = this.video().nativeElement;
+    video.srcObject = this.flujo;
+    await video.play();
+    this.suave = null;
+    this.ultimoTiempo = -1;
+  }
+
+  protected async cambiarCamara(): Promise<void> {
+    this.camara.update((c) => (c === 'environment' ? 'user' : 'environment'));
+    this.apagarFlujo();
+    try {
+      await this.encender();
+    } catch {
+      // Si no hay otra cámara, se regresa a la anterior.
+      this.camara.update((c) => (c === 'environment' ? 'user' : 'environment'));
+      await this.encender().catch(() => this.cerrarCamara());
+    }
+  }
+
+  protected cerrarCamara(): void {
+    this.detenerCamara();
+    this.estado.set('inicio');
+  }
+
+  /** Congela el cuadro actual y lo pasa al editor de la foto. */
+  protected capturar(): void {
+    const video = this.video().nativeElement;
+    const ancho = video.videoWidth;
+    const alto = video.videoHeight;
+    if (!ancho || !alto) return;
+    const espejo = this.camara() === 'user';
+    const lienzo = document.createElement('canvas');
+    lienzo.width = ancho;
+    lienzo.height = alto;
+    const ctx = lienzo.getContext('2d')!;
+    if (espejo) {
+      ctx.translate(ancho, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, 0, 0, ancho, alto);
+
+    const vista = this.manoVisible() ? this.suave : null;
+    this.detenerCamara();
+    this.base.set(
+      vista
+        ? porDedo((d) => (espejo ? enEspejo(vista[d], ancho) : vista[d]))
+        : colocarEnFila(ancho, alto),
+    );
+    this.aviso.set(
+      vista
+        ? ''
+        : 'No se veía tu mano al capturar. Arrastra cada uña a su dedo o vuelve a intentarlo.',
+    );
+    this.ajustes.set(sinAjustes());
+    this.ajusteTodas.set(SIN_AJUSTE);
+    this.seleccion.set('todas');
+    this.foto.set({ lienzo, ancho, alto });
+    this.estado.set('listo');
+  }
+
+  /** Cada cuadro: se busca la mano, se suaviza el movimiento y se dibuja. */
+  private readonly bucle = (): void => {
+    if (this.estado() !== 'camara' || !this.flujo) return;
+    this.cuadro = requestAnimationFrame(this.bucle);
+    const video = this.video().nativeElement;
+    const lienzo = this.vivo()?.nativeElement;
+    const calcas = this.calcas();
+    if (!lienzo || !calcas || video.readyState < 2 || !this.seguidor) return;
+    const ancho = video.videoWidth;
+    const alto = video.videoHeight;
+    if (lienzo.width !== ancho || lienzo.height !== alto) {
+      lienzo.width = ancho;
+      lienzo.height = alto;
+    }
+
+    const ahora = performance.now();
+    if (video.currentTime !== this.ultimoTiempo) {
+      this.ultimoTiempo = video.currentTime;
+      const puntos = this.seguidor.detectar(video, ahora);
+      if (puntos) {
+        const nuevo = colocarEnMano(puntos);
+        const antes = this.suave;
+        // Si la mano acaba de aparecer, las uñas van directo a su lugar.
+        this.suave =
+          antes && ahora - this.ultimaMano < MANO_PERDIDA
+            ? porDedo((d) => suavizar(antes[d], nuevo[d], 0.5))
+            : nuevo;
+        this.ultimaMano = ahora;
+      }
+      const visible = ahora - this.ultimaMano < MANO_PERDIDA;
+      if (visible !== this.manoVisible()) this.manoVisible.set(visible);
+    }
+
+    const ctx = lienzo.getContext('2d')!;
+    ctx.save();
+    if (this.camara() === 'user') {
+      ctx.translate(ancho, 0);
+      ctx.scale(-1, 1);
+    }
+    ctx.drawImage(video, 0, 0, ancho, alto);
+    if (this.manoVisible() && this.suave) this.pintarUnas(ctx, this.suave, calcas, null);
+    ctx.restore();
+  };
+
+  private apagarFlujo(): void {
+    for (const pista of this.flujo?.getTracks() ?? []) pista.stop();
+    this.flujo = null;
+    const video = this.video()?.nativeElement;
+    if (video) video.srcObject = null;
+  }
+
+  private detenerCamara(): void {
+    cancelAnimationFrame(this.cuadro);
+    this.apagarFlujo();
+    this.suave = null;
+    this.manoVisible.set(false);
+  }
+
   // ---------- Arrastrar uñas ----------
 
   /** Punto del evento en píxeles de la foto. */
@@ -294,8 +489,22 @@ export class Mano {
     seleccion: Seleccion | null,
   ): void {
     ctx.drawImage(foto.lienzo, 0, 0);
+    this.pintarUnas(
+      ctx,
+      porDedo((d) => aplicar(base[d], ajustes[d], todas)),
+      calcas,
+      seleccion,
+    );
+  }
+
+  private pintarUnas(
+    ctx: CanvasRenderingContext2D,
+    colocaciones: Record<Dedo, Colocacion>,
+    calcas: Record<Dedo, Calca>,
+    seleccion: Seleccion | null,
+  ): void {
     for (const { valor } of DEDOS) {
-      const c = aplicar(base[valor], ajustes[valor], todas);
+      const c = colocaciones[valor];
       const calca = calcas[valor];
       const s = c.pxPorMm / calca.pxPorMm;
       ctx.save();

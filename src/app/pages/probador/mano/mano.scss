@@ -58,6 +58,64 @@
   font-size: 0.92rem;
 }
 
+.opciones-inicio {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.trabajando {
+  font-size: 0.92rem;
+  color: var(--vino);
+}
+
+.video-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Cámara en vivo ---------- */
+
+.vivo {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.75rem;
+  justify-items: center;
+}
+
+.marco.oscuro {
+  position: relative;
+  background: var(--ciruela-2);
+}
+
+.pista-vivo {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  translate: -50% 0;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  background: rgb(44 12 25 / 0.75);
+  color: var(--marfil);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.botones-vivo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+
+.capturar {
+  min-width: 10rem;
+}
+
 /* ---------- Editor ---------- */
 
 .editor {
@@ -81,7 +139,7 @@
   canvas {
     display: block;
     max-width: 100%;
-    max-height: 78svh;
+    max-height: 72svh;
     width: auto;
     height: auto;
     border-radius: 10px;
