@@ -21,13 +21,16 @@
   --linea: #e6d8cf;
 
   /* Tipografía (máximo dos familias, autoalojadas) */
-  --font-display: 'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-display:
+    'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
   --font-sans: 'Jost Variable', 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Espaciado y medidas */
   --gutter: clamp(1rem, 4vw, 3rem);
   --max: 1240px;
   --header-h: 72px;
+  /* Barra de regreso y pestañas del probador */
+  --ruta-h: 56px;
   --radio: 4px;
 
   /* Movimiento */
@@ -51,6 +54,11 @@ html {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   scroll-padding-top: var(--header-h);
+}
+
+/* En el probador, las anclas quedan debajo de su barra fija */
+html:has(.ruta-probador) {
+  scroll-padding-top: calc(var(--header-h) + var(--ruta-h));
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -30,7 +30,7 @@
 
     <ul class="galeria">
       @for (t of mostrados(); track t.id; let i = $index) {
-        <li [style.--i]="i % 12">
+        <li [style.--i]="i % 12" [attr.data-id]="t.id">
           <button
             type="button"
             class="tarjeta"

@@ -1,6 +1,9 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { Trabajo } from '../../data/trabajos';
 
+/** Diseño desde el que se fue al probador; el catálogo lo busca al regresar. */
+export const CLAVE_VOLVER_A = 'nails-ivonne:volver-a';
+
 /** Estado del visor de fotos, compartido por destacados y catálogo. */
 @Injectable({ providedIn: 'root' })
 export class LightboxService {

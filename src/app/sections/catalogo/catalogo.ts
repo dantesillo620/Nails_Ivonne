@@ -3,18 +3,21 @@ import {
   Component,
   ElementRef,
   Injector,
+  PLATFORM_ID,
   afterNextRender,
   computed,
   inject,
   signal,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Router } from '@angular/router';
 import { CatalogoService } from '../../core/catalogo.service';
 import { SeleccionService } from '../../core/seleccion.service';
 import { SITE } from '../../core/site.config';
 import { CategoriaId } from '../../data/trabajos';
 import { Elegir } from '../../shared/elegir/elegir';
 import { Foto } from '../../shared/foto';
-import { LightboxService } from '../../shared/lightbox/lightbox.service';
+import { CLAVE_VOLVER_A, LightboxService } from '../../shared/lightbox/lightbox.service';
 import { Reveal } from '../../shared/reveal';
 
 type Filtro = CategoriaId | 'todos';
@@ -69,6 +72,42 @@ export class Catalogo {
   });
   protected readonly mostrados = computed(() => this.filtrados().slice(0, this.limite()));
   protected readonly quedan = computed(() => this.filtrados().length - this.mostrados().length);
+
+  constructor() {
+    if (isPlatformBrowser(inject(PLATFORM_ID))) this.regresarAlDiseno(inject(Router));
+  }
+
+  /**
+   * Al volver del probador con "atrás", el catálogo muestra otra vez el diseño del que
+   * se salió (aunque estuviera después de "Ver más") y lo deja a la vista.
+   */
+  private regresarAlDiseno(router: Router): void {
+    let id: string | null = null;
+    try {
+      id = sessionStorage.getItem(CLAVE_VOLVER_A);
+      sessionStorage.removeItem(CLAVE_VOLVER_A);
+    } catch {
+      /* sin almacenamiento */
+    }
+    if (!id || router.currentNavigation()?.trigger !== 'popstate') return;
+    const indice = this.filtrados().findIndex((t) => t.id === id);
+    if (indice < 0) return;
+    this.limite.set(Math.ceil((indice + 1) / PASO) * PASO);
+    afterNextRender(
+      () =>
+        // Después de que el router restaure la posición; si no quedó a la vista, se centra.
+        setTimeout(() => {
+          const li = this.host.nativeElement.querySelector<HTMLElement>(`[data-id="${id}"]`);
+          if (!li) return;
+          const r = li.getBoundingClientRect();
+          if (r.top < 0 || r.bottom > innerHeight) {
+            li.scrollIntoView({ block: 'center', behavior: 'instant' });
+          }
+          li.querySelector<HTMLElement>('.ver-3d')?.focus({ preventScroll: true });
+        }, 120),
+      { injector: this.injector },
+    );
+  }
 
   protected elegir(filtro: Filtro): void {
     if (filtro === this.filtro()) return;

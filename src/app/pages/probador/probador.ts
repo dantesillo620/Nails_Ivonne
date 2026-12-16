@@ -41,6 +41,7 @@ import {
 import { muestra, silueta } from './vista-previa';
 import type { Probador as Escena } from './escena';
 import { Mano } from './mano/mano';
+import { RutaProbador } from './ruta/ruta';
 
 /** Diseño en curso, para no perderlo al recargar. */
 const CLAVE_DISENO = 'nails-ivonne:probador-diseno';
@@ -49,7 +50,7 @@ export const CLAVE_PARA_AGENDA = 'nails-ivonne:probador';
 
 @Component({
   selector: 'app-probador',
-  imports: [Mano],
+  imports: [Mano, RutaProbador],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './probador.html',
   styleUrl: './probador.scss',

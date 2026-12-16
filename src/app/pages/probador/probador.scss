@@ -1,5 +1,5 @@
 .probador {
-  padding-block: clamp(2rem, 5vw, 3.5rem) clamp(4rem, 8vw, 6.5rem);
+  padding-block: 0 clamp(4rem, 8vw, 6.5rem);
 }
 
 .titulo-seccion {
@@ -31,7 +31,7 @@
 
   @media (min-width: 980px) {
     position: sticky;
-    top: calc(var(--header-h) + 1rem);
+    top: calc(var(--header-h) + var(--ruta-h) + 1rem);
   }
 }
 

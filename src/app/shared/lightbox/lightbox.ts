@@ -17,7 +17,7 @@ import { SeleccionService } from '../../core/seleccion.service';
 import type { Probador as Escena } from '../../pages/probador/escena';
 import { describir, disenoDeTrabajo, type Vista } from '../../pages/probador/opciones';
 import { Elegir } from '../elegir/elegir';
-import { LightboxService } from './lightbox.service';
+import { CLAVE_VOLVER_A, LightboxService } from './lightbox.service';
 
 /**
  * Visor de fotos en un <dialog> modal nativo: el navegador mueve el foco al
@@ -162,6 +162,16 @@ export class Lightbox {
   /** El visor solo se abre en el navegador, así que aquí ya se puede preguntar. */
   protected readonly hayCamara =
     typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+
+  /** Al irse al probador se recuerda el diseño, para regresar a él en el catálogo. */
+  protected salir(id: string): void {
+    try {
+      sessionStorage.setItem(CLAVE_VOLVER_A, id);
+    } catch {
+      /* sin almacenamiento */
+    }
+    this.cerrar();
+  }
 
   /** Abre el diseño en el probador; con `vivo`, directo en la cámara. */
   protected desde(id: string, vivo = false): Record<string, string> {

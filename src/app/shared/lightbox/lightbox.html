@@ -135,7 +135,7 @@
             routerLink="/disena"
             [queryParams]="desde(t.id, true)"
             fragment="mano"
-            (click)="cerrar()"
+            (click)="salir(t.id)"
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -151,7 +151,7 @@
             class="btn btn-contorno"
             routerLink="/disena"
             [queryParams]="desde(t.id)"
-            (click)="cerrar()"
+            (click)="salir(t.id)"
           >
             Personalizarlo
           </a>
