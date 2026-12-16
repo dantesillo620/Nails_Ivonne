@@ -6,6 +6,8 @@ import { Trabajo } from '../../data/trabajos';
 export class LightboxService {
   readonly items = signal<readonly Trabajo[]>([]);
   readonly index = signal<number | null>(null);
+  /** Se ve la foto o el diseño en 3D (se puede cambiar dentro del visor). */
+  readonly modo = signal<'foto' | '3d'>('foto');
   readonly actual = computed(() => {
     const i = this.index();
     return i === null ? null : (this.items()[i] ?? null);
@@ -14,8 +16,14 @@ export class LightboxService {
   /** Elemento que abrió el visor, para devolverle el foco al cerrar. */
   private origen: HTMLElement | null = null;
 
-  abrir(items: readonly Trabajo[], index: number, origen?: HTMLElement | null): void {
+  abrir(
+    items: readonly Trabajo[],
+    index: number,
+    origen?: HTMLElement | null,
+    modo: 'foto' | '3d' = 'foto',
+  ): void {
     this.origen = origen ?? null;
+    this.modo.set(modo);
     this.items.set(items);
     this.index.set(index);
   }

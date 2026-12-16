@@ -1,16 +1,21 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
   inject,
+  signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CatalogoService } from '../../core/catalogo.service';
 import { whatsappDisenoUrl } from '../../core/contacto';
 import { SeleccionService } from '../../core/seleccion.service';
+import type { Probador as Escena } from '../../pages/probador/escena';
+import { describir, disenoDeTrabajo, type Vista } from '../../pages/probador/opciones';
 import { Elegir } from '../elegir/elegir';
 import { LightboxService } from './lightbox.service';
 
@@ -18,6 +23,9 @@ import { LightboxService } from './lightbox.service';
  * Visor de fotos en un <dialog> modal nativo: el navegador mueve el foco al
  * abrir, deja inerte el resto de la página y cierra con Escape. Al cerrar, el
  * servicio devuelve el foco a la foto que lo abrió.
+ *
+ * Cada diseño también se puede ver en 3D (una versión aproximada hecha con el
+ * probador); Three.js se descarga solo al cambiar a esa vista.
  */
 @Component({
   selector: 'app-lightbox',
@@ -31,8 +39,20 @@ export class Lightbox {
   private readonly catalogo = inject(CatalogoService);
   protected readonly seleccion = inject(SeleccionService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly lienzo = viewChild<ElementRef<HTMLCanvasElement>>('lienzo');
 
   protected readonly trabajo = this.lb.actual;
+  protected readonly modo = this.lb.modo;
+  protected readonly vista = signal<Vista>('set');
+  protected readonly estado3d = signal<'cargando' | 'listo' | 'error'>('cargando');
+  protected readonly diseno = computed(() => {
+    const t = this.trabajo();
+    return t ? disenoDeTrabajo(t) : null;
+  });
+  protected readonly descripcion3d = computed(() => {
+    const d = this.diseno();
+    return d ? describir(d).replace('Diseño del probador: ', '') : '';
+  });
   protected readonly posicion = computed(() => (this.lb.index() ?? 0) + 1);
   protected readonly total = computed(() => this.lb.items().length);
   protected readonly categoria = computed(() =>
@@ -50,8 +70,13 @@ export class Lightbox {
     const img = this.trabajo()?.imagen;
     return img ? `${img.base}-${img.widths[img.widths.length - 1]}.webp` : '';
   });
+  protected readonly miniatura = computed(() => {
+    const img = this.trabajo()?.imagen;
+    return img ? `${img.base}-${img.widths[0]}.webp` : '';
+  });
 
   private swipeX: number | null = null;
+  private escena: Escena | null = null;
 
   constructor() {
     effect(() => {
@@ -60,6 +85,46 @@ export class Lightbox {
       if (abierto && !dialog.open) dialog.showModal();
       if (!abierto && dialog.open) dialog.close();
     });
+
+    // El 3D se monta cuando aparece su lienzo y se desmonta al volver a la foto o cerrar.
+    effect(() => {
+      const lienzo = this.lienzo()?.nativeElement;
+      untracked(() => {
+        this.escena?.destruir();
+        this.escena = null;
+        if (!lienzo) return;
+        this.estado3d.set('cargando');
+        import('../../pages/probador/escena')
+          .then(({ montar }) => {
+            const diseno = this.diseno();
+            if (this.lienzo()?.nativeElement !== lienzo || !diseno) return;
+            const movimiento = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+            this.escena = montar(lienzo, diseno, this.vista(), 'anular', { movimiento });
+            this.estado3d.set('listo');
+          })
+          .catch((e) => {
+            console.error('[lightbox]', e);
+            this.estado3d.set('error');
+          });
+      });
+    });
+
+    // Al pasar a otro diseño con las flechas, el 3D se redibuja sin montarse de nuevo.
+    effect(() => {
+      const d = this.diseno();
+      untracked(() => d && this.escena?.actualizar(d));
+    });
+
+    effect(() => {
+      const v = this.vista();
+      untracked(() => this.escena?.ver(v, 'anular'));
+    });
+
+    inject(DestroyRef).onDestroy(() => this.escena?.destruir());
+  }
+
+  protected verEn(modo: 'foto' | '3d'): void {
+    this.modo.set(modo);
   }
 
   /** Cierra el diálogo; el evento `close` sincroniza el estado y regresa el foco. */
@@ -92,6 +157,11 @@ export class Lightbox {
   /** Clic en el fondo (fuera del contenido) cierra el visor. */
   protected clicFondo(event: MouseEvent): void {
     if (event.target === event.currentTarget) this.cerrar();
+  }
+
+  /** La foto y su ID, para abrir el diseño en el probador. */
+  protected desde(id: string): { desde: string } {
+    return { desde: id.toLowerCase() };
   }
 
   protected inicioGesto(event: PointerEvent): void {

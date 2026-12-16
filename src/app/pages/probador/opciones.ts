@@ -522,4 +522,358 @@ export const INSPIRACIONES: readonly Inspiracion[] = [
     }),
   },
   { id: 'NI-20', diseno: desde({ color: color('Blanco leche'), estilo: 'liso' }) },
+  {
+    id: 'NI-25',
+    diseno: desde({
+      color: color('Durazno'),
+      color2: color('Blanco leche'),
+      estilo: 'rayas',
+      acento: 'alternadas',
+      estiloAcento: 'cromo',
+      pedreria: 'perlas',
+      dondePedreria: 'acento',
+    }),
+  },
+  {
+    id: 'NI-14',
+    diseno: desde({
+      color2: color('Blanco leche'),
+      pedreria: 'oro',
+      dondePedreria: 'todas',
+      arreglo: 'linea',
+    }),
+  },
+  {
+    id: 'NI-35',
+    diseno: desde({
+      color: color('Nude rosado'),
+      color2: color('Negro'),
+      estilo: 'puntos',
+      pedreria: 'gemas',
+    }),
+  },
+  {
+    id: 'NI-29',
+    diseno: desde({
+      color: color('Rosa ballet'),
+      color2: color('Blanco leche'),
+      acento: 'alternadas',
+      estiloAcento: 'linea',
+      pedreria: 'mono',
+      dondePedreria: 'acento',
+    }),
+  },
+  { id: 'NI-05', diseno: desde({ color: color('Nude rosado'), estilo: 'liso' }) },
+  {
+    id: 'NI-12',
+    diseno: desde({
+      color: color('Nude rosado'),
+      color2: color('Negro'),
+      estilo: 'puntos',
+      acento: 'dos',
+      estiloAcento: 'flores',
+      pedreria: 'oro',
+      dondePedreria: 'acento',
+    }),
+  },
+  {
+    id: 'NI-13',
+    diseno: desde({
+      forma: 'cuadrada',
+      color: color('Rosa ballet'),
+      color2: color('Dorado'),
+      acabado: 'glitter',
+    }),
+  },
+  {
+    id: 'NI-26',
+    diseno: desde({
+      color: color('Nude rosado'),
+      color2: color('Dorado'),
+      estilo: 'liso',
+      acento: 'alternadas',
+      estiloAcento: 'glitter',
+      pedreria: 'oro',
+      arreglo: 'esparcida',
+    }),
+  },
+  {
+    id: 'NI-11',
+    diseno: desde({
+      forma: 'cuadrada',
+      color: color('Rosa ballet'),
+      color2: color('Rojo clásico'),
+      acabado: 'glitter',
+      estilo: 'liso',
+      acento: 'dos',
+      estiloAcento: 'corazones',
+      pedreria: 'mono',
+      dondePedreria: 'una',
+    }),
+  },
+  {
+    id: 'NI-03',
+    diseno: desde({
+      forma: 'cuadrada',
+      largo: 'largo',
+      color: color('Nude rosado'),
+      color2: color('Rosa chicle'),
+      estilo: 'estrellas',
+      acento: 'alternadas',
+      estiloAcento: 'cromo',
+    }),
+  },
+  {
+    id: 'NI-23',
+    diseno: desde({
+      color: color('Rojo clásico'),
+      color2: color('Blanco leche'),
+      estilo: 'puntos',
+      acento: 'dos',
+      estiloAcento: 'glitter',
+    }),
+  },
+  {
+    id: 'NI-33',
+    diseno: desde({
+      color: color('Rosa ballet'),
+      color2: color('Dorado'),
+      estilo: 'linea',
+      pedreria: 'cristales',
+      arreglo: 'esparcida',
+    }),
+  },
+  {
+    id: 'NI-01',
+    diseno: desde({
+      forma: 'cuadrada',
+      largo: 'corto',
+      color: color('Nude rosado'),
+      color2: color('Fucsia'),
+      acento: 'anular',
+      estiloAcento: 'puntos',
+    }),
+  },
+  {
+    id: 'NI-09',
+    diseno: desde({
+      color: color('Azul rey'),
+      color2: color('Plata'),
+      estilo: 'liso',
+      acento: 'alternadas',
+      estiloAcento: 'estrellas',
+    }),
+  },
+  {
+    id: 'NI-19',
+    diseno: desde({
+      color: color('Nude rosado'),
+      color2: color('Negro'),
+      estilo: 'liso',
+      acento: 'alternadas',
+      estiloAcento: 'puntos',
+      pedreria: 'cristales',
+      dondePedreria: 'una',
+    }),
+  },
+  {
+    id: 'NI-30',
+    diseno: desde({
+      forma: 'redonda',
+      largo: 'corto',
+      color: color('Nude rosado'),
+      color2: color('Dorado'),
+      estilo: 'linea',
+      acento: 'alternadas',
+      estiloAcento: 'rayas',
+    }),
+  },
+  {
+    id: 'NI-24',
+    diseno: desde({
+      forma: 'redonda',
+      largo: 'corto',
+      color: color('Verde olivo'),
+      color2: color('Blanco leche'),
+      estilo: 'estrellas',
+    }),
+  },
+  {
+    id: 'NI-15',
+    diseno: desde({ color: color('Blanco leche'), color2: color('Negro'), estilo: 'puntos' }),
+  },
+  {
+    id: 'NI-07',
+    diseno: desde({
+      color: color('Rosa ballet'),
+      color2: color('Blanco leche'),
+      estilo: 'liso',
+      acento: 'dos',
+      estiloAcento: 'puntos',
+    }),
+  },
 ];
+
+// ---------- Cualquier diseño del catálogo ----------
+
+/** Palabras de los títulos y descripciones del catálogo → opciones del probador. */
+const PALABRAS_COLOR: readonly (readonly [RegExp, string])[] = [
+  [/rosa chicle|chicle/, 'Rosa chicle'],
+  [/rosa fucsia|fucsia|magenta/, 'Fucsia'],
+  [/coral/, 'Coral'],
+  [/vino|guinda|borgo/, 'Vino'],
+  [/rojo|roja/, 'Rojo clásico'],
+  [/lila|morad|lavanda/, 'Lila'],
+  [/azul cielo|celeste|azul bebe/, 'Azul cielo'],
+  [/azul|marino/, 'Azul rey'],
+  [/verde olivo|olivo|militar/, 'Verde olivo'],
+  [/verde|menta|salvia/, 'Verde salvia'],
+  [/amarill/, 'Amarillo pastel'],
+  [/gris/, 'Gris humo'],
+  [/chocolate|cafe|marron/, 'Chocolate'],
+  [/negr/, 'Negro'],
+  [/durazno|melocot/, 'Durazno'],
+  [/beige|arena/, 'Beige'],
+  [/nude|natural/, 'Nude rosado'],
+  [/blanc/, 'Blanco leche'],
+  [/rosa|rosad/, 'Rosa ballet'],
+  [/dorad|\boro\b/, 'Dorado'],
+  [/platead|\bplata/, 'Plata'],
+];
+
+function normalizar(texto: string): string {
+  return texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Versión aproximada de un diseño a partir de su título y su descripción, para los
+ * diseños nuevos del catálogo que aún no tienen la suya en INSPIRACIONES.
+ */
+export function disenoDesdeTexto(texto: string): Diseno {
+  const t = normalizar(texto);
+  const hay = (re: RegExp) => re.test(t);
+  const corto = hay(/\bcort/);
+
+  const forma: Forma = hay(/stiletto|puntiagud/)
+    ? 'stiletto'
+    : hay(/bailarina|coffin/)
+      ? 'bailarina'
+      : hay(/cuadrad/)
+        ? 'cuadrada'
+        : hay(/almendr/)
+          ? 'almendra'
+          : corto || hay(/redond/)
+            ? 'redonda'
+            : 'almendra';
+  const largo: Largo = corto ? 'corto' : hay(/\blarg/) ? 'largo' : 'medio';
+
+  // Colores en el orden en que aparecen ("verde olivo" no cuenta también como "verde").
+  const encontrados: { i: number; fin: number; valor: string }[] = [];
+  for (const [re, nombre] of PALABRAS_COLOR) {
+    for (const m of t.matchAll(new RegExp(re.source, 'g'))) {
+      const i = m.index;
+      const fin = i + m[0].length;
+      if (encontrados.some((e) => i < e.fin && fin > e.i)) continue;
+      encontrados.push({ i, fin, valor: color(nombre) });
+    }
+  }
+  encontrados.sort((a, b) => a.i - b.i);
+  const unicos = (lista: typeof encontrados) =>
+    lista.map((e) => e.valor).filter((v, i, l) => l.indexOf(v) === i);
+
+  // En un francés, lo que va después de "puntas" es el color de la punta y la base es nude.
+  const punta = t.search(/puntas|frances/);
+  const antes = punta < 0 ? unicos(encontrados) : unicos(encontrados.filter((e) => e.i < punta));
+  const despues = punta < 0 ? [] : unicos(encontrados.filter((e) => e.i > punta));
+  const todos = unicos(encontrados);
+  const base =
+    punta >= 0
+      ? (antes.find((v) => !esMetalico(v) && v !== despues[0]) ?? color('Nude rosado'))
+      : (todos.find((v) => !esMetalico(v)) ?? todos[0] ?? DISENO_INICIAL.color);
+  const color2 =
+    [...despues, ...todos].find((v) => v !== base) ??
+    (base === color('Blanco leche') ? color('Nude rosado') : color('Blanco leche'));
+
+  const estilo: Estilo = hay(/frances fino|linea dorada|linea fina/)
+    ? 'linea'
+    : hay(/frances|puntas/)
+      ? 'frances'
+      : hay(/lunar|puntos/)
+        ? 'puntos'
+        : hay(/estrella/)
+          ? 'estrellas'
+          : hay(/corazon/)
+            ? 'corazones'
+            : hay(/\bflor/)
+              ? 'flores'
+              : hay(/rayas|lineas/)
+                ? 'rayas'
+                : hay(/marmol/)
+                  ? 'marmol'
+                  : hay(/ombre|degradad|baby boomer/)
+                    ? 'ombre'
+                    : hay(/marco|borde/)
+                      ? 'marco'
+                      : 'liso';
+
+  const acabado: Acabado = hay(/iridiscen|tornasol|aurora|perlad|nacarad/)
+    ? 'aurora'
+    : hay(/cromad|metalic|espejo/)
+      ? 'cromado'
+      : hay(/glitter|brillo|destell|escarcha/)
+        ? 'glitter'
+        : hay(/\bmate\b/)
+          ? 'mate'
+          : 'brillante';
+
+  const pedreria: Pedreria = hay(/mono/)
+    ? 'mono'
+    : hay(/perla/)
+      ? 'perlas'
+      : hay(/gema/)
+        ? 'gemas'
+        : hay(/piedra|cristal|strass/)
+          ? 'cristales'
+          : hay(/esfera|relieve.*dorad|dije/)
+            ? 'oro'
+            : 'ninguna';
+
+  const acento: Acento = hay(/cada una|distinto en cada/)
+    ? 'mix'
+    : hay(/dos de ellas/)
+      ? 'dos'
+      : hay(/una de ellas|una sola/)
+        ? 'anular'
+        : 'ninguno';
+
+  return {
+    ...DISENO_INICIAL,
+    forma,
+    largo,
+    color: base,
+    color2,
+    acabado,
+    estilo: acento === 'ninguno' ? estilo : 'liso',
+    acento,
+    estiloAcento:
+      acento === 'ninguno' || acento === 'mix'
+        ? 'secundario'
+        : estilo === 'liso'
+          ? 'secundario'
+          : estilo,
+    pedreria,
+    dondePedreria:
+      acento !== 'ninguno' && acento !== 'mix' && pedreria !== 'ninguna' ? 'acento' : 'todas',
+  };
+}
+
+/** El diseño 3D de cualquier trabajo del catálogo: el hecho a mano o, si no hay, uno aproximado. */
+export function disenoDeTrabajo(t: { id: string; titulo: string; alt: string }): Diseno {
+  const id = t.id.toUpperCase();
+  return (
+    INSPIRACIONES.find((i) => i.id === id)?.diseno ?? disenoDesdeTexto(`${t.alt}. ${t.titulo}`)
+  );
+}

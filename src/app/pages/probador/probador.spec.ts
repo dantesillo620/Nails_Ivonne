@@ -7,6 +7,7 @@ import {
   suavizar,
   tocaUna,
 } from './colocar';
+import { CATALOGO_COMPILADO } from '../../core/catalogo.service';
 import { contorno, malla } from './contorno';
 import { luzGeneral, tonosDeLaFoto, type Muestra } from './luz';
 import {
@@ -16,6 +17,8 @@ import {
   INSPIRACIONES,
   LARGOS,
   describir,
+  disenoDeTrabajo,
+  disenoDesdeTexto,
   esAcento,
   leerDiseno,
   planDe,
@@ -130,6 +133,44 @@ describe('Probador: opciones', () => {
       expect(i.id).toMatch(/^NI-\d{2}$/);
       expect(leerDiseno({ ...i.diseno })).toEqual(i.diseno);
     }
+  });
+
+  it('todo el catálogo tiene su versión 3D hecha a mano', () => {
+    const hechos = new Set(INSPIRACIONES.map((i) => i.id));
+    for (const t of CATALOGO_COMPILADO.trabajos) expect(hechos).toContain(t.id);
+    expect(hechos.size).toBe(INSPIRACIONES.length);
+  });
+
+  it('un diseño nuevo del catálogo se arma con su título y su descripción', () => {
+    const nuevo = {
+      id: 'NI-99',
+      titulo: 'Francés rojo',
+      alt: 'Uñas cuadradas cortas en tono nude con puntas francesas en rojo y un moño.',
+    };
+    const d = disenoDeTrabajo(nuevo);
+    expect(d).toEqual(leerDiseno({ ...d }));
+    expect(d).toMatchObject({
+      forma: 'cuadrada',
+      largo: 'corto',
+      color: '#e3b9ab',
+      color2: '#b0162b',
+      estilo: 'frances',
+      pedreria: 'mono',
+    });
+
+    // "verde olivo" no se lee también como "verde"; "dos de ellas" es un acento.
+    expect(
+      disenoDesdeTexto('Uñas almendradas en verde olivo; dos de ellas con estrellas blancas.'),
+    ).toMatchObject({
+      color: '#6f7444',
+      color2: '#f3eee8',
+      estilo: 'liso',
+      acento: 'dos',
+      estiloAcento: 'estrellas',
+    });
+    expect(disenoDesdeTexto('Algo sin pistas')).toEqual(
+      expect.objectContaining({ forma: 'almendra', estilo: 'liso', pedreria: 'ninguna' }),
+    );
   });
 });
 

@@ -89,7 +89,7 @@ export class Catalogo {
     );
   }
 
-  protected abrir(index: number, event: Event): void {
-    this.lightbox.abrir(this.filtrados(), index, event.currentTarget as HTMLElement);
+  protected abrir(index: number, event: Event, modo: 'foto' | '3d' = 'foto'): void {
+    this.lightbox.abrir(this.filtrados(), index, event.currentTarget as HTMLElement, modo);
   }
 }

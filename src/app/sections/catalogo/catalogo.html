@@ -49,6 +49,17 @@
               <span class="id">{{ t.id }}</span>
             </span>
           </button>
+          <button
+            type="button"
+            class="ver-3d"
+            (click)="abrir(i, $event, '3d')"
+            [attr.aria-label]="'Ver en 3D: ' + t.titulo + ', ' + t.id"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5" />
+            </svg>
+            3D
+          </button>
           <app-elegir class="elegir" [trabajo]="t" />
         </li>
       }

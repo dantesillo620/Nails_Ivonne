@@ -8,9 +8,28 @@
 >
   @if (trabajo(); as t) {
     <div class="barra">
-      <p class="contador" aria-live="polite">
-        Foto {{ posicion() }} de {{ total() }}
-      </p>
+      <p class="contador" aria-live="polite">Diseño {{ posicion() }} de {{ total() }}</p>
+      <div class="modos" role="radiogroup" aria-label="Ver como">
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="modo() === 'foto'"
+          (click)="verEn('foto')"
+        >
+          Foto
+        </button>
+        <button
+          type="button"
+          role="radio"
+          [attr.aria-checked]="modo() === '3d'"
+          (click)="verEn('3d')"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5" />
+          </svg>
+          3D
+        </button>
+      </div>
       <button type="button" class="icono" (click)="cerrar()" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 6l12 12M18 6L6 18" />
@@ -19,24 +38,79 @@
     </div>
 
     <div class="escenario" (click)="clicFondo($event)">
-      <button type="button" class="icono nav prev" (click)="anterior()" aria-label="Foto anterior">
+      <button
+        type="button"
+        class="icono nav prev"
+        (click)="anterior()"
+        aria-label="Diseño anterior"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </button>
 
-      <img
-        class="foto"
-        [src]="src()"
-        [attr.srcset]="srcset()"
-        sizes="(min-width: 960px) 60vw, 100vw"
-        [width]="t.imagen.width"
-        [height]="t.imagen.height"
-        [alt]="t.alt"
-        (pointerdown)="inicioGesto($event)"
-        (pointerup)="finGesto($event)"
-        draggable="false"
-      />
+      @if (modo() === '3d') {
+        <div class="vista-3d">
+          <canvas
+            #lienzo
+            role="img"
+            [attr.aria-label]="'Vista 3D aproximada del diseño: ' + descripcion3d()"
+          ></canvas>
+          @switch (estado3d()) {
+            @case ('cargando') {
+              <p class="aviso-3d" role="status">Preparando la vista 3D…</p>
+            }
+            @case ('error') {
+              <p class="aviso-3d" role="status">Este dispositivo no puede mostrar el 3D.</p>
+            }
+          }
+          <button
+            type="button"
+            class="original"
+            (click)="verEn('foto')"
+            aria-label="Ver la foto original"
+          >
+            <img [src]="miniatura()" alt="" width="72" height="90" />
+            <span>Foto real</span>
+          </button>
+          <div class="segmentos" role="radiogroup" aria-label="Vista">
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="vista() === 'set'"
+              (click)="vista.set('set')"
+            >
+              Set de 5
+            </button>
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="vista() === 'una'"
+              (click)="vista.set('una')"
+            >
+              Una uña
+            </button>
+          </div>
+        </div>
+      } @else {
+        <img
+          class="foto"
+          [src]="src()"
+          [attr.srcset]="srcset()"
+          sizes="(min-width: 960px) 60vw, 100vw"
+          [width]="t.imagen.width"
+          [height]="t.imagen.height"
+          [alt]="t.alt"
+          (pointerdown)="inicioGesto($event)"
+          (pointerup)="finGesto($event)"
+          draggable="false"
+        />
+      }
 
-      <button type="button" class="icono nav next" (click)="siguiente()" aria-label="Foto siguiente">
+      <button
+        type="button"
+        class="icono nav next"
+        (click)="siguiente()"
+        aria-label="Diseño siguiente"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
       </button>
     </div>
@@ -51,16 +125,35 @@
         </p>
         <h2 id="lightbox-titulo">{{ t.titulo }}</h2>
       </div>
-      @if (seleccion.activa) {
-        <div class="acciones">
+      <div class="acciones">
+        @if (seleccion.activa) {
           <app-elegir [trabajo]="t" variante="boton" />
+        }
+        @if (modo() === '3d') {
+          <a
+            class="btn btn-claro"
+            routerLink="/disena"
+            [queryParams]="desde(t.id)"
+            (click)="cerrar()"
+          >
+            Personalizar y probar en mi mano
+          </a>
+        } @else if (seleccion.activa) {
           @if (whatsapp(); as wa) {
             <a class="btn btn-claro" [href]="wa" target="_blank" rel="noopener">
               Quiero algo similar
               <span class="sr-only">(abre WhatsApp)</span>
             </a>
           }
-        </div>
+        }
+      </div>
+      @if (modo() === '3d') {
+        <p class="nota-3d">
+          Versión 3D aproximada de la foto: gírala con el dedo. Ivonne la hace a mano, así que el
+          resultado real tiene más detalle.
+        </p>
+      }
+      @if (seleccion.activa) {
         <p class="estado" aria-live="polite">
           @if (seleccion.cantidad(); as n) {
             {{ n === 1 ? '1 diseño elegido.' : n + ' diseños elegidos.' }}

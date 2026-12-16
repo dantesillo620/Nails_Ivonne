@@ -12,7 +12,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { CatalogoService } from '../../core/catalogo.service';
 import {
   ACABADOS,
   ACENTOS,
@@ -24,10 +25,10 @@ import {
   ESTILOS,
   ESTILOS_ACENTO,
   FORMAS,
-  INSPIRACIONES,
   LARGOS,
   PEDRERIAS,
   describir,
+  disenoDeTrabajo,
   leerDiseno,
   nombreColor,
   resumen,
@@ -55,6 +56,8 @@ export const CLAVE_PARA_AGENDA = 'nails-ivonne:probador';
 })
 export default class Probador {
   private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly catalogo = inject(CatalogoService);
   private readonly injector = inject(Injector);
   private readonly lienzo = viewChild.required<ElementRef<HTMLCanvasElement>>('lienzo');
 
@@ -68,7 +71,8 @@ export default class Probador {
   protected readonly pedrerias = PEDRERIAS;
   protected readonly dondePedreria = DONDE_PEDRERIA;
   protected readonly arreglos = ARREGLOS;
-  protected readonly inspiraciones = INSPIRACIONES;
+  /** Todo el catálogo: cada diseño tiene su versión para el probador. */
+  protected readonly inspiraciones = this.catalogo.trabajos;
   protected readonly dedos = DEDOS;
   /** Muestras de cada estilo pintadas con los colores elegidos (solo en el navegador). */
   protected readonly muestras = signal<Partial<Record<EstiloAcento, string>>>({});
@@ -93,6 +97,7 @@ export default class Probador {
 
     afterNextRender(async () => {
       this.restaurar();
+      void this.desdeElCatalogo();
       const movimiento = !matchMedia('(prefers-reduced-motion: reduce)').matches;
       try {
         const { montar } = await import('./escena');
@@ -166,11 +171,33 @@ export default class Probador {
   }
 
   /** Parte de un diseño del catálogo. */
-  protected inspirarse(id: string): void {
-    const i = INSPIRACIONES.find((x) => x.id === id);
-    if (!i) return;
-    this.diseno.set(i.diseno);
-    this.inspiracion.set(id);
+  protected inspirarse(id: string): boolean {
+    const t = this.catalogo.buscar(id);
+    if (!t) return false;
+    this.diseno.set(disenoDeTrabajo(t));
+    this.inspiracion.set(t.id);
+    return true;
+  }
+
+  /**
+   * /disena?desde=ni-25 (el botón "Personalizar" del catálogo): empieza con ese diseño.
+   * Si es nuevo y no viene en la copia de compilación, espera el catálogo fresco.
+   */
+  private async desdeElCatalogo(): Promise<void> {
+    const actualizar = this.catalogo.actualizar();
+    const id = this.ruta.snapshot.queryParamMap.get('desde');
+    if (!id) return;
+    if (!this.inspirarse(id)) {
+      await actualizar;
+      if (!this.inspirarse(id)) return;
+    }
+    afterNextRender(
+      () =>
+        document
+          .querySelector('.inspiracion [aria-pressed="true"]')
+          ?.scrollIntoView({ block: 'nearest', inline: 'center' }),
+      { injector: this.injector },
+    );
   }
 
   /** La agenda recibe el diseño (y una foto de la vista 3D) y lo manda con la cita. */

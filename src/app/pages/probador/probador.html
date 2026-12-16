@@ -102,7 +102,7 @@
       <fieldset class="inspiracion">
         <legend>Inspírate en el catálogo</legend>
         <div class="carrusel">
-          @for (i of inspiraciones; track i.id) {
+          @for (i of inspiraciones(); track i.id) {
             <button
               type="button"
               class="trabajo"
@@ -110,8 +110,8 @@
               (click)="inspirarse(i.id)"
             >
               <img
-                [src]="'/images/trabajos/web/' + i.id.toLowerCase() + '-480.webp'"
-                [alt]="'Diseño ' + i.id"
+                [src]="i.imagen.base + '-' + i.imagen.widths[0] + '.webp'"
+                [alt]="i.titulo"
                 width="72"
                 height="96"
                 loading="lazy"

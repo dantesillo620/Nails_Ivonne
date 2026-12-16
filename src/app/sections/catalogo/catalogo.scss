@@ -102,6 +102,54 @@
   }
 }
 
+/* "3D" en la otra esquina: abre el visor con el diseño en 3D */
+.ver-3d {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0 0.8rem 0 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--vino) 18%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--marfil) 92%, transparent);
+  color: var(--vino);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  box-shadow: 0 2px 10px rgb(44 12 25 / 0.12);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    transform 160ms var(--ease-out);
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linejoin: round;
+  }
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ver-3d:hover {
+    background: var(--vino);
+    color: var(--marfil);
+  }
+}
+
 /* Botón "+" para elegir el diseño, en la esquina de la foto */
 app-elegir {
   display: block;
