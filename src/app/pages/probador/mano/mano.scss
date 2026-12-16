@@ -144,6 +144,8 @@
     height: auto;
     border-radius: 10px;
     cursor: grab;
+    /* Sobre la foto se arrastran las uñas: sin pellizco ni doble toque, sí scroll */
+    touch-action: pan-y;
 
     &:active {
       cursor: grabbing;

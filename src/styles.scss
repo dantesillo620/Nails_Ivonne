@@ -56,6 +56,34 @@ html {
   scroll-padding-top: var(--header-h);
 }
 
+/*
+ * Sin zoom por doble toque: al tocar rápido dos veces un botón (colores, formas,
+ * flechas) el navegador ya no acerca la página. El pellizco sigue funcionando para
+ * quien necesite ver más grande.
+ */
+html,
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary,
+[role='button'],
+[role='radio'],
+[role='tab'] {
+  touch-action: manipulation;
+}
+
+/* iOS acerca la página al escribir en un campo con letra menor a 16 px */
+@media (pointer: coarse) {
+  input:not([type='range'], [type='checkbox'], [type='radio'], [type='color']),
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
+}
+
 /* En el probador, las anclas quedan debajo de su barra fija */
 html:has(.ruta-probador) {
   scroll-padding-top: calc(var(--header-h) + var(--ruta-h));
