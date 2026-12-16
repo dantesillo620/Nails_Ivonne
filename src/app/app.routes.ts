@@ -22,6 +22,19 @@ export const routes: Routes = [
   },
   disenoRoute,
   {
+    // Probador 3D de uñas (prototipo): no se enlaza desde el sitio ni se indexa.
+    path: 'dev',
+    title: 'Diseña tus uñas · Probador',
+    loadComponent: () => import('./pages/probador/probador'),
+    data: {
+      seo: {
+        description:
+          'Arma tu diseño de uñas en 3D: forma, largo, color y acabado, y agenda tu cita con Nails Ivonne.',
+        noindex: true,
+      } satisfies SeoData,
+    },
+  },
+  {
     // Panel de Ivonne: carga aparte, solo quien entra al panel descarga su código.
     path: 'admin',
     loadChildren: () => import('./admin/admin.routes').then((m) => m.ADMIN_ROUTES),

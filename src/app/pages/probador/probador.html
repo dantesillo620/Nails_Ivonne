@@ -1,0 +1,228 @@
+<section class="probador contenedor" aria-labelledby="probador-titulo">
+  <header class="encabezado">
+    <p class="etiqueta">Probador · versión de prueba</p>
+    <h1 id="probador-titulo" class="titulo-seccion">Diseña tus <em>uñas</em></h1>
+    <p class="texto-seccion">
+      Combina forma, largo, color y acabado, y gira el muestrario para verlo desde cualquier ángulo.
+      Cuando te guste, agenda tu cita con ese diseño.
+    </p>
+  </header>
+
+  <div class="rejilla">
+    <div class="escenario">
+      <div class="barra">
+        <p class="chip">
+          <span class="punto" [style.background]="diseno().color" aria-hidden="true"></span>
+          {{ nombreColor() }}
+        </p>
+        <div class="segmentos" role="radiogroup" aria-label="Vista">
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="vista() === 'set'"
+            (click)="vista.set('set')"
+          >
+            Set de 5
+          </button>
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="vista() === 'una'"
+            (click)="vista.set('una')"
+          >
+            Una uña
+          </button>
+        </div>
+      </div>
+
+      <div class="lienzo">
+        <canvas
+          #lienzo
+          role="img"
+          [attr.aria-label]="'Vista 3D del diseño. ' + descripcion()"
+        ></canvas>
+        @switch (estado()) {
+          @case ('cargando') {
+            <p class="aviso-lienzo" role="status">Preparando el probador…</p>
+          }
+          @case ('sin-3d') {
+            <p class="aviso-lienzo" role="status">
+              Tu navegador no puede mostrar la vista 3D, pero puedes armar tu diseño y agendarlo.
+            </p>
+          }
+        }
+      </div>
+
+      @if (vista() === 'una') {
+        <div class="dedos" role="radiogroup" aria-label="Uña que se muestra">
+          @for (d of dedos; track d.valor) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="dedo() === d.valor"
+              (click)="dedo.set(d.valor)"
+            >
+              {{ d.nombre }}
+            </button>
+          }
+        </div>
+      }
+      @if (estado() === 'listo') {
+        <p class="pista" aria-hidden="true">Arrastra para girar</p>
+      }
+
+      <dl class="resumen">
+        @for (r of resumen(); track r.etiqueta) {
+          <div>
+            <dt>{{ r.etiqueta }}</dt>
+            <dd>
+              {{ r.valor }}
+              <span>{{ r.detalle }}</span>
+            </dd>
+          </div>
+        }
+      </dl>
+    </div>
+
+    <form class="opciones" (submit)="$event.preventDefault(); agendar()">
+      <fieldset>
+        <legend><span class="num" aria-hidden="true">1</span> Forma</legend>
+        <div class="formas">
+          @for (f of formas; track f.valor) {
+            <label class="opcion forma" [class.elegida]="diseno().forma === f.valor">
+              <input
+                type="radio"
+                name="forma"
+                class="sr-only"
+                [checked]="diseno().forma === f.valor"
+                (change)="cambiar('forma', f.valor)"
+              />
+              <svg viewBox="0 0 24 44" aria-hidden="true"><path [attr.d]="f.silueta" /></svg>
+              <span class="nombre">{{ f.nombre }}</span>
+              <span class="detalle">{{ f.detalle }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="num" aria-hidden="true">2</span> Largo</legend>
+        <div class="segmentos claros">
+          @for (l of largos; track l.valor) {
+            <label [class.elegida]="diseno().largo === l.valor">
+              <input
+                type="radio"
+                name="largo"
+                class="sr-only"
+                [checked]="diseno().largo === l.valor"
+                (change)="cambiar('largo', l.valor)"
+              />
+              {{ l.nombre }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>
+          <span class="num" aria-hidden="true">3</span> Color
+          <span class="valor">{{ nombreColor() }}</span>
+        </legend>
+        <div class="colores">
+          @for (c of colores; track c.valor) {
+            <label class="color" [class.elegida]="diseno().color === c.valor" [title]="c.nombre">
+              <input
+                type="radio"
+                name="color"
+                class="sr-only"
+                [checked]="diseno().color === c.valor"
+                (change)="cambiar('color', c.valor)"
+              />
+              <span class="muestra" [style.background]="c.valor" aria-hidden="true"></span>
+              <span class="sr-only">{{ c.nombre }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="num" aria-hidden="true">4</span> Acabado</legend>
+        <div class="chips">
+          @for (a of acabados; track a.valor) {
+            <label class="opcion" [class.elegida]="diseno().acabado === a.valor">
+              <input
+                type="radio"
+                name="acabado"
+                class="sr-only"
+                [checked]="diseno().acabado === a.valor"
+                (change)="cambiar('acabado', a.valor)"
+              />
+              <span class="nombre">{{ a.nombre }}</span>
+              <span class="detalle">{{ a.detalle }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="num" aria-hidden="true">5</span> Estilo</legend>
+        <div class="estilos" [style.--c]="diseno().color">
+          @for (e of estilos; track e.valor) {
+            <label class="opcion estilo" [class.elegida]="diseno().estilo === e.valor">
+              <input
+                type="radio"
+                name="estilo"
+                class="sr-only"
+                [checked]="diseno().estilo === e.valor"
+                (change)="cambiar('estilo', e.valor)"
+              />
+              <span class="vista-estilo" [attr.data-estilo]="e.valor" aria-hidden="true"></span>
+              <span class="nombre">{{ e.nombre }}</span>
+              <span class="detalle">{{ e.detalle }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="num" aria-hidden="true">6</span> Uña de acento</legend>
+        <div class="chips">
+          @for (a of acentos; track a.valor) {
+            <label class="opcion" [class.elegida]="diseno().acento === a.valor">
+              <input
+                type="radio"
+                name="acento"
+                class="sr-only"
+                [checked]="diseno().acento === a.valor"
+                (change)="cambiar('acento', a.valor)"
+              />
+              <span class="nombre">{{ a.nombre }}</span>
+              <span class="detalle">{{ a.detalle }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+
+      <div class="envio">
+        <button type="submit" class="btn btn-primario">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <rect x="4" y="5" width="16" height="15" rx="2" />
+            <path d="M4 10h16M9 3v4M15 3v4" stroke-linecap="round" />
+          </svg>
+          Agendar con este diseño
+        </button>
+        <p class="aviso">
+          Tu diseño llega a Ivonne en los comentarios de tu cita. El resultado final puede variar un
+          poco: Ivonne lo ajusta contigo.
+        </p>
+        <button type="button" class="reiniciar" (click)="reiniciar()">Empezar de nuevo</button>
+      </div>
+    </form>
+  </div>
+</section>

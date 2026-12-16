@@ -14,8 +14,17 @@
           "/manifest.webmanifest",
           "/panel.webmanifest",
           "/*.css",
-          "/*.js"
+          "/*.js",
+          "!/escena-*.js"
         ]
+      }
+    },
+    {
+      "name": "probador",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/escena-*.js"]
       }
     },
     {

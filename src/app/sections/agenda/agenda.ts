@@ -33,6 +33,8 @@ const fmtMes = new Intl.DateTimeFormat('es-MX', { month: 'short' });
 
 /** Nombre y WhatsApp se recuerdan en este navegador para la siguiente cita. */
 const CLAVE_CONTACTO = 'nails-ivonne:contacto';
+/** Diseño armado en el probador (/dev); llega una vez a los comentarios. */
+const CLAVE_PROBADOR = 'nails-ivonne:probador';
 
 type Campo = 'dia' | 'hora' | 'nombre' | 'telefono';
 
@@ -131,6 +133,7 @@ export class Agenda {
     afterNextRender(() => {
       this.semanas.set(generarSemanas(new Date()));
       this.recordarContacto();
+      this.recibirProbador();
       void this.actualizarDisponibilidad();
 
       // Mientras la agenda está a la vista no hace falta la barra flotante.
@@ -339,6 +342,17 @@ export class Agenda {
       if (typeof c?.telefono === 'string') this.telefono.set(c.telefono);
     } catch {
       /* sin almacenamiento: se escribe cada vez */
+    }
+  }
+
+  private recibirProbador(): void {
+    try {
+      const texto = sessionStorage.getItem(CLAVE_PROBADOR);
+      if (!texto) return;
+      sessionStorage.removeItem(CLAVE_PROBADOR);
+      this.nota.set(texto.slice(0, 400));
+    } catch {
+      /* sin almacenamiento */
     }
   }
 
