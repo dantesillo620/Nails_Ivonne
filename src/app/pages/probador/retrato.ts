@@ -1,7 +1,7 @@
 import { Group, NeutralToneMapping, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import { contorno } from './contorno';
 import { DEDOS, type Dedo, type Diseno } from './opciones';
-import { crearTaller, luces } from './taller';
+import { AMBIENTE, crearTaller, luces } from './taller';
 
 /**
  * Calcas para la foto de la mano: cada uña 3D vista de frente, con su brillo y
@@ -41,6 +41,7 @@ export function crearEstudio(pxPorMm = 16): Estudio {
   const taller = crearTaller(renderer);
   const scene = new Scene();
   scene.environment = taller.ambiente;
+  scene.environmentIntensity = AMBIENTE;
   scene.add(...luces());
   const grupo = new Group();
   scene.add(grupo);

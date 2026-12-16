@@ -1,6 +1,17 @@
 import { aplicar, colocarEnFila, colocarEnMano, enEspejo, suavizar, tocaUna } from './colocar';
 import { contorno, malla } from './contorno';
-import { DEDOS, DISENO_INICIAL, FORMAS, LARGOS, describir, leerDiseno } from './opciones';
+import {
+  DEDOS,
+  DISENO_INICIAL,
+  FORMAS,
+  INSPIRACIONES,
+  LARGOS,
+  describir,
+  esAcento,
+  leerDiseno,
+  planDe,
+  type Diseno,
+} from './opciones';
 
 describe('Probador: contorno del tip', () => {
   it('se cierra en la cutícula y en la punta, y tiene ancho en medio', () => {
@@ -45,16 +56,71 @@ describe('Probador: contorno del tip', () => {
 describe('Probador: opciones', () => {
   it('describe el diseño para los comentarios de la cita', () => {
     expect(describir(DISENO_INICIAL)).toBe(
-      'Diseño del probador: forma almendra, largo medio, color rosa ballet, acabado brillante, estilo francés.',
+      'Diseño del probador: forma almendra, largo medio, color nude rosado con blanco leche, acabado brillante, estilo francés.',
     );
-    expect(describir({ ...DISENO_INICIAL, acento: 'brillantes' })).toContain(
-      'acento brillantes en el anular',
-    );
+    const d: Diseno = {
+      ...DISENO_INICIAL,
+      acento: 'dos',
+      estiloAcento: 'flores',
+      pedreria: 'perlas',
+      dondePedreria: 'acento',
+      arreglo: 'linea',
+    };
+    expect(describir(d)).toContain('acento en medio y anular: flores');
+    expect(describir(d)).toContain('pedrería: perlas en las de acento, en línea');
   });
 
   it('ignora valores guardados que no existen', () => {
     const d = leerDiseno({ forma: 'stiletto', color: '#123456', acabado: 'neón', largo: 'largo' });
     expect(d).toEqual({ ...DISENO_INICIAL, forma: 'stiletto', largo: 'largo' });
+    // Diseños guardados antes del color secundario siguen sirviendo.
+    expect(leerDiseno({ color: '#f1b9c4', acento: 'brillantes' }).color2).toBe(
+      DISENO_INICIAL.color2,
+    );
+  });
+
+  it('reparte acentos y pedrería entre los dedos', () => {
+    const conAcento = (d: Partial<Diseno>) =>
+      DEDOS.filter(({ valor }) => esAcento({ ...DISENO_INICIAL, ...d }, valor)).map((x) => x.valor);
+    expect(conAcento({ acento: 'ninguno' })).toEqual([]);
+    expect(conAcento({ acento: 'alternadas' })).toEqual(['indice', 'anular']);
+    expect(conAcento({ acento: 'mix' })).toHaveLength(5);
+
+    const d: Diseno = {
+      ...DISENO_INICIAL,
+      color2: '#c9a55a',
+      acento: 'anular',
+      estiloAcento: 'secundario',
+      pedreria: 'cristales',
+      dondePedreria: 'acento',
+    };
+    // La de acento es toda dorada y en espejo; las demás llevan el francés con punta de metal.
+    expect(planDe(d, 'anular')).toMatchObject({
+      estilo: 'liso',
+      color: '#c9a55a',
+      acabado: 'cromado',
+      pedreria: 'cristales',
+    });
+    expect(planDe(d, 'medio')).toMatchObject({
+      estilo: 'frances',
+      metalico: true,
+      pedreria: 'ninguna',
+    });
+    // "En todas" llega a los cinco dedos; "solo en una", al anular.
+    const todas = DEDOS.map((x) => planDe({ ...d, dondePedreria: 'todas' }, x.valor).pedreria);
+    expect(new Set(todas)).toEqual(new Set(['cristales']));
+    const una = DEDOS.filter(
+      (x) =>
+        planDe({ ...d, acento: 'ninguno', dondePedreria: 'una' }, x.valor).pedreria !== 'ninguna',
+    );
+    expect(una.map((x) => x.valor)).toEqual(['anular']);
+  });
+
+  it('las inspiraciones son diseños válidos del catálogo', () => {
+    for (const i of INSPIRACIONES) {
+      expect(i.id).toMatch(/^NI-\d{2}$/);
+      expect(leerDiseno({ ...i.diseno })).toEqual(i.diseno);
+    }
   });
 });
 

@@ -10,7 +10,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MEDIDAS } from './contorno';
 import { DEDOS, type Dedo, type Diseno, type Vista } from './opciones';
-import { crearTaller, luces, type Liberable } from './taller';
+import { AMBIENTE, crearTaller, luces, type Liberable } from './taller';
 
 /**
  * Escena 3D del probador (Three.js). Se carga aparte, solo en el navegador y solo en
@@ -61,6 +61,7 @@ export function montar(
   const taller = crearTaller(renderer);
   const scene = new Scene();
   scene.environment = taller.ambiente;
+  scene.environmentIntensity = AMBIENTE;
   scene.add(...luces());
 
   const camera = new PerspectiveCamera(28, 1, 1, 3000);

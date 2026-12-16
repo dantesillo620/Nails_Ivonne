@@ -381,32 +381,131 @@ legend {
   text-align: center;
 }
 
-/* Miniatura del estilo con el color elegido (--c) */
+/* Miniatura del estilo: se pinta en el navegador con la misma pintura del 3D.
+   Mientras tanto (y en el HTML prerenderizado) se ve la uña lisa con el color elegido. */
 .vista-estilo {
-  width: 30px;
-  height: 46px;
+  width: 24px;
+  height: 44px;
   margin-bottom: 0.4rem;
-  border-radius: 15px 15px 9px 9px;
-  background: var(--c);
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  filter: drop-shadow(0 1px 1.5px rgb(60 20 35 / 0.25));
+}
 
-  &[data-estilo='frances'] {
-    background: radial-gradient(ellipse 95% 70% at 50% 100%, #f3d7ce 72%, var(--c) 73%);
+span.vista-estilo {
+  border-radius: 12px 12px 6px 6px;
+  background: var(--c);
+}
+
+.subtitulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.5rem;
+  margin: 1rem 0 0.5rem;
+  font-size: 0.92rem;
+  font-weight: 500;
+
+  .valor {
+    font-weight: 400;
+    color: var(--tinta-suave);
   }
-  &[data-estilo='ombre'] {
-    background: linear-gradient(0deg, #f3d7ce 10%, var(--c) 90%);
+
+  .ayuda {
+    flex-basis: 100%;
+    font-size: 0.78rem;
+    font-weight: 400;
+    color: var(--tinta-suave);
   }
-  &[data-estilo='marmol'] {
-    background:
-      linear-gradient(115deg, transparent 38%, var(--c) 40%, transparent 44%),
-      linear-gradient(60deg, transparent 58%, #c9a55a 59%, transparent 61%),
-      linear-gradient(140deg, transparent 66%, var(--c) 68%, transparent 71%), #f7f3ef;
+}
+
+.grupo-color:first-of-type .subtitulo {
+  margin-top: 0;
+}
+
+.color.metal .muestra {
+  background-image: linear-gradient(
+    135deg,
+    rgb(255 255 255 / 0) 30%,
+    rgb(255 255 255 / 0.75) 48%,
+    rgb(255 255 255 / 0) 66%
+  ) !important;
+}
+
+.segmentos.claros.cuatro {
+  display: grid;
+  border-radius: 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @media (min-width: 560px) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
-  &[data-estilo='puntos'] {
-    background:
-      radial-gradient(circle, #fbf7f2 2.2px, transparent 2.6px) 0 0 / 10px 10px,
-      var(--c);
+
+  label {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    line-height: 1.2;
   }
+}
+
+.ayuda-campo {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+}
+
+/* ---------- Inspírate en el catálogo ---------- */
+
+.carrusel {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding: 0.2rem 0.2rem 0.6rem;
+  margin-inline: -0.2rem;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.trabajo {
+  flex: none;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.72rem;
+  color: var(--tinta-suave);
+  cursor: pointer;
+  scroll-snap-align: start;
+
+  img {
+    width: 72px;
+    height: 96px;
+    object-fit: cover;
+    border-radius: 12px;
+    border: 2px solid transparent;
+    transition: border-color 200ms ease;
+  }
+
+  &[aria-pressed='true'] {
+    color: var(--vino);
+    font-weight: 500;
+
+    img {
+      border-color: var(--vino);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--vino);
+    outline-offset: 2px;
+    border-radius: 12px;
+  }
+}
+
+.nota-inspiracion {
+  font-size: 0.78rem;
+  color: var(--tinta-suave);
 }
 
 .envio {

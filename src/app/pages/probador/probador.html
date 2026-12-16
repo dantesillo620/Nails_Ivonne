@@ -3,8 +3,9 @@
     <p class="etiqueta">Probador · versión de prueba</p>
     <h1 id="probador-titulo" class="titulo-seccion">Diseña tus <em>uñas</em></h1>
     <p class="texto-seccion">
-      Combina forma, largo, color y acabado, y gira el muestrario para verlo desde cualquier ángulo.
-      Cuando te guste, agenda tu cita con ese diseño.
+      Empieza desde un diseño de Ivonne o arma el tuyo: forma, colores, estilo, uñas de acento y
+      pedrería. Gira el muestrario para verlo desde cualquier ángulo y agenda tu cita con ese
+      diseño.
     </p>
   </header>
 
@@ -98,6 +99,33 @@
     </div>
 
     <form class="opciones" (submit)="$event.preventDefault(); agendar()">
+      <fieldset class="inspiracion">
+        <legend>Inspírate en el catálogo</legend>
+        <div class="carrusel">
+          @for (i of inspiraciones; track i.id) {
+            <button
+              type="button"
+              class="trabajo"
+              [attr.aria-pressed]="inspiracion() === i.id"
+              (click)="inspirarse(i.id)"
+            >
+              <img
+                [src]="'/images/trabajos/web/' + i.id.toLowerCase() + '-480.webp'"
+                [alt]="'Diseño ' + i.id"
+                width="72"
+                height="96"
+                loading="lazy"
+                decoding="async"
+              />
+              <span>{{ i.id }}</span>
+            </button>
+          }
+        </div>
+        <p class="nota-inspiracion">
+          Es una versión aproximada para empezar; después cambia lo que quieras.
+        </p>
+      </fieldset>
+
       <fieldset>
         <legend><span class="num" aria-hidden="true">1</span> Forma</legend>
         <div class="formas">
@@ -137,25 +165,55 @@
       </fieldset>
 
       <fieldset>
-        <legend>
-          <span class="num" aria-hidden="true">3</span> Color
-          <span class="valor">{{ nombreColor() }}</span>
-        </legend>
-        <div class="colores">
-          @for (c of colores; track c.valor) {
-            <label class="color" [class.elegida]="diseno().color === c.valor" [title]="c.nombre">
-              <input
-                type="radio"
-                name="color"
-                class="sr-only"
-                [checked]="diseno().color === c.valor"
-                (change)="cambiar('color', c.valor)"
-              />
-              <span class="muestra" [style.background]="c.valor" aria-hidden="true"></span>
-              <span class="sr-only">{{ c.nombre }}</span>
-            </label>
-          }
-        </div>
+        <legend><span class="num" aria-hidden="true">3</span> Colores</legend>
+        @for (
+          g of [
+            {
+              campo: 'color',
+              titulo: 'Principal',
+              ayuda: 'La base de la uña',
+              nombre: nombreColor(),
+            },
+            {
+              campo: 'color2',
+              titulo: 'Secundario',
+              ayuda: 'Puntas, dibujos, líneas y uñas de acento',
+              nombre: nombreColor2(),
+            },
+          ];
+          track g.campo
+        ) {
+          <div class="grupo-color">
+            <p class="subtitulo">
+              {{ g.titulo }} <span class="valor">{{ g.nombre }}</span>
+              <span class="ayuda">{{ g.ayuda }}</span>
+            </p>
+            <div class="colores">
+              @for (c of colores; track c.valor) {
+                <label
+                  class="color"
+                  [class.elegida]="
+                    (g.campo === 'color' ? diseno().color : diseno().color2) === c.valor
+                  "
+                  [class.metal]="c.metalico"
+                  [title]="c.nombre"
+                >
+                  <input
+                    type="radio"
+                    class="sr-only"
+                    [name]="g.campo"
+                    [checked]="(g.campo === 'color' ? diseno().color : diseno().color2) === c.valor"
+                    (change)="
+                      g.campo === 'color' ? cambiar('color', c.valor) : cambiar('color2', c.valor)
+                    "
+                  />
+                  <span class="muestra" [style.background]="c.valor" aria-hidden="true"></span>
+                  <span class="sr-only">{{ c.nombre }}</span>
+                </label>
+              }
+            </div>
+          </div>
+        }
       </fieldset>
 
       <fieldset>
@@ -189,7 +247,11 @@
                 [checked]="diseno().estilo === e.valor"
                 (change)="cambiar('estilo', e.valor)"
               />
-              <span class="vista-estilo" [attr.data-estilo]="e.valor" aria-hidden="true"></span>
+              @if (muestras()[e.valor]; as m) {
+                <img class="vista-estilo" [src]="m" alt="" width="24" height="44" />
+              } @else {
+                <span class="vista-estilo" aria-hidden="true"></span>
+              }
               <span class="nombre">{{ e.nombre }}</span>
               <span class="detalle">{{ e.detalle }}</span>
             </label>
@@ -198,7 +260,7 @@
       </fieldset>
 
       <fieldset>
-        <legend><span class="num" aria-hidden="true">6</span> Uña de acento</legend>
+        <legend><span class="num" aria-hidden="true">6</span> Uñas de acento</legend>
         <div class="chips">
           @for (a of acentos; track a.valor) {
             <label class="opcion" [class.elegida]="diseno().acento === a.valor">
@@ -214,6 +276,87 @@
             </label>
           }
         </div>
+        @if (diseno().acento !== 'ninguno' && diseno().acento !== 'mix') {
+          <p class="subtitulo">¿Cómo son?</p>
+          <div class="estilos" [style.--c]="diseno().color">
+            @for (e of estilosAcento; track e.valor) {
+              <label class="opcion estilo" [class.elegida]="diseno().estiloAcento === e.valor">
+                <input
+                  type="radio"
+                  name="estiloAcento"
+                  class="sr-only"
+                  [checked]="diseno().estiloAcento === e.valor"
+                  (change)="cambiar('estiloAcento', e.valor)"
+                />
+                @if (muestras()[e.valor]; as m) {
+                  <img class="vista-estilo" [src]="m" alt="" width="24" height="44" />
+                } @else {
+                  <span class="vista-estilo" aria-hidden="true"></span>
+                }
+                <span class="nombre">{{ e.nombre }}</span>
+              </label>
+            }
+          </div>
+        }
+        @if (diseno().acento === 'mix') {
+          <p class="ayuda-campo">
+            Cada uña lleva algo distinto con tus dos colores: francés, lunares, lisa, flores y
+            corazones.
+          </p>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend><span class="num" aria-hidden="true">7</span> Pedrería</legend>
+        <div class="chips">
+          @for (p of pedrerias; track p.valor) {
+            <label class="opcion" [class.elegida]="diseno().pedreria === p.valor">
+              <input
+                type="radio"
+                name="pedreria"
+                class="sr-only"
+                [checked]="diseno().pedreria === p.valor"
+                (change)="cambiar('pedreria', p.valor)"
+              />
+              <span class="nombre">{{ p.nombre }}</span>
+              @if (p.detalle) {
+                <span class="detalle">{{ p.detalle }}</span>
+              }
+            </label>
+          }
+        </div>
+        @if (diseno().pedreria !== 'ninguna') {
+          <p class="subtitulo">¿En cuáles uñas?</p>
+          <div class="segmentos claros">
+            @for (d of dondePedreria; track d.valor) {
+              <label [class.elegida]="diseno().dondePedreria === d.valor">
+                <input
+                  type="radio"
+                  name="dondePedreria"
+                  class="sr-only"
+                  [checked]="diseno().dondePedreria === d.valor"
+                  (change)="cambiar('dondePedreria', d.valor)"
+                />
+                {{ d.nombre }}
+              </label>
+            }
+          </div>
+          <p class="subtitulo">¿Cómo va acomodada?</p>
+          <div class="segmentos claros cuatro">
+            @for (a of arreglos; track a.valor) {
+              <label [class.elegida]="diseno().arreglo === a.valor">
+                <input
+                  type="radio"
+                  name="arreglo"
+                  class="sr-only"
+                  [checked]="diseno().arreglo === a.valor"
+                  (change)="cambiar('arreglo', a.valor)"
+                />
+                {{ a.nombre }}
+              </label>
+            }
+          </div>
+        }
       </fieldset>
 
       <div class="envio">

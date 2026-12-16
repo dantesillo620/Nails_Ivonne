@@ -1,23 +1,48 @@
 /**
- * Opciones del probador de uñas: lo que la clienta puede combinar y cómo se describe
- * en la cita. No depende de Three.js, así que el HTML prerenderizado puede usarlo.
+ * Opciones del probador de uñas: lo que la clienta puede combinar, qué lleva cada dedo
+ * y cómo se describe en la cita. No depende de Three.js, así que el HTML prerenderizado
+ * puede usarlo. Las opciones salen de lo que más se repite en el catálogo de Ivonne.
  */
 
 export type Forma = 'cuadrada' | 'redonda' | 'almendra' | 'bailarina' | 'stiletto';
 export type Largo = 'corto' | 'medio' | 'largo';
 export type Acabado = 'brillante' | 'mate' | 'cromado' | 'glitter' | 'aurora';
-export type Estilo = 'liso' | 'frances' | 'ombre' | 'marmol' | 'puntos';
-export type Acento = 'ninguno' | 'glitter' | 'cromo' | 'brillantes';
+export type Estilo =
+  | 'liso'
+  | 'frances'
+  | 'linea'
+  | 'ombre'
+  | 'marco'
+  | 'marmol'
+  | 'puntos'
+  | 'estrellas'
+  | 'corazones'
+  | 'flores'
+  | 'rayas';
+/** Qué uñas llevan acento. `mix` = cada una distinta. */
+export type Acento = 'ninguno' | 'anular' | 'dos' | 'alternadas' | 'mix';
+/** Cómo son las uñas de acento: un estilo, o una de estas tres. */
+export type EstiloAcento = Estilo | 'secundario' | 'glitter' | 'cromo';
+export type Pedreria = 'ninguna' | 'cristales' | 'perlas' | 'gemas' | 'oro' | 'mono';
+export type DondePedreria = 'todas' | 'acento' | 'una';
+export type Arreglo = 'cuticula' | 'linea' | 'punta' | 'esparcida';
 export type Vista = 'set' | 'una';
 export type Dedo = 'pulgar' | 'indice' | 'medio' | 'anular' | 'menique';
 
 export interface Diseno {
   forma: Forma;
   largo: Largo;
+  /** Color principal (la base). */
   color: string;
+  /** Color secundario: puntas, dibujos, líneas y vetas. */
+  color2: string;
   acabado: Acabado;
   estilo: Estilo;
   acento: Acento;
+  estiloAcento: EstiloAcento;
+  pedreria: Pedreria;
+  dondePedreria: DondePedreria;
+  arreglo: Arreglo;
 }
 
 interface Opcion<T extends string> {
@@ -29,6 +54,8 @@ interface Opcion<T extends string> {
 export interface Color {
   valor: string;
   nombre: string;
+  /** Dorado y plata se ven metálicos en los detalles. */
+  metalico?: boolean;
 }
 
 export const FORMAS: readonly Opcion<Forma>[] = [
@@ -48,18 +75,25 @@ export const LARGOS: readonly Opcion<Largo>[] = [
 export const COLORES: readonly Color[] = [
   { valor: '#e3b9ab', nombre: 'Nude rosado' },
   { valor: '#d6b393', nombre: 'Beige' },
+  { valor: '#f3b998', nombre: 'Durazno' },
   { valor: '#f3eee8', nombre: 'Blanco leche' },
   { valor: '#f1b9c4', nombre: 'Rosa ballet' },
   { valor: '#e8638f', nombre: 'Rosa chicle' },
+  { valor: '#d6247a', nombre: 'Fucsia' },
   { valor: '#ee6a55', nombre: 'Coral' },
   { valor: '#b0162b', nombre: 'Rojo clásico' },
   { valor: '#6b1f3a', nombre: 'Vino' },
   { valor: '#b7a2d6', nombre: 'Lila' },
   { valor: '#9cc1e3', nombre: 'Azul cielo' },
+  { valor: '#2b4fa8', nombre: 'Azul rey' },
   { valor: '#9fb393', nombre: 'Verde salvia' },
+  { valor: '#6f7444', nombre: 'Verde olivo' },
+  { valor: '#f4e3a1', nombre: 'Amarillo pastel' },
+  { valor: '#6f6b72', nombre: 'Gris humo' },
   { valor: '#5b3a2e', nombre: 'Chocolate' },
   { valor: '#1b1517', nombre: 'Negro' },
-  { valor: '#c9a55a', nombre: 'Dorado' },
+  { valor: '#c9a55a', nombre: 'Dorado', metalico: true },
+  { valor: '#c9cbd1', nombre: 'Plata', metalico: true },
 ];
 
 export const ACABADOS: readonly Opcion<Acabado>[] = [
@@ -71,18 +105,54 @@ export const ACABADOS: readonly Opcion<Acabado>[] = [
 ];
 
 export const ESTILOS: readonly Opcion<Estilo>[] = [
-  { valor: 'liso', nombre: 'Liso', detalle: 'Un solo tono' },
-  { valor: 'frances', nombre: 'Francés', detalle: 'Punta de color' },
+  { valor: 'liso', nombre: 'Liso', detalle: 'Un tono' },
+  { valor: 'frances', nombre: 'Francés', detalle: 'Punta' },
+  { valor: 'linea', nombre: 'Francés fino', detalle: 'Solo línea' },
   { valor: 'ombre', nombre: 'Ombré', detalle: 'Degradado' },
+  { valor: 'marco', nombre: 'Marco', detalle: 'Borde' },
   { valor: 'marmol', nombre: 'Mármol', detalle: 'Vetas' },
-  { valor: 'puntos', nombre: 'Puntitos', detalle: 'Lunares' },
+  { valor: 'puntos', nombre: 'Lunares', detalle: 'Puntos' },
+  { valor: 'estrellas', nombre: 'Estrellas', detalle: 'Dibujo' },
+  { valor: 'corazones', nombre: 'Corazones', detalle: 'Dibujo' },
+  { valor: 'flores', nombre: 'Flores', detalle: 'Dibujo' },
+  { valor: 'rayas', nombre: 'Rayas', detalle: 'Líneas' },
 ];
 
 export const ACENTOS: readonly Opcion<Acento>[] = [
   { valor: 'ninguno', nombre: 'Sin acento', detalle: 'Todas iguales' },
-  { valor: 'glitter', nombre: 'Glitter dorado', detalle: 'En el anular' },
-  { valor: 'cromo', nombre: 'Cromo plata', detalle: 'En el anular' },
-  { valor: 'brillantes', nombre: 'Brillantes', detalle: 'Cristales en el anular' },
+  { valor: 'anular', nombre: 'Una', detalle: 'El anular' },
+  { valor: 'dos', nombre: 'Dos', detalle: 'Medio y anular' },
+  { valor: 'alternadas', nombre: 'Alternadas', detalle: 'Índice y anular' },
+  { valor: 'mix', nombre: 'Cada una distinta', detalle: 'Mix' },
+];
+
+export const ESTILOS_ACENTO: readonly Opcion<EstiloAcento>[] = [
+  { valor: 'secundario', nombre: 'Color secundario', detalle: 'Liso' },
+  { valor: 'glitter', nombre: 'Glitter dorado', detalle: 'Destellos' },
+  { valor: 'cromo', nombre: 'Cromo plata', detalle: 'Espejo' },
+  ...ESTILOS.filter((e) => e.valor !== 'liso'),
+];
+
+export const PEDRERIAS: readonly Opcion<Pedreria>[] = [
+  { valor: 'ninguna', nombre: 'Sin pedrería' },
+  { valor: 'cristales', nombre: 'Cristales', detalle: 'Brillantes' },
+  { valor: 'perlas', nombre: 'Perlas', detalle: 'Nacaradas' },
+  { valor: 'gemas', nombre: 'Gemas', detalle: 'De colores' },
+  { valor: 'oro', nombre: 'Esferas', detalle: 'Doradas' },
+  { valor: 'mono', nombre: 'Moño', detalle: 'Dorado' },
+];
+
+export const DONDE_PEDRERIA: readonly Opcion<DondePedreria>[] = [
+  { valor: 'todas', nombre: 'En todas' },
+  { valor: 'acento', nombre: 'En las de acento' },
+  { valor: 'una', nombre: 'Solo en una' },
+];
+
+export const ARREGLOS: readonly Opcion<Arreglo>[] = [
+  { valor: 'cuticula', nombre: 'Junto a la cutícula' },
+  { valor: 'linea', nombre: 'En línea' },
+  { valor: 'punta', nombre: 'En la punta' },
+  { valor: 'esparcida', nombre: 'Esparcida' },
 ];
 
 export const DEDOS: readonly Opcion<Dedo>[] = [
@@ -96,11 +166,102 @@ export const DEDOS: readonly Opcion<Dedo>[] = [
 export const DISENO_INICIAL: Diseno = {
   forma: 'almendra',
   largo: 'medio',
-  color: '#f1b9c4',
+  color: '#e3b9ab',
+  color2: '#f3eee8',
   acabado: 'brillante',
   estilo: 'frances',
   acento: 'ninguno',
+  estiloAcento: 'secundario',
+  pedreria: 'ninguna',
+  dondePedreria: 'todas',
+  arreglo: 'cuticula',
 };
+
+// ---------- Qué lleva cada dedo ----------
+
+const DEDOS_ACENTO: Record<Exclude<Acento, 'mix'>, readonly Dedo[]> = {
+  ninguno: [],
+  anular: ['anular'],
+  dos: ['medio', 'anular'],
+  alternadas: ['indice', 'anular'],
+};
+
+/** En "cada una distinta", lo que lleva cada dedo (como el Mix de dibujos del catálogo). */
+const MIX: Record<Dedo, EstiloAcento> = {
+  pulgar: 'frances',
+  indice: 'puntos',
+  medio: 'secundario',
+  anular: 'flores',
+  menique: 'corazones',
+};
+
+export function esAcento(d: Diseno, dedo: Dedo): boolean {
+  return d.acento === 'mix' || DEDOS_ACENTO[d.acento].includes(dedo);
+}
+
+/** Lo que se pinta y se pega en una uña. */
+export interface PlanUna {
+  estilo: Estilo;
+  /** Base. */
+  color: string;
+  /** Detalles: puntas, dibujos, líneas, vetas. */
+  color2: string;
+  acabado: Acabado;
+  /** Los detalles se ven metálicos (dorado o plata). */
+  metalico: boolean;
+  pedreria: Pedreria;
+  arreglo: Arreglo;
+}
+
+const ORO = '#c9a55a';
+const PLATA = '#d9d9df';
+
+export function esMetalico(color: string): boolean {
+  return COLORES.some((c) => c.valor === color && c.metalico);
+}
+
+export function planDe(d: Diseno, dedo: Dedo): PlanUna {
+  const acento = esAcento(d, dedo);
+  const estiloAcento = d.acento === 'mix' ? MIX[dedo] : d.estiloAcento;
+
+  let plan: PlanUna = {
+    estilo: d.estilo,
+    color: d.color,
+    color2: d.color2,
+    acabado: d.acabado,
+    metalico: esMetalico(d.color2),
+    pedreria: 'ninguna',
+    arreglo: d.arreglo,
+  };
+  if (acento) {
+    if (estiloAcento === 'secundario') {
+      // Toda la uña en el color secundario; si es dorado o plata, en espejo.
+      plan = {
+        ...plan,
+        estilo: 'liso',
+        color: d.color2,
+        metalico: false,
+        acabado: esMetalico(d.color2) ? 'cromado' : d.acabado,
+      };
+    } else if (estiloAcento === 'glitter') {
+      plan = { ...plan, estilo: 'liso', color: ORO, acabado: 'glitter', metalico: false };
+    } else if (estiloAcento === 'cromo') {
+      plan = { ...plan, estilo: 'liso', color: PLATA, acabado: 'cromado', metalico: false };
+    } else {
+      plan = { ...plan, estilo: estiloAcento };
+    }
+  }
+
+  // Pedrería: "en las de acento" sin acentos elegidos = en el anular.
+  const conPedreria =
+    d.dondePedreria === 'todas' ||
+    (d.dondePedreria === 'una' && dedo === 'anular') ||
+    (d.dondePedreria === 'acento' && (d.acento === 'ninguno' ? dedo === 'anular' : acento));
+  if (conPedreria) plan.pedreria = d.pedreria;
+  return plan;
+}
+
+// ---------- Textos ----------
 
 function nombreDe<T extends string>(lista: readonly Opcion<T>[], valor: T): string {
   return lista.find((o) => o.valor === valor)?.nombre ?? valor;
@@ -110,55 +271,228 @@ export function nombreColor(valor: string): string {
   return COLORES.find((c) => c.valor === valor)?.nombre ?? valor;
 }
 
+const LARGO_UNA: Record<Largo, string> = {
+  corto: 'Uña corta',
+  medio: 'Uña mediana',
+  largo: 'Uña larga',
+};
+
 /** Partes del diseño para el resumen bajo la vista 3D. */
 export function resumen(d: Diseno): { etiqueta: string; valor: string; detalle: string }[] {
+  const acento =
+    d.acento === 'ninguno' ? '' : `Acento: ${nombreDe(ACENTOS, d.acento).toLowerCase()}`;
+  const pedreria = d.pedreria === 'ninguna' ? '' : nombreDe(PEDRERIAS, d.pedreria);
   return [
+    { etiqueta: 'Forma', valor: nombreDe(FORMAS, d.forma), detalle: LARGO_UNA[d.largo] },
     {
-      etiqueta: 'Forma',
-      valor: nombreDe(FORMAS, d.forma),
-      detalle: { corto: 'Uña corta', medio: 'Uña mediana', largo: 'Uña larga' }[d.largo],
+      etiqueta: 'Colores',
+      valor: nombreColor(d.color),
+      detalle: `con ${nombreColor(d.color2).toLowerCase()}`,
     },
-    { etiqueta: 'Color', valor: nombreColor(d.color), detalle: nombreDe(ACABADOS, d.acabado) },
     {
       etiqueta: 'Estilo',
       valor: nombreDe(ESTILOS, d.estilo),
-      detalle: d.estilo === 'liso' ? 'Un solo tono' : 'Diseño',
+      detalle: nombreDe(ACABADOS, d.acabado),
     },
     {
-      etiqueta: 'Acento',
-      valor: nombreDe(ACENTOS, d.acento),
-      detalle: d.acento === 'ninguno' ? 'Las cinco iguales' : 'Uña del anular',
+      etiqueta: 'Extras',
+      valor: pedreria || (acento ? 'Con acento' : 'Sin extras'),
+      detalle: acento || (pedreria ? 'Sin acento' : 'Todas iguales'),
     },
   ];
 }
 
-/** Texto que llega a Ivonne en los comentarios de la cita. */
+/** Texto que llega a Ivonne en los comentarios de la cita (máximo 400 caracteres). */
 export function describir(d: Diseno): string {
   const partes = [
     `forma ${nombreDe(FORMAS, d.forma).toLowerCase()}`,
     `largo ${nombreDe(LARGOS, d.largo).toLowerCase()}`,
-    `color ${nombreColor(d.color).toLowerCase()}`,
+    `color ${nombreColor(d.color).toLowerCase()} con ${nombreColor(d.color2).toLowerCase()}`,
     `acabado ${nombreDe(ACABADOS, d.acabado).toLowerCase()}`,
     `estilo ${nombreDe(ESTILOS, d.estilo).toLowerCase()}`,
   ];
-  if (d.acento !== 'ninguno')
-    partes.push(`acento ${nombreDe(ACENTOS, d.acento).toLowerCase()} en el anular`);
-  return `Diseño del probador: ${partes.join(', ')}.`;
+  if (d.acento === 'mix') partes.push('cada uña con un diseño distinto');
+  else if (d.acento !== 'ninguno') {
+    const cuales = {
+      anular: 'en el anular',
+      dos: 'en medio y anular',
+      alternadas: 'en índice y anular',
+    }[d.acento];
+    partes.push(`acento ${cuales}: ${nombreDe(ESTILOS_ACENTO, d.estiloAcento).toLowerCase()}`);
+  }
+  if (d.pedreria !== 'ninguna') {
+    const donde = { todas: 'en todas', acento: 'en las de acento', una: 'en el anular' }[
+      d.dondePedreria
+    ];
+    const arreglo = nombreDe(ARREGLOS, d.arreglo).toLowerCase();
+    partes.push(`pedrería: ${nombreDe(PEDRERIAS, d.pedreria).toLowerCase()} ${donde}, ${arreglo}`);
+  }
+  return `Diseño del probador: ${partes.join(', ')}.`.slice(0, 400);
 }
 
-/** Lee un diseño guardado o compartido; ignora valores que no existen. */
+/** Lee un diseño guardado o compartido; lo que no existe toma el valor inicial. */
 export function leerDiseno(datos: Record<string, unknown>): Diseno {
   const elegir = <T extends string>(lista: readonly Opcion<T>[], v: unknown, def: T): T =>
     lista.some((o) => o.valor === v) ? (v as T) : def;
-  const color = COLORES.some((c) => c.valor === datos['color'])
-    ? (datos['color'] as string)
-    : DISENO_INICIAL.color;
+  const color = (v: unknown, def: string) =>
+    COLORES.some((c) => c.valor === v) ? (v as string) : def;
+  const i = DISENO_INICIAL;
   return {
-    forma: elegir(FORMAS, datos['forma'], DISENO_INICIAL.forma),
-    largo: elegir(LARGOS, datos['largo'], DISENO_INICIAL.largo),
-    color,
-    acabado: elegir(ACABADOS, datos['acabado'], DISENO_INICIAL.acabado),
-    estilo: elegir(ESTILOS, datos['estilo'], DISENO_INICIAL.estilo),
-    acento: elegir(ACENTOS, datos['acento'], DISENO_INICIAL.acento),
+    forma: elegir(FORMAS, datos['forma'], i.forma),
+    largo: elegir(LARGOS, datos['largo'], i.largo),
+    color: color(datos['color'], i.color),
+    color2: color(datos['color2'], i.color2),
+    acabado: elegir(ACABADOS, datos['acabado'], i.acabado),
+    estilo: elegir(ESTILOS, datos['estilo'], i.estilo),
+    acento: elegir(ACENTOS, datos['acento'], i.acento),
+    estiloAcento: elegir(ESTILOS_ACENTO, datos['estiloAcento'], i.estiloAcento),
+    pedreria: elegir(PEDRERIAS, datos['pedreria'], i.pedreria),
+    dondePedreria: elegir(DONDE_PEDRERIA, datos['dondePedreria'], i.dondePedreria),
+    arreglo: elegir(ARREGLOS, datos['arreglo'], i.arreglo),
   };
 }
+
+// ---------- Inspirados en el catálogo ----------
+
+export interface Inspiracion {
+  /** Código del diseño en el catálogo (NI-06). */
+  id: string;
+  diseno: Diseno;
+}
+
+const color = (nombre: string) => COLORES.find((x) => x.nombre === nombre)!.valor;
+const desde = (cambios: Partial<Diseno>): Diseno => ({ ...DISENO_INICIAL, ...cambios });
+
+/** Versiones aproximadas de trabajos reales de Ivonne, para empezar desde ahí. */
+export const INSPIRACIONES: readonly Inspiracion[] = [
+  {
+    id: 'NI-10',
+    diseno: desde({
+      forma: 'cuadrada',
+      color: color('Rosa ballet'),
+      color2: color('Blanco leche'),
+    }),
+  },
+  { id: 'NI-06', diseno: desde({ color: color('Nude rosado'), color2: color('Negro') }) },
+  {
+    id: 'NI-21',
+    diseno: desde({ color: color('Nude rosado'), color2: color('Dorado'), estilo: 'linea' }),
+  },
+  {
+    id: 'NI-02',
+    diseno: desde({
+      forma: 'cuadrada',
+      color: color('Vino'),
+      color2: color('Beige'),
+      estilo: 'liso',
+      acento: 'anular',
+      estiloAcento: 'secundario',
+      pedreria: 'mono',
+      dondePedreria: 'acento',
+    }),
+  },
+  {
+    id: 'NI-28',
+    diseno: desde({
+      color: color('Beige'),
+      color2: color('Blanco leche'),
+      estilo: 'liso',
+      acento: 'dos',
+      estiloAcento: 'estrellas',
+    }),
+  },
+  {
+    id: 'NI-16',
+    diseno: desde({
+      color: color('Rosa chicle'),
+      color2: color('Blanco leche'),
+      estilo: 'liso',
+      acento: 'dos',
+      estiloAcento: 'flores',
+    }),
+  },
+  {
+    id: 'NI-34',
+    diseno: desde({
+      color: color('Nude rosado'),
+      color2: color('Negro'),
+      estilo: 'puntos',
+      pedreria: 'gemas',
+      arreglo: 'esparcida',
+    }),
+  },
+  {
+    id: 'NI-32',
+    diseno: desde({ color: color('Gris humo'), color2: color('Dorado'), estilo: 'marco' }),
+  },
+  {
+    id: 'NI-08',
+    diseno: desde({
+      forma: 'cuadrada',
+      color: color('Plata'),
+      acabado: 'glitter',
+      estilo: 'liso',
+      pedreria: 'perlas',
+    }),
+  },
+  {
+    id: 'NI-18',
+    diseno: desde({
+      color: color('Rosa ballet'),
+      color2: color('Fucsia'),
+      acento: 'dos',
+      estiloAcento: 'corazones',
+    }),
+  },
+  {
+    id: 'NI-04',
+    diseno: desde({
+      largo: 'largo',
+      color: color('Rosa ballet'),
+      acabado: 'aurora',
+      estilo: 'liso',
+    }),
+  },
+  {
+    id: 'NI-22',
+    diseno: desde({
+      forma: 'redonda',
+      largo: 'corto',
+      color: color('Azul rey'),
+      acabado: 'cromado',
+      estilo: 'liso',
+    }),
+  },
+  {
+    id: 'NI-31',
+    diseno: desde({
+      color: color('Rosa ballet'),
+      acabado: 'glitter',
+      estilo: 'liso',
+      pedreria: 'mono',
+    }),
+  },
+  {
+    id: 'NI-36',
+    diseno: desde({ color: color('Nude rosado'), color2: color('Rosa chicle'), acento: 'mix' }),
+  },
+  {
+    id: 'NI-27',
+    diseno: desde({
+      color: color('Azul cielo'),
+      color2: color('Negro'),
+      estilo: 'puntos',
+      acento: 'alternadas',
+      estiloAcento: 'rayas',
+    }),
+  },
+  {
+    id: 'NI-17',
+    diseno: desde({
+      forma: 'cuadrada',
+      color: color('Rosa ballet'),
+      color2: color('Amarillo pastel'),
+    }),
+  },
+  { id: 'NI-20', diseno: desde({ color: color('Blanco leche'), estilo: 'liso' }) },
+];
