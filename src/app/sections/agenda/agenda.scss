@@ -208,6 +208,58 @@
 
 /* ---------- Diseños elegidos ---------- */
 
+.del-probador {
+  display: grid;
+  grid-template-columns: 120px 1fr auto;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: rgb(255 255 255 / 0.05);
+
+  img,
+  .sin-imagen {
+    width: 120px;
+    height: 84px;
+    border-radius: 2px;
+    object-fit: contain;
+    background: radial-gradient(circle at 50% 70%, #5a2038, #2a0b18);
+  }
+
+  .detalle-probador {
+    margin-top: 0.2rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
+    color: var(--texto-suave);
+  }
+
+  .enlace {
+    display: inline-block;
+    margin-top: 0.3rem;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 420px) {
+    grid-template-columns: 1fr auto;
+
+    img,
+    .sin-imagen {
+      grid-column: 1 / -1;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 10;
+    }
+  }
+}
+
+.enlaces-diseno {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+}
+
 .elegidos {
   display: grid;
   gap: 0.6rem;

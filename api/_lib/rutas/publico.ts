@@ -2,7 +2,7 @@ import type { Db } from '../db';
 import { esDuplicado } from '../db';
 import { Agenda, formatoDia, formatoHora } from '../agenda';
 import { catalogoPublico, imagenCompartir, ruta, trabajoPublico, trabajoPublico1, trabajosPublicos } from '../catalogo';
-import { citaPublica, validarCita } from '../citas';
+import { citaPublica, validarCita, validarProbador } from '../citas';
 import { ErrorHttp, json, noEncontrado, type Peticion } from '../http';
 import { claveLimite, cuenta, sumar } from '../limites';
 import { conMetas, leerShell } from '../pagina';
@@ -41,7 +41,10 @@ export async function paginaDiseno(db: Db, p: Peticion, codigo: string): Promise
   const base = p.origen;
   const shell = await leerShell(base);
   const html = (cuerpo: string, status: number, cache: string) =>
-    new Response(cuerpo, { status, headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': cache } });
+    new Response(cuerpo, {
+      status,
+      headers: { 'Content-Type': 'text/html; charset=UTF-8', 'Cache-Control': cache },
+    });
 
   if (!t) {
     return html(
@@ -78,13 +81,16 @@ export async function paginaDiseno(db: Db, p: Peticion, codigo: string): Promise
 /** GET /sitemap.xml: inicio y todos los diseños visibles. */
 export async function sitemap(db: Db, p: Peticion): Promise<Response> {
   const base = p.origen;
-  const urls = [`${base}/`, ...(await trabajosPublicos(db)).map((t) => base + ruta(t))];
+  const urls = [`${base}/`, `${base}/disena`, ...(await trabajosPublicos(db)).map((t) => base + ruta(t))];
   const xml =
     '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     urls.map((u) => `  <url><loc>${u.replace(/&/g, '&amp;')}</loc></url>\n`).join('') +
     '</urlset>\n';
   return new Response(xml, {
-    headers: { 'Content-Type': 'application/xml; charset=UTF-8', 'Cache-Control': 'public, max-age=0, s-maxage=3600' },
+    headers: {
+      'Content-Type': 'application/xml; charset=UTF-8',
+      'Cache-Control': 'public, max-age=0, s-maxage=3600',
+    },
   });
 }
 
@@ -126,7 +132,8 @@ export async function disponibilidad(db: Db): Promise<Response> {
 }
 
 /**
- * POST /agenda/citas con {nombre, telefono, fecha, hora, nota?, disenos?: ['NI-25', ...]}.
+ * POST /agenda/citas con {nombre, telefono, fecha, hora, nota?, disenos?: ['NI-25', ...],
+ * probador?: {forma, largo, color, ...}} (el diseño armado en /disena).
  * La cita queda pendiente hasta que Ivonne la confirme.
  *
  * Responde 201 con {cita}, o 422 con {message, errores, ocupado}: `ocupado` indica que
@@ -159,12 +166,14 @@ export async function crearCita(db: Db, p: Peticion): Promise<Response> {
   if (Object.keys(errores).length > 0) return fallo(errores);
 
   const ids = await idsDeDisenos(db, d['disenos']);
+  const probador = validarProbador(d['probador']);
   let cita: { id: number; fecha: string; hora: string; estado: 'pendiente' };
   try {
     cita = await db.transaction(async (tx) => {
       const [nueva] = await tx.query<{ id: number }>(
-        `insert into citas (nombre, telefono, fecha, hora, nota, estado) values ($1, $2, $3, $4, $5, 'pendiente') returning id`,
-        [datos.nombre, datos.telefono, datos.fecha, datos.hora, datos.nota],
+        `insert into citas (nombre, telefono, fecha, hora, nota, probador, estado)
+         values ($1, $2, $3, $4, $5, $6, 'pendiente') returning id`,
+        [datos.nombre, datos.telefono, datos.fecha, datos.hora, datos.nota, probador ? JSON.stringify(probador) : null],
       );
       for (const id of ids) {
         await tx.query('insert into citas_trabajos (cita_id, trabajo_id) values ($1, $2)', [nueva!.id, id]);
@@ -178,24 +187,32 @@ export async function crearCita(db: Db, p: Peticion): Promise<Response> {
   }
 
   await sumar(db, clave, 60 * 60);
-  await avisarAIvonne(db, cita.id, datos.nombre, cita.fecha, cita.hora, ids.length);
+  await avisarAIvonne(db, cita.id, datos.nombre, cita.fecha, cita.hora, ids.length, !!probador);
   return json({ cita: citaPublica(cita) }, 201);
 }
 
 /** Notificación a los dispositivos del panel. Si falla, la cita ya quedó guardada igual. */
-async function avisarAIvonne(db: Db, id: number, nombre: string, fecha: string, hora: string, disenos: number) {
+async function avisarAIvonne(
+  db: Db,
+  id: number,
+  nombre: string,
+  fecha: string,
+  hora: string,
+  disenos: number,
+  probador: boolean,
+) {
   let cuerpo = `${nombre} · ${formatoDia(fecha)}, ${formatoHora(hora)}`;
   if (disenos > 0) cuerpo += disenos === 1 ? ' · 1 diseño' : ` · ${disenos} diseños`;
+  if (probador) cuerpo += ' · diseño del probador';
   await avisarATodos(db, notificacion('Nueva cita por confirmar', cuerpo, `/admin?semana=${fecha}`, `cita-${id}`));
 }
 
 /** Ids de los diseños visibles que eligió la clienta (los demás se ignoran). */
 async function idsDeDisenos(db: Db, codigos: unknown): Promise<number[]> {
   if (!Array.isArray(codigos)) return [];
-  const lista = [...new Set(codigos.filter((c): c is string => typeof c === 'string').map((c) => c.toUpperCase()))].slice(
-    0,
-    MAX_DISENOS,
-  );
+  const lista = [
+    ...new Set(codigos.filter((c): c is string => typeof c === 'string').map((c) => c.toUpperCase())),
+  ].slice(0, MAX_DISENOS);
   if (lista.length === 0) return [];
   const filas = await db.query<{ id: number }>('select id from trabajos where visible and codigo = any($1::text[])', [
     lista,

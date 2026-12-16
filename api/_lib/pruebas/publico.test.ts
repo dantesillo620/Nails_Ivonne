@@ -59,6 +59,7 @@ describe('catálogo', () => {
   it('el sitemap incluye los diseños visibles', async () => {
     const xml = await (await new Navegador(db).pedir('GET', '/sitemap.xml')).text();
     expect(xml).toContain('<loc>https://nails.test/</loc>');
+    expect(xml).toContain('<loc>https://nails.test/disena</loc>');
     expect(xml).toContain('<loc>https://nails.test/disenos/ni-25</loc>');
   });
 
@@ -105,17 +106,50 @@ describe('agenda pública', () => {
     });
   });
 
+  it('guarda el diseño del probador limpio y lo anuncia', async () => {
+    usarEnvio(async (_s, payload) => {
+      enviados.push(payload);
+      return 201;
+    });
+    await db.query(
+      "insert into push_suscripciones (usuario_id, endpoint, p256dh, auth) values (1, 'https://push.test/1', 'k', 'a')",
+    );
+    const probador = {
+      forma: 'almendra',
+      color: '#e3b9ab',
+      pedreria: 'perlas',
+      intruso: 'x',
+      estilo: '<script>alert(1)</script>',
+    };
+    expect((await pedir(new Navegador(db), { probador, disenos: [] })).status).toBe(201);
+    const [cita] = await db.query<{ probador: unknown }>('select probador from citas');
+    expect(cita!.probador).toEqual({ forma: 'almendra', color: '#e3b9ab', pedreria: 'perlas' });
+    expect(JSON.parse(enviados[0]!).notification.body).toContain('diseño del probador');
+
+    // Sin forma no es un diseño.
+    await db.query('delete from citas');
+    expect((await pedir(new Navegador(db), { probador: { color: '#fff' } })).status).toBe(201);
+    const [otra] = await db.query<{ probador: unknown }>('select probador from citas');
+    expect(otra!.probador).toBeNull();
+  });
+
   it('no ofrece ni deja apartar un horario ocupado o bloqueado', async () => {
     const n = new Navegador(db);
     expect((await pedir(n)).status).toBe(201);
     const otra = await pedir(new Navegador(db));
     expect(otra.status).toBe(422);
-    expect(otra.datos).toMatchObject({ ocupado: true, errores: { hora: 'Ese horario ya está apartado.' } });
+    expect(otra.datos).toMatchObject({
+      ocupado: true,
+      errores: { hora: 'Ese horario ya está apartado.' },
+    });
 
     await db.query("insert into bloqueos (fecha, hora) values ($1, '18:00')", [lunes]);
     await db.query('insert into bloqueos (fecha) values ($1::date + 1)', [lunes]);
     const bloqueada = await pedir(n, { hora: '18:00' });
-    expect(bloqueada.datos).toMatchObject({ ocupado: true, errores: { hora: 'Ese horario no está disponible. Elige otro.' } });
+    expect(bloqueada.datos).toMatchObject({
+      ocupado: true,
+      errores: { hora: 'Ese horario no está disponible. Elige otro.' },
+    });
 
     const { datos } = await n.json('GET', '/agenda/disponibilidad');
     expect(datos['ocupados']).toEqual([`${lunes} 16:00`, `${lunes} 18:00`]);
@@ -131,7 +165,11 @@ describe('agenda pública', () => {
   });
 
   it('revisa los datos', async () => {
-    const { status, datos } = await pedir(new Navegador(db), { nombre: ' ', telefono: '123', hora: '15:00' });
+    const { status, datos } = await pedir(new Navegador(db), {
+      nombre: ' ',
+      telefono: '123',
+      hora: '15:00',
+    });
     expect(status).toBe(422);
     expect(datos['ocupado']).toBe(false);
     expect(datos['errores']).toEqual({

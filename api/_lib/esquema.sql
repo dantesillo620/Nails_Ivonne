@@ -54,6 +54,8 @@ create table if not exists citas (
 -- la base rechaza la segunda. Las canceladas no ocupan.
 create unique index if not exists citas_horario_activo on citas (fecha, hora) where estado <> 'cancelada';
 create index if not exists citas_estado_fecha on citas (estado, fecha);
+-- Diseño armado en el probador (/disena): forma, colores, estilo, acentos y pedrería.
+alter table citas add column if not exists probador jsonb;
 
 create table if not exists citas_trabajos (
   cita_id integer not null references citas (id) on delete cascade,

@@ -13,7 +13,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { contorno } from './contorno';
 import {
   ACABADOS,
   ACENTOS,
@@ -29,7 +28,6 @@ import {
   LARGOS,
   PEDRERIAS,
   describir,
-  esMetalico,
   leerDiseno,
   nombreColor,
   resumen,
@@ -37,72 +35,16 @@ import {
   type Diseno,
   type EstiloAcento,
   type Vista,
+  type ParaAgenda,
 } from './opciones';
-import { pintar } from './pintura';
+import { muestra, silueta } from './vista-previa';
 import type { Probador as Escena } from './escena';
 import { Mano } from './mano/mano';
 
 /** Diseño en curso, para no perderlo al recargar. */
 const CLAVE_DISENO = 'nails-ivonne:probador-diseno';
-/** Descripción que la agenda pone en los comentarios de la cita (ver Agenda). */
+/** Diseño que la agenda manda con la cita (ver Agenda y `leerParaAgenda`). */
 export const CLAVE_PARA_AGENDA = 'nails-ivonne:probador';
-
-/** Silueta de cada forma (para los botones), calculada con la misma geometría del 3D. */
-function silueta(forma: (typeof FORMAS)[number]['valor']): string {
-  const c = contorno(forma, 'medio', 'medio');
-  const escala = 40 / c.largo;
-  const pasos = 48;
-  const lado: string[] = [];
-  for (let i = 0; i <= pasos; i++) {
-    const y = (i / pasos) * c.largo;
-    lado.push(`${(12 + c.medioAncho(y) * escala).toFixed(2)},${(42 - y * escala).toFixed(2)}`);
-  }
-  const otro = lado.map((p) => {
-    const [x, y] = p.split(',').map(Number);
-    return `${(24 - x).toFixed(2)},${y.toFixed(2)}`;
-  });
-  return `M${lado.join('L')}L${otro.reverse().join('L')}Z`;
-}
-
-/** Muestra pequeña de un estilo con los colores elegidos (misma pintura que el 3D). */
-function muestra(estilo: EstiloAcento, color: string, color2: string, silueta: Path2D): string {
-  const c = contorno('redonda', 'medio', 'medio');
-  const especial: Partial<Record<EstiloAcento, [string, boolean]>> = {
-    secundario: [color2, false],
-    glitter: ['#c9a55a', true],
-    cromo: ['#d9d9df', false],
-  };
-  const [base, glitter] = especial[estilo] ?? [color, false];
-  const lienzos = pintar(c, {
-    estilo:
-      estilo in especial
-        ? 'liso'
-        : (estilo as Exclude<EstiloAcento, 'secundario' | 'glitter' | 'cromo'>),
-    color: base,
-    color2,
-    metalico: esMetalico(color2),
-    glitter,
-    semilla: 7,
-  });
-  const lienzo = document.createElement('canvas');
-  lienzo.width = 48;
-  lienzo.height = 88;
-  const ctx = lienzo.getContext('2d')!;
-  ctx.scale(2, 2);
-  ctx.clip(silueta);
-  // Mismo encuadre que `silueta()`: 40 de alto, cutícula en y = 42.
-  const escala = 40 / c.largo;
-  ctx.drawImage(lienzos.color, 12 - (c.ancho / 2) * escala, 2, c.ancho * escala, 40);
-  if (estilo === 'cromo') {
-    const brillo = ctx.createLinearGradient(0, 0, 24, 44);
-    brillo.addColorStop(0.3, 'rgb(255 255 255 / 0)');
-    brillo.addColorStop(0.45, 'rgb(255 255 255 / 0.7)');
-    brillo.addColorStop(0.6, 'rgb(255 255 255 / 0)');
-    ctx.fillStyle = brillo;
-    ctx.fillRect(0, 0, 24, 44);
-  }
-  return lienzo.toDataURL();
-}
 
 @Component({
   selector: 'app-probador',
@@ -231,12 +173,23 @@ export default class Probador {
     this.inspiracion.set(id);
   }
 
-  /** La agenda recibe la descripción y la pone en los comentarios de la cita. */
+  /** La agenda recibe el diseño (y una foto de la vista 3D) y lo manda con la cita. */
   protected agendar(): void {
+    let imagen: string | null = null;
     try {
-      sessionStorage.setItem(CLAVE_PARA_AGENDA, this.descripcion());
+      imagen = this.escena?.foto(480) ?? null;
     } catch {
-      /* sin almacenamiento: se agenda sin la descripción */
+      /* sin imagen: la agenda la dibuja en 2D */
+    }
+    const paraAgenda: ParaAgenda = {
+      diseno: this.diseno(),
+      descripcion: this.descripcion(),
+      imagen,
+    };
+    try {
+      sessionStorage.setItem(CLAVE_PARA_AGENDA, JSON.stringify(paraAgenda));
+    } catch {
+      /* sin almacenamiento: se agenda sin el diseño */
     }
     void this.router.navigate(['/'], { fragment: 'agenda' });
   }

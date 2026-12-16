@@ -352,6 +352,33 @@ export function leerDiseno(datos: Record<string, unknown>): Diseno {
   };
 }
 
+// ---------- De paso a la agenda ----------
+
+/** Lo que el probador deja para la agenda (en sessionStorage). */
+export interface ParaAgenda {
+  diseno: Diseno;
+  descripcion: string;
+  /** Foto de la vista 3D (data URL), si se pudo tomar. */
+  imagen: string | null;
+}
+
+/** Lee lo que dejó el probador; acepta el formato viejo (solo el texto). */
+export function leerParaAgenda(texto: string | null): ParaAgenda | null {
+  if (!texto) return null;
+  try {
+    const datos = JSON.parse(texto) as Partial<ParaAgenda> | null;
+    if (!datos || typeof datos !== 'object' || !datos.diseno) return null;
+    const diseno = leerDiseno(datos.diseno as unknown as Record<string, unknown>);
+    const imagen =
+      typeof datos.imagen === 'string' && /^data:image\/(webp|png);base64,/.test(datos.imagen)
+        ? datos.imagen
+        : null;
+    return { diseno, descripcion: describir(diseno), imagen };
+  } catch {
+    return null;
+  }
+}
+
 // ---------- Inspirados en el catálogo ----------
 
 export interface Inspiracion {

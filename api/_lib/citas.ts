@@ -13,12 +13,45 @@ export interface FilaCita {
   hora: string;
   estado: Estado;
   nota: string | null;
+  probador: Probador | null;
   created: unknown;
+}
+
+/** Diseño del probador: solo textos cortos (forma, colores, estilo…); el sitio lo interpreta. */
+export type Probador = Record<string, string>;
+
+const CAMPOS_PROBADOR = [
+  'forma',
+  'largo',
+  'color',
+  'color2',
+  'acabado',
+  'estilo',
+  'acento',
+  'estiloAcento',
+  'pedreria',
+  'dondePedreria',
+  'arreglo',
+] as const;
+
+/**
+ * Lo que manda el probador, limpio: solo los campos conocidos, con valores como
+ * 'almendra' o '#e3b9ab'. Cualquier otra cosa se ignora; sin forma no hay diseño.
+ */
+export function validarProbador(v: unknown): Probador | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const datos = v as Record<string, unknown>;
+  const limpio: Probador = {};
+  for (const campo of CAMPOS_PROBADOR) {
+    const valor = datos[campo];
+    if (typeof valor === 'string' && /^[#a-z0-9]{1,16}$/i.test(valor)) limpio[campo] = valor;
+  }
+  return limpio['forma'] ? limpio : null;
 }
 
 export const SELECT_CITAS = `
   select c.id, c.nombre, c.telefono, to_char(c.fecha, 'YYYY-MM-DD') as fecha,
-         to_char(c.hora, 'HH24:MI') as hora, c.estado, c.nota, c.created
+         to_char(c.hora, 'HH24:MI') as hora, c.estado, c.nota, c.probador, c.created
   from citas c`;
 
 /**
@@ -40,7 +73,10 @@ export interface DatosCita {
 }
 
 /** Revisa los datos de una cita; los mensajes son para quien la escribe. */
-export function validarCita(d: Record<string, unknown>): { datos: DatosCita; errores: Record<string, string> } {
+export function validarCita(d: Record<string, unknown>): {
+  datos: DatosCita;
+  errores: Record<string, string>;
+} {
   const errores: Record<string, string> = {};
   const nombre = texto(d['nombre']) ?? '';
   const telefono = normalizarTelefono(String(d['telefono'] ?? ''));
@@ -65,7 +101,10 @@ export function citaPublica(c: Pick<FilaCita, 'id' | 'fecha' | 'hora' | 'estado'
   return { id: c.id, fecha: c.fecha, hora: c.hora, estado: c.estado };
 }
 
-type DisenoCita = Pick<FilaTrabajo, 'id' | 'codigo' | 'titulo' | 'imagen_base' | 'imagen_ancho' | 'imagen_alto' | 'imagen_anchos'> & {
+type DisenoCita = Pick<
+  FilaTrabajo,
+  'id' | 'codigo' | 'titulo' | 'imagen_base' | 'imagen_ancho' | 'imagen_alto' | 'imagen_anchos'
+> & {
   cita_id: number;
 };
 
@@ -89,11 +128,17 @@ export function citaPanel(c: FilaCita, disenos: DisenoCita[] = []) {
     nombre: c.nombre,
     telefono: c.telefono,
     nota: c.nota,
+    probador: c.probador ?? null,
     disenos: disenos.map((t) => ({
       id: t.id,
       codigo: t.codigo,
       titulo: t.titulo,
-      imagen: { base: t.imagen_base, width: t.imagen_ancho, height: t.imagen_alto, widths: anchos(t) },
+      imagen: {
+        base: t.imagen_base,
+        width: t.imagen_ancho,
+        height: t.imagen_alto,
+        widths: anchos(t),
+      },
     })),
     creada: iso(c.created),
   };

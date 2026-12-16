@@ -19,6 +19,8 @@ export interface CitaPanel {
   telefono: string;
   nota: string | null;
   disenos: { id: number; codigo: string; titulo: string; imagen: Imagen }[];
+  /** Diseño armado en el probador (/disena): forma, colores, estilo… (se lee con leerDiseno). */
+  probador: Record<string, string> | null;
   creada: string | null;
 }
 

@@ -24,6 +24,8 @@ export { crearEstudio, type Calca, type Estudio } from './retrato';
 export interface Probador {
   actualizar(diseno: Diseno): void;
   ver(vista: Vista, dedo: Dedo): void;
+  /** Imagen (data URL) de lo que se ve ahora, de `ancho` píxeles, con fondo transparente. */
+  foto(ancho: number): string;
   destruir(): void;
 }
 
@@ -240,6 +242,18 @@ export function montar(
       raiz.rotation.y = 0;
       acomodar();
       encuadrar(true, false);
+    },
+    foto(ancho: number): string {
+      // Se dibuja y se copia en el mismo momento: sin eso el lienzo WebGL ya estaría vacío.
+      renderer.render(scene, camera);
+      const alto = Math.round((canvas.height / canvas.width) * ancho);
+      const copia = document.createElement('canvas');
+      copia.width = ancho;
+      copia.height = alto;
+      copia.getContext('2d')!.drawImage(canvas, 0, 0, ancho, alto);
+      const webp = copia.toDataURL('image/webp', 0.86);
+      // Safari antiguo no sabe hacer WebP y devuelve PNG; así está bien.
+      return webp;
     },
     destruir(): void {
       renderer.setAnimationLoop(null);

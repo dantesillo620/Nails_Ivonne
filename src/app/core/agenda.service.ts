@@ -27,6 +27,8 @@ export interface SolicitudApartar {
   nota: string;
   /** Códigos de los diseños elegidos ('NI-25'). */
   disenos: string[];
+  /** Diseño armado en el probador (/disena), si lo hay. */
+  probador?: object | null;
   /** Campo trampa: siempre vacío para personas. */
   sitio: string;
 }

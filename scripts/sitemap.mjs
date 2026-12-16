@@ -17,7 +17,7 @@ const catalogo = JSON.parse(readFileSync('src/app/data/catalogo.json', 'utf8'));
 const url = config.match(/^\s*url:\s*'([^']+)'/m)?.[1];
 if (!url) throw new Error('No se encontró SITE.url en site.config.ts');
 
-const rutas = ['/', ...catalogo.trabajos.map((t) => `/disenos/${t.id.toLowerCase()}`)];
+const rutas = ['/', '/disena', ...catalogo.trabajos.map((t) => `/disenos/${t.id.toLowerCase()}`)];
 const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${rutas.map((r) => `  <url><loc>${url}${r}</loc></url>`).join('\n')}

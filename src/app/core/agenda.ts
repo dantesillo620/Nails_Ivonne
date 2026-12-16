@@ -144,6 +144,8 @@ export interface SolicitudCita {
   hora: string;
   disenos: readonly Trabajo[];
   nota: string;
+  /** Descripción del diseño armado en el probador. */
+  probador?: string | null;
 }
 
 /** Mensaje de WhatsApp para pedir la cita. No afirma que la cita quedó confirmada. */
@@ -153,12 +155,15 @@ export function mensajeCita(s: SolicitudCita): string {
   if (nombre) lineas.push(`Nombre: ${nombre}`);
   lineas.push(`Día: ${formatoDia(s.fecha)}`, `Hora: ${formatoHora(s.hora)}`, '');
 
-  if (s.disenos.length === 0) {
+  if (s.disenos.length === 0 && !s.probador) {
     lineas.push('Diseño: todavía no lo elijo.');
+  } else if (s.disenos.length === 0) {
+    // Solo el diseño del probador (va abajo).
   } else {
     lineas.push(s.disenos.length === 1 ? 'Diseño que me gustó:' : 'Diseños que me gustaron:');
     for (const t of s.disenos) lineas.push(`• ${t.titulo} (${t.id})`, urlDiseno(t.id));
   }
+  if (s.probador) lineas.push('', s.probador);
 
   const nota = s.nota.trim();
   if (nota) lineas.push('', `Comentarios: ${nota}`);
@@ -172,6 +177,7 @@ export interface CitaApartada {
   fecha: Date;
   hora: string;
   disenos: readonly Trabajo[];
+  probador?: string | null;
 }
 
 /**
@@ -189,6 +195,7 @@ export function mensajeAvisoCita(c: CitaApartada): string {
     lineas.push('', c.disenos.length === 1 ? 'Diseño que me gustó:' : 'Diseños que me gustaron:');
     for (const t of c.disenos) lineas.push(`• ${t.titulo} (${t.id})`, urlDiseno(t.id));
   }
+  if (c.probador) lineas.push('', c.probador);
   lineas.push('', '¿Me confirmas, por favor?');
   return lineas.join('\n');
 }

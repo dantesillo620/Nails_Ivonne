@@ -133,6 +133,33 @@
               <span class="opcional">(opcional)</span>
             </legend>
 
+            @if (probador(); as p) {
+              <div class="del-probador">
+                @if (imagenProbador(); as img) {
+                  <img [src]="img" alt="" width="120" height="84" />
+                } @else {
+                  <span class="sin-imagen" aria-hidden="true"></span>
+                }
+                <div class="texto-probador">
+                  <p class="nombre-diseno">Tu diseño del probador</p>
+                  <p class="detalle-probador">
+                    {{ p.descripcion.replace('Diseño del probador: ', '') }}
+                  </p>
+                  <a class="enlace" routerLink="/disena">Cambiar el diseño</a>
+                </div>
+                <button
+                  type="button"
+                  class="quitar"
+                  (click)="quitarProbador()"
+                  aria-label="Quitar el diseño del probador"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 7l10 10M17 7L7 17" />
+                  </svg>
+                </button>
+              </div>
+            }
+
             @if (seleccion.trabajos().length) {
               <ul class="elegidos">
                 @for (t of seleccion.trabajos(); track t.id) {
@@ -162,14 +189,17 @@
                 }
               </ul>
               <a class="enlace" routerLink="/" fragment="catalogo">Elegir otro diseño</a>
-            } @else {
+            } @else if (!probador()) {
               <p class="ayuda">
                 Toca el <span class="mas" aria-hidden="true">+</span
                 ><span class="sr-only">botón Elegir</span>
-                en las fotos del catálogo para agregarlas aquí, o cuéntale tu idea a Ivonne en los
-                comentarios.
+                en las fotos del catálogo para agregarlas aquí, arma el tuyo en el probador, o
+                cuéntale tu idea a Ivonne en los comentarios.
               </p>
-              <a class="enlace" routerLink="/" fragment="catalogo">Ver el catálogo</a>
+              <p class="enlaces-diseno">
+                <a class="enlace" routerLink="/" fragment="catalogo">Ver el catálogo</a>
+                <a class="enlace" routerLink="/disena">Diseñar mis uñas</a>
+              </p>
             }
           </fieldset>
 

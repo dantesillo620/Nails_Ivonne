@@ -26,6 +26,7 @@ import { whatsappUrl } from '../../core/contacto';
 import { SeleccionService } from '../../core/seleccion.service';
 import { SITE } from '../../core/site.config';
 import { Trabajo } from '../../data/trabajos';
+import { leerParaAgenda, type ParaAgenda } from '../../pages/probador/opciones';
 import { Reveal } from '../../shared/reveal';
 
 const fmtSemana = new Intl.DateTimeFormat('es-MX', { weekday: 'short' });
@@ -33,7 +34,7 @@ const fmtMes = new Intl.DateTimeFormat('es-MX', { month: 'short' });
 
 /** Nombre y WhatsApp se recuerdan en este navegador para la siguiente cita. */
 const CLAVE_CONTACTO = 'nails-ivonne:contacto';
-/** Diseño armado en el probador (/dev); llega una vez a los comentarios. */
+/** Diseño armado en el probador (/disena); se manda con la cita. */
 const CLAVE_PROBADOR = 'nails-ivonne:probador';
 
 type Campo = 'dia' | 'hora' | 'nombre' | 'telefono';
@@ -45,6 +46,7 @@ interface Apartada {
   fecha: Date;
   hora: string;
   disenos: readonly Trabajo[];
+  probador: string | null;
 }
 
 /**
@@ -80,6 +82,10 @@ export class Agenda {
   protected readonly nombre = signal('');
   protected readonly telefono = signal('');
   protected readonly nota = signal('');
+  /** Diseño armado en el probador; se manda con la cita. */
+  protected readonly probador = signal<ParaAgenda | null>(null);
+  /** Imagen del diseño del probador: la foto del 3D o, si no hay, un dibujo en 2D. */
+  protected readonly imagenProbador = signal<string | null>(null);
   /** Campo trampa para bots (oculto para las personas). */
   protected readonly sitio = signal('');
 
@@ -118,6 +124,7 @@ export class Agenda {
         hora: h,
         disenos: this.seleccion.trabajos(),
         nota: this.nota(),
+        probador: this.probador()?.descripcion ?? null,
       }),
     );
   });
@@ -216,6 +223,7 @@ export class Agenda {
         hora: h,
         nota: this.nota().trim(),
         disenos: disenos.map((t) => t.id),
+        probador: this.probador()?.diseno ?? null,
         sitio: this.sitio(),
       });
       this.guardarContacto();
@@ -225,8 +233,10 @@ export class Agenda {
         fecha: fechaDeClave(cita.fecha),
         hora: cita.hora,
         disenos,
+        probador: this.probador()?.descripcion ?? null,
       });
       this.seleccion.vaciar();
+      this.quitarProbador();
       this.nota.set('');
       this.dia.set(null);
       this.hora.set(null);
@@ -345,12 +355,32 @@ export class Agenda {
     }
   }
 
+  /** El diseño se queda guardado hasta apartar la cita o quitarlo (por si recarga). */
   private recibirProbador(): void {
+    let datos: ParaAgenda | null = null;
     try {
-      const texto = sessionStorage.getItem(CLAVE_PROBADOR);
-      if (!texto) return;
+      datos = leerParaAgenda(sessionStorage.getItem(CLAVE_PROBADOR));
+    } catch {
+      /* sin almacenamiento */
+    }
+    if (!datos) return;
+    this.probador.set(datos);
+    if (datos.imagen) {
+      this.imagenProbador.set(datos.imagen);
+      return;
+    }
+    // Sin foto del 3D (navegador sin WebGL): se dibuja en 2D.
+    const diseno = datos.diseno;
+    void import('../../pages/probador/vista-previa').then(({ abanico }) =>
+      this.imagenProbador.set(abanico(diseno, 360, 220).toDataURL()),
+    );
+  }
+
+  protected quitarProbador(): void {
+    this.probador.set(null);
+    this.imagenProbador.set(null);
+    try {
       sessionStorage.removeItem(CLAVE_PROBADOR);
-      this.nota.set(texto.slice(0, 400));
     } catch {
       /* sin almacenamiento */
     }

@@ -118,20 +118,45 @@
                       {{ telefonoLegible(c.telefono) }}
                       <span class="sr-only">(escribirle por WhatsApp)</span>
                     </a>
-                    @if (c.disenos.length) {
+                    @if (c.disenos.length || c.probador) {
                       <ul class="disenos" aria-label="Diseños que eligió">
-                        @for (x of c.disenos; track x.id) {
+                        @if (c.probador) {
                           <li>
-                            <img
-                              [src]="miniatura(x)"
-                              alt=""
-                              width="40"
-                              height="40"
-                              loading="lazy"
-                            />
-                            <span
-                              >{{ x.codigo }}<span class="sr-only">: {{ x.titulo }}</span></span
+                            <button
+                              type="button"
+                              class="ver-diseno"
+                              (click)="abrirVisor(c, { tipo: 'probador' })"
                             >
+                              <span class="tres-d" aria-hidden="true">3D</span>
+                              <span
+                                >Su diseño<span class="sr-only">
+                                  del probador (ver en 3D)</span
+                                ></span
+                              >
+                            </button>
+                          </li>
+                        }
+                        @for (x of c.disenos; track x.id; let i = $index) {
+                          <li>
+                            <button
+                              type="button"
+                              class="ver-diseno"
+                              (click)="abrirVisor(c, { tipo: 'foto', indice: i })"
+                            >
+                              <img
+                                [src]="miniatura(x)"
+                                alt=""
+                                width="40"
+                                height="40"
+                                loading="lazy"
+                              />
+                              <span
+                                >{{ x.codigo
+                                }}<span class="sr-only"
+                                  >: {{ x.titulo }} (ver en grande)</span
+                                ></span
+                              >
+                            </button>
                           </li>
                         }
                       </ul>
@@ -331,3 +356,7 @@
     </form>
   }
 </dialog>
+
+@if (visor(); as v) {
+  <app-visor [cita]="v.cita" [inicio]="v.inicio" (cerrar)="visor.set(null)" />
+}

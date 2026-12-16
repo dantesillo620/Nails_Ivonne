@@ -22,18 +22,19 @@ export const routes: Routes = [
   },
   disenoRoute,
   {
-    // Probador 3D de uñas (prototipo): no se enlaza desde el sitio ni se indexa.
-    path: 'dev',
-    title: 'Diseña tus uñas · Probador',
+    // Probador de uñas: arma tu diseño en 3D, pruébalo en tu mano y agéndalo.
+    path: 'disena',
+    title: 'Diseña tus uñas',
     loadComponent: () => import('./pages/probador/probador'),
     data: {
       seo: {
         description:
-          'Arma tu diseño de uñas en 3D: forma, largo, color y acabado, y agenda tu cita con Nails Ivonne.',
-        noindex: true,
+          'Arma tu diseño de uñas en 3D: forma, colores, estilo, uñas de acento y pedrería. Pruébalo en tu mano con la cámara y agenda tu cita con Nails Ivonne.',
       } satisfies SeoData,
     },
   },
+  // Dirección del prototipo; ya se compartió, así que lleva al probador.
+  { path: 'dev', redirectTo: 'disena' },
   {
     // Panel de Ivonne: carga aparte, solo quien entra al panel descarga su código.
     path: 'admin',

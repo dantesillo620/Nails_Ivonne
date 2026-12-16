@@ -312,6 +312,48 @@ h1 {
   }
 }
 
+.ver-diseno {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 0.15rem 0.6rem 0.15rem 0.15rem;
+  border: 1px solid var(--linea);
+  border-radius: 999px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 200ms ease;
+
+  img {
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  &:hover {
+    border-color: var(--vino);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--vino);
+    outline-offset: 2px;
+  }
+}
+
+.tres-d {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 70%, #5a2038, var(--ciruela));
+  color: var(--marfil);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
 .nota {
   font-size: 0.9rem;
   font-style: italic;

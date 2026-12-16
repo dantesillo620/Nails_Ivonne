@@ -1,0 +1,124 @@
+<dialog
+  #dialogo
+  class="visor"
+  aria-labelledby="visor-titulo"
+  (close)="cerrar.emit()"
+  (keydown)="teclas($event)"
+>
+  <header class="cabecera">
+    <div>
+      <h2 id="visor-titulo">Diseño de {{ cita().nombre }}</h2>
+      <p class="cuando">{{ cuando() }}</p>
+    </div>
+    <button type="button" class="cerrar" (click)="cerrarDialogo()" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </header>
+
+  @if (viendo().tipo === 'probador' && diseno()) {
+    <div class="escenario">
+      <canvas
+        #lienzo
+        role="img"
+        [attr.aria-label]="'Vista 3D del diseño: ' + descripcion()"
+      ></canvas>
+      @switch (estado3d()) {
+        @case ('cargando') {
+          <p class="aviso-3d" role="status">Preparando la vista 3D…</p>
+        }
+        @case ('error') {
+          <p class="aviso-3d" role="status">Este dispositivo no puede mostrar el 3D.</p>
+        }
+      }
+      <div class="controles">
+        <div class="segmentos" role="radiogroup" aria-label="Vista">
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="vista() === 'set'"
+            (click)="vista.set('set')"
+          >
+            Set de 5
+          </button>
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="vista() === 'una'"
+            (click)="vista.set('una')"
+          >
+            Una uña
+          </button>
+        </div>
+        @if (vista() === 'una') {
+          <div class="segmentos" role="radiogroup" aria-label="Uña">
+            @for (d of dedos; track d.valor) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="dedo() === d.valor"
+                (click)="dedo.set(d.valor)"
+              >
+                {{ d.nombre }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+    <dl class="ficha">
+      @for (p of partes(); track p.etiqueta) {
+        <div>
+          <dt>{{ p.etiqueta }}</dt>
+          <dd>
+            {{ p.valor }} <span>{{ p.detalle }}</span>
+          </dd>
+        </div>
+      }
+    </dl>
+    <p class="descripcion">{{ descripcion() }}</p>
+  } @else if (foto(); as f) {
+    <figure class="foto">
+      <img
+        [src]="f.imagen.base + '-' + f.imagen.widths[f.imagen.widths.length - 1] + '.webp'"
+        [srcset]="srcset(f)"
+        sizes="(min-width: 760px) 680px, 94vw"
+        [alt]="f.titulo"
+        [width]="f.imagen.width"
+        [height]="f.imagen.height"
+      />
+      <figcaption>
+        <strong>{{ f.codigo }}</strong> · {{ f.titulo }}
+      </figcaption>
+    </figure>
+  }
+
+  @if (cita().disenos.length + (diseno() ? 1 : 0) > 1) {
+    <ul class="tira" aria-label="Diseños de la cita">
+      @if (diseno()) {
+        <li>
+          <button
+            type="button"
+            class="miniatura probador"
+            [attr.aria-current]="viendo().tipo === 'probador' ? 'true' : null"
+            (click)="ver({ tipo: 'probador' })"
+          >
+            <span aria-hidden="true">3D</span>
+            <span class="sr-only">Diseño del probador</span>
+          </button>
+        </li>
+      }
+      @for (d of cita().disenos; track d.id; let i = $index) {
+        <li>
+          <button
+            type="button"
+            class="miniatura"
+            [attr.aria-current]="foto()?.id === d.id ? 'true' : null"
+            (click)="ver({ tipo: 'foto', indice: i })"
+          >
+            <img [src]="miniatura(d)" [alt]="d.codigo + ': ' + d.titulo" width="56" height="56" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</dialog>

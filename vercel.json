@@ -33,6 +33,7 @@
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     }
   ],
+  "redirects": [{ "source": "/dev", "destination": "/disena", "permanent": true }],
   "rewrites": [
     { "source": "/api/:ruta((?!cron/).*)", "destination": "/api?ruta=:ruta" },
     { "source": "/sitemap.xml", "destination": "/api?ruta=sitemap.xml" },

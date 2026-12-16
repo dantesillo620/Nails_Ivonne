@@ -20,6 +20,7 @@ import {
   whatsappCliente,
 } from '../panel-agenda.service';
 import { AvisosService } from '../avisos.service';
+import { Visor, type QueVer } from '../visor/visor';
 import { explicarError } from '../sesion.service';
 
 /** Un horario del día: con cita, bloqueado o libre. */
@@ -59,7 +60,7 @@ function sumarDias(clave: string, n: number): string {
 /** Agenda del panel: la semana de Ivonne, día por día. */
 @Component({
   selector: 'app-semana',
-  imports: [RouterLink],
+  imports: [RouterLink, Visor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './semana.html',
   styleUrl: './semana.scss',
@@ -77,6 +78,8 @@ export default class Semana implements OnInit {
   protected readonly ocupado = signal(false);
 
   protected readonly dialogo = signal<Dialogo | null>(null);
+  /** Diseños de una cita en grande (fotos del catálogo y el del probador en 3D). */
+  protected readonly visor = signal<{ cita: CitaPanel; inicio: QueVer } | null>(null);
   protected readonly dNombre = signal('');
   protected readonly dTelefono = signal('');
   protected readonly dHora = signal('');
@@ -181,6 +184,10 @@ export default class Semana implements OnInit {
     } catch (e) {
       this.error.set(explicarError(e).mensaje);
     }
+  }
+
+  protected abrirVisor(cita: CitaPanel, inicio: QueVer): void {
+    this.visor.set({ cita, inicio });
   }
 
   protected miniatura(d: CitaPanel['disenos'][number]): string {
