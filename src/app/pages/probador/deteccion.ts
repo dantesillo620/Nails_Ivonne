@@ -62,7 +62,8 @@ function aPixeles(
   const ys = puntos.map((p) => p.y);
   const extension = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
   if (extension < 0.2) return null;
-  return puntos.map((p) => ({ x: p.x * ancho, y: p.y * alto }));
+  // MediaPipe da la profundidad (z) en la misma escala que x.
+  return puntos.map((p) => ({ x: p.x * ancho, y: p.y * alto, z: p.z * ancho }));
 }
 
 /** Los 21 puntos de la mano en píxeles de la imagen, o `null` si no se encontró. */

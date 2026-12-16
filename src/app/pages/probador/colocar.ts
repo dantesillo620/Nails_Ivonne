@@ -8,6 +8,8 @@ import { DEDOS, type Dedo } from './opciones';
 export interface Punto {
   x: number;
   y: number;
+  /** Profundidad (hacia la cámara es negativo), en la misma escala que x. */
+  z?: number;
 }
 
 export interface Colocacion {
@@ -18,6 +20,11 @@ export interface Colocacion {
   angulo: number;
   /** Píxeles de la foto por milímetro de uña. */
   pxPorMm: number;
+  /**
+   * Escorzo: si el dedo apunta hacia la cámara, la uña se ve más corta (1 = de frente,
+   * 0.5 = la mitad de largo). El ancho no cambia.
+   */
+  escorzo: number;
 }
 
 /** Ajuste de la clienta sobre lo detectado. */
@@ -46,6 +53,16 @@ const FALANGE: Record<Dedo, { punta: number; articulacion: number; ancho: number
 };
 const CUTICULA = 0.42;
 
+/**
+ * Cuánto se acorta la uña según la inclinación del dedo. La profundidad de MediaPipe es
+ * aproximada: abajo de 8 % de inclinación se ignora y nunca se acorta a menos de la mitad.
+ */
+export function escorzoDe(plano: number, profundidad: number): number {
+  const real = Math.hypot(plano, profundidad);
+  if (!real) return 1;
+  return Math.min(1, Math.max(0.5, plano / real / 0.92));
+}
+
 export function colocarEnMano(puntos: readonly Punto[]): Record<Dedo, Colocacion> {
   const resultado = {} as Record<Dedo, Colocacion>;
   for (const { valor: dedo } of DEDOS) {
@@ -54,12 +71,16 @@ export function colocarEnMano(puntos: readonly Punto[]): Record<Dedo, Colocacion
     const p = puntos[f.punta];
     const dx = p.x - a.x;
     const dy = p.y - a.y;
-    const largo = Math.hypot(dx, dy);
+    const plano = Math.hypot(dx, dy);
+    const escorzo = escorzoDe(plano, (p.z ?? 0) - (a.z ?? 0));
+    // El ancho de la uña se mide con el largo real del dedo, no con el acortado.
+    const largo = plano / escorzo;
     resultado[dedo] = {
       x: a.x + dx * CUTICULA,
       y: a.y + dy * CUTICULA,
       angulo: Math.atan2(dx, -dy),
       pxPorMm: (largo * f.ancho) / MEDIDAS[dedo].ancho,
+      escorzo,
     };
   }
   return resultado;
@@ -70,7 +91,13 @@ export function colocarEnFila(ancho: number, alto: number): Record<Dedo, Colocac
   const pxPorMm = (Math.min(ancho, alto) * 0.07) / 13;
   const resultado = {} as Record<Dedo, Colocacion>;
   DEDOS.forEach(({ valor: dedo }, i) => {
-    resultado[dedo] = { x: ancho * (0.2 + i * 0.15), y: alto * 0.6, angulo: 0, pxPorMm };
+    resultado[dedo] = {
+      x: ancho * (0.2 + i * 0.15),
+      y: alto * 0.6,
+      angulo: 0,
+      pxPorMm,
+      escorzo: 1,
+    };
   });
   return resultado;
 }
@@ -82,6 +109,7 @@ export function aplicar(base: Colocacion, propio: Ajuste, todas: Ajuste): Coloca
     y: base.y + propio.dy + todas.dy,
     angulo: base.angulo + ((propio.giro + todas.giro) * Math.PI) / 180,
     pxPorMm: base.pxPorMm * propio.tam * todas.tam,
+    escorzo: base.escorzo,
   };
 }
 
@@ -102,7 +130,7 @@ export function tocaUna(
   const cos = Math.cos(-c.angulo);
   const sin = Math.sin(-c.angulo);
   const lx = (dx * cos - dy * sin) / c.pxPorMm;
-  const ly = (dx * sin + dy * cos) / c.pxPorMm;
+  const ly = (dx * sin + dy * cos) / c.pxPorMm / c.escorzo;
   return Math.abs(lx) <= (ancho / 2) * holgura && ly <= largo * 0.15 && ly >= -largo * holgura;
 }
 
@@ -118,6 +146,7 @@ export function suavizar(antes: Colocacion, ahora: Colocacion, k: number): Coloc
     y: antes.y + (ahora.y - antes.y) * k,
     angulo: antes.angulo + giro * k,
     pxPorMm: antes.pxPorMm + (ahora.pxPorMm - antes.pxPorMm) * k,
+    escorzo: antes.escorzo + (ahora.escorzo - antes.escorzo) * k,
   };
 }
 

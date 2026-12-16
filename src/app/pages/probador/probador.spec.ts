@@ -1,5 +1,14 @@
-import { aplicar, colocarEnFila, colocarEnMano, enEspejo, suavizar, tocaUna } from './colocar';
+import {
+  aplicar,
+  colocarEnFila,
+  colocarEnMano,
+  enEspejo,
+  escorzoDe,
+  suavizar,
+  tocaUna,
+} from './colocar';
 import { contorno, malla } from './contorno';
+import { luzGeneral, tonosDeLaFoto, type Muestra } from './luz';
 import {
   DEDOS,
   DISENO_INICIAL,
@@ -185,11 +194,11 @@ describe('Probador: uñas sobre la foto de la mano', () => {
 });
 
 describe('Probador: cámara en vivo', () => {
-  const c = { x: 100, y: 100, angulo: 0, pxPorMm: 4 };
+  const c = { x: 100, y: 100, angulo: 0, pxPorMm: 4, escorzo: 1 };
 
   it('suaviza el movimiento a medio camino y gira por el camino corto', () => {
-    const s = suavizar(c, { x: 200, y: 0, angulo: 0, pxPorMm: 6 }, 0.5);
-    expect(s).toEqual({ x: 150, y: 50, angulo: 0, pxPorMm: 5 });
+    const s = suavizar(c, { x: 200, y: 0, angulo: 0, pxPorMm: 6, escorzo: 0.6 }, 0.5);
+    expect(s).toEqual({ x: 150, y: 50, angulo: 0, pxPorMm: 5, escorzo: 0.8 });
     // De 170° a -170° hay 20° de diferencia, no 340°.
     const a = (g: number) => (g * Math.PI) / 180;
     const giro = suavizar({ ...c, angulo: a(170) }, { ...c, angulo: a(-170) }, 0.5).angulo;
@@ -198,5 +207,52 @@ describe('Probador: cámara en vivo', () => {
 
   it('refleja la colocación en espejo para la cámara frontal', () => {
     expect(enEspejo({ ...c, angulo: 0.3 }, 1000)).toEqual({ ...c, x: 900, angulo: -0.3 });
+  });
+});
+
+describe('Probador: luz y perspectiva de la foto', () => {
+  const muestra = (r: number, g: number, b: number, w = 8, h = 8): Muestra => {
+    const data = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < w * h; i++) data.set([r, g, b, 255], i * 4);
+    return { data, width: w, height: h };
+  };
+
+  it('una foto clara y blanca no cambia las uñas', () => {
+    const { exposicion, color } = luzGeneral(muestra(245, 245, 245));
+    expect(exposicion).toBe(1);
+    expect(color).toEqual([1, 1, 1]);
+  });
+
+  it('una foto oscura y cálida oscurece y entibia las uñas', () => {
+    const { exposicion, color } = luzGeneral(muestra(120, 90, 60));
+    expect(exposicion).toBeLessThan(0.7);
+    expect(color[0]).toBe(1);
+    expect(color[2]).toBeLessThan(color[1]);
+    expect(color[2]).toBeGreaterThanOrEqual(0.82);
+  });
+
+  it('el dedo en sombra lleva la uña más oscura', () => {
+    // Mitad izquierda oscura, mitad derecha clara.
+    const m = muestra(230, 230, 230, 20, 20);
+    for (let y = 0; y < 20; y++)
+      for (let x = 0; x < 10; x++) m.data.set([120, 120, 120], (y * 20 + x) * 4);
+    const fila = colocarEnFila(20, 20);
+    const tonos = tonosDeLaFoto(m, fila, 1);
+    expect(tonos.pulgar[0]).toBeLessThan(tonos.menique[0]);
+  });
+
+  it('acorta la uña si el dedo apunta a la cámara', () => {
+    expect(escorzoDe(100, 0)).toBe(1);
+    expect(escorzoDe(100, 20)).toBe(1); // inclinación pequeña: se ignora
+    expect(escorzoDe(100, 100)).toBeCloseTo(0.77, 2);
+    expect(escorzoDe(10, 100)).toBe(0.5);
+    // El ancho de la uña se calcula con el largo real del dedo.
+    const puntos = Array.from({ length: 21 }, () => ({ x: 0, y: 0, z: 0 }));
+    puntos[7] = { x: 100, y: 200, z: 0 };
+    puntos[8] = { x: 100, y: 100, z: -100 };
+    const indice = colocarEnMano(puntos).indice;
+    expect(indice.escorzo).toBeLessThan(0.8);
+    const plano = colocarEnMano(puntos.map((p) => ({ ...p, z: 0 }))).indice;
+    expect(indice.pxPorMm).toBeGreaterThan(plano.pxPorMm);
   });
 });

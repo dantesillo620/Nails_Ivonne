@@ -26,6 +26,15 @@ import {
   type Colocacion,
   type Punto,
 } from '../colocar';
+import {
+  TONO_NEUTRO,
+  colorDeTono,
+  luzGeneral,
+  mezclarTonos,
+  tonosDeLaFoto,
+  type Muestra,
+  type Tono,
+} from '../luz';
 import { DEDOS, describir, type Dedo, type Diseno } from '../opciones';
 
 type Seleccion = Dedo | 'todas';
@@ -83,6 +92,11 @@ export class Mano {
   protected readonly ajusteTodas = signal<Ajuste>(SIN_AJUSTE);
   protected readonly seleccion = signal<Seleccion>('todas');
   private readonly calcas = signal<Record<Dedo, Calca> | null>(null);
+  /** Luz de la foto sobre cada uña (null = sin ajustar). */
+  private readonly tonos = signal<Record<Dedo, Tono> | null>(null);
+  /** Calcas ya entintadas, para no repintarlas en cada cuadro del video. */
+  private readonly tenidas = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
+  private muestreo: CanvasRenderingContext2D | null = null;
 
   /** Ajuste que muestran los controles: el de la uña elegida o el de todas. */
   protected readonly ajusteActual = computed(() => {
@@ -112,6 +126,8 @@ export class Mano {
   private suave: Record<Dedo, Colocacion> | null = null;
   private ultimaMano = 0;
   private ultimoTiempo = -1;
+  private cuadros = 0;
+  private tonosVivo: Record<Dedo, Tono> | null = null;
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -153,12 +169,13 @@ export class Mano {
       const ajustes = this.ajustes();
       const todas = this.ajusteTodas();
       const seleccion = this.seleccion();
+      const tonos = this.tonos();
       if (!foto || !base || !calcas || !lienzo) return;
       if (lienzo.width !== foto.ancho || lienzo.height !== foto.alto) {
         lienzo.width = foto.ancho;
         lienzo.height = foto.alto;
       }
-      this.dibujar(lienzo.getContext('2d')!, foto, base, calcas, ajustes, todas, seleccion);
+      this.dibujar(lienzo.getContext('2d')!, foto, base, calcas, ajustes, todas, seleccion, tonos);
     });
 
     destroyRef.onDestroy(() => this.estudio?.liberar());
@@ -183,9 +200,12 @@ export class Mano {
       this.estudio ??= crearEstudio();
       this.calcas.set(this.estudio.calcas(this.diseno()));
       if (puntos) {
-        this.base.set(colocarEnMano(puntos));
+        const base = colocarEnMano(puntos);
+        this.base.set(base);
+        this.tonos.set(this.medirLuz(foto.lienzo, foto.ancho, foto.alto, base));
       } else {
         this.base.set(colocarEnFila(foto.ancho, foto.alto));
+        this.tonos.set(this.medirLuz(foto.lienzo, foto.ancho, foto.alto, null));
         this.aviso.set(
           'No encontramos tu mano en la foto. Arrastra cada uña a su dedo, o prueba con otra foto del dorso de tu mano con buena luz.',
         );
@@ -287,6 +307,7 @@ export class Mano {
     await video.play();
     this.suave = null;
     this.ultimoTiempo = -1;
+    this.tonosVivo = null;
   }
 
   protected async cambiarCamara(): Promise<void> {
@@ -338,6 +359,7 @@ export class Mano {
     this.ajustes.set(sinAjustes());
     this.ajusteTodas.set(SIN_AJUSTE);
     this.seleccion.set('todas');
+    this.tonos.set(vista ? this.tonosVivo : null);
     this.foto.set({ lienzo, ancho, alto });
     this.estado.set('listo');
   }
@@ -370,6 +392,14 @@ export class Mano {
             ? porDedo((d) => suavizar(antes[d], nuevo[d], 0.5))
             : nuevo;
         this.ultimaMano = ahora;
+        // La luz se mide cada 10 cuadros y cambia poco a poco.
+        if (this.cuadros++ % 10 === 0) {
+          const medidos = this.medirLuz(video, ancho, alto, this.suave);
+          const antes = this.tonosVivo;
+          this.tonosVivo = antes
+            ? porDedo((d) => mezclarTonos(antes[d], medidos[d], 0.35))
+            : medidos;
+        }
       }
       const visible = ahora - this.ultimaMano < MANO_PERDIDA;
       if (visible !== this.manoVisible()) this.manoVisible.set(visible);
@@ -382,7 +412,9 @@ export class Mano {
       ctx.scale(-1, 1);
     }
     ctx.drawImage(video, 0, 0, ancho, alto);
-    if (this.manoVisible() && this.suave) this.pintarUnas(ctx, this.suave, calcas, null);
+    if (this.manoVisible() && this.suave) {
+      this.pintarUnas(ctx, this.suave, calcas, null, this.tonosVivo);
+    }
     ctx.restore();
   };
 
@@ -487,6 +519,7 @@ export class Mano {
     ajustes: Record<Dedo, Ajuste>,
     todas: Ajuste,
     seleccion: Seleccion | null,
+    tonos: Record<Dedo, Tono> | null,
   ): void {
     ctx.drawImage(foto.lienzo, 0, 0);
     this.pintarUnas(
@@ -494,7 +527,59 @@ export class Mano {
       porDedo((d) => aplicar(base[d], ajustes[d], todas)),
       calcas,
       seleccion,
+      tonos,
     );
+  }
+
+  /** Mide la luz de la imagen en una copia de 64 px de ancho. */
+  private medirLuz(
+    fuente: CanvasImageSource,
+    ancho: number,
+    alto: number,
+    colocaciones: Record<Dedo, Colocacion> | null,
+  ): Record<Dedo, Tono> {
+    const escala = 64 / ancho;
+    const w = 64;
+    const h = Math.max(1, Math.round(alto * escala));
+    if (!this.muestreo) {
+      const lienzo = document.createElement('canvas');
+      this.muestreo = lienzo.getContext('2d', { willReadFrequently: true })!;
+    }
+    const ctx = this.muestreo;
+    if (ctx.canvas.width !== w || ctx.canvas.height !== h) {
+      ctx.canvas.width = w;
+      ctx.canvas.height = h;
+    }
+    ctx.drawImage(fuente, 0, 0, w, h);
+    const muestra: Muestra = ctx.getImageData(0, 0, w, h);
+    if (colocaciones) return tonosDeLaFoto(muestra, colocaciones, escala);
+    // Sin mano no se sabe dónde están los dedos: solo la luz general.
+    const { exposicion, color } = luzGeneral(muestra);
+    const tono: Tono = [color[0] * exposicion, color[1] * exposicion, color[2] * exposicion];
+    return porDedo(() => tono);
+  }
+
+  /** La calca multiplicada por el color de la luz, conservando su transparencia. */
+  private calcaTenida(calca: Calca, tono: Tono): HTMLCanvasElement {
+    const color = colorDeTono(tono);
+    if (color === colorDeTono(TONO_NEUTRO)) return calca.lienzo;
+    let cache = this.tenidas.get(calca.lienzo);
+    if (!cache) this.tenidas.set(calca.lienzo, (cache = new Map()));
+    const lista = cache.get(color);
+    if (lista) return lista;
+    if (cache.size > 12) cache.clear();
+    const lienzo = document.createElement('canvas');
+    lienzo.width = calca.lienzo.width;
+    lienzo.height = calca.lienzo.height;
+    const ctx = lienzo.getContext('2d')!;
+    ctx.drawImage(calca.lienzo, 0, 0);
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.drawImage(calca.lienzo, 0, 0);
+    cache.set(color, lienzo);
+    return lienzo;
   }
 
   private pintarUnas(
@@ -502,6 +587,7 @@ export class Mano {
     colocaciones: Record<Dedo, Colocacion>,
     calcas: Record<Dedo, Calca>,
     seleccion: Seleccion | null,
+    tonos: Record<Dedo, Tono> | null,
   ): void {
     for (const { valor } of DEDOS) {
       const c = colocaciones[valor];
@@ -510,12 +596,14 @@ export class Mano {
       ctx.save();
       ctx.translate(c.x, c.y);
       ctx.rotate(c.angulo);
+      // Dedo inclinado hacia la cámara: la uña se ve más corta.
+      ctx.scale(1, c.escorzo);
       // Sombra suave para que la uña se asiente sobre el dedo.
       ctx.shadowColor = 'rgba(40, 10, 20, 0.35)';
       ctx.shadowBlur = Math.max(2, c.pxPorMm * 0.8);
       ctx.shadowOffsetY = c.pxPorMm * 0.25;
       ctx.drawImage(
-        calca.lienzo,
+        tonos ? this.calcaTenida(calca, tonos[valor]) : calca.lienzo,
         -calca.origenX * s,
         -calca.origenY * s,
         calca.lienzo.width * s,
@@ -547,7 +635,7 @@ export class Mano {
     lienzo.width = foto.ancho;
     lienzo.height = foto.alto;
     const ctx = lienzo.getContext('2d')!;
-    this.dibujar(ctx, foto, base, calcas, this.ajustes(), this.ajusteTodas(), null);
+    this.dibujar(ctx, foto, base, calcas, this.ajustes(), this.ajusteTodas(), null, this.tonos());
 
     const tam = Math.round(Math.max(14, foto.ancho * 0.028));
     ctx.font = `500 ${tam}px Jost, system-ui, sans-serif`;
