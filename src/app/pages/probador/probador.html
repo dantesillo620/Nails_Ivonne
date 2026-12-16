@@ -70,6 +70,19 @@
       @if (estado() === 'listo') {
         <p class="pista" aria-hidden="true">Arrastra para girar</p>
       }
+      <a class="en-mano" href="#mano" (click)="irAMano($event)">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          aria-hidden="true"
+        >
+          <path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke-linejoin="round" />
+          <circle cx="12" cy="13" r="3.5" />
+        </svg>
+        Pruébalo en tu mano
+      </a>
 
       <dl class="resumen">
         @for (r of resumen(); track r.etiqueta) {
@@ -225,4 +238,6 @@
       </div>
     </form>
   </div>
+
+  <app-mano [diseno]="diseno()" />
 </section>

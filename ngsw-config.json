@@ -15,7 +15,8 @@
           "/panel.webmanifest",
           "/*.css",
           "/*.js",
-          "!/escena-*.js"
+          "!/escena-*.js",
+          "!/deteccion-*.js"
         ]
       }
     },
@@ -24,7 +25,7 @@
       "installMode": "lazy",
       "updateMode": "lazy",
       "resources": {
-        "files": ["/escena-*.js"]
+        "files": ["/escena-*.js", "/deteccion-*.js"]
       }
     },
     {

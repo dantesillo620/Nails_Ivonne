@@ -30,6 +30,7 @@
     "@angular/ssr": "^22.2.5",
     "@fontsource-variable/cormorant-garamond": "^5.3.0",
     "@fontsource-variable/jost": "^5.3.0",
+    "@mediapipe/tasks-vision": "^1.4.0",
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^4.0.0",
     "@vercel/schedules": "^0.0.4",

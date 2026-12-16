@@ -1,36 +1,25 @@
 import {
   Box3,
-  BufferAttribute,
-  BufferGeometry,
-  CanvasTexture,
-  Color,
-  DirectionalLight,
-  DoubleSide,
   Group,
-  IcosahedronGeometry,
-  Material,
-  Mesh,
-  MeshPhysicalMaterial,
   NeutralToneMapping,
-  PMREMGenerator,
   PerspectiveCamera,
-  SRGBColorSpace,
   Scene,
-  Texture,
-  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { MEDIDAS, contorno, malla, type Contorno } from './contorno';
-import { DEDOS, type Acabado, type Dedo, type Diseno, type Vista } from './opciones';
-import { pintar, type Pintura } from './pintura';
+import { MEDIDAS } from './contorno';
+import { DEDOS, type Dedo, type Diseno, type Vista } from './opciones';
+import { crearTaller, luces, type Liberable } from './taller';
 
 /**
  * Escena 3D del probador (Three.js). Se carga aparte, solo en el navegador y solo en
  * esta página: el resto del sitio no descarga Three.js.
+ *
+ * Todo lo que usa Three.js se importa desde aquí (también las calcas de la foto de la
+ * mano), para que quede en un solo archivo que el service worker no precarga.
  */
+export { crearEstudio, type Calca, type Estudio } from './retrato';
 
 export interface Probador {
   actualizar(diseno: Diseno): void;
@@ -47,78 +36,10 @@ interface Tip {
   dedo: Dedo;
   grupo: Group;
   /** Recursos de la uña actual; se liberan al redibujar. */
-  recursos: { dispose(): void }[];
+  recursos: Liberable[];
 }
 
 const RAD = Math.PI / 180;
-const PLATA = '#d9d9df';
-const ORO = '#c9a55a';
-
-/** Lo que lleva cada dedo: el diseño elegido, salvo el anular si hay acento. */
-function pinturaDe(d: Diseno, dedo: Dedo, semilla: number): { pintura: Pintura; acabado: Acabado } {
-  if (dedo === 'anular' && d.acento === 'glitter') {
-    return { pintura: { estilo: 'liso', color: ORO, glitter: true, semilla }, acabado: 'glitter' };
-  }
-  if (dedo === 'anular' && d.acento === 'cromo') {
-    return {
-      pintura: { estilo: 'liso', color: PLATA, glitter: false, semilla },
-      acabado: 'cromado',
-    };
-  }
-  return {
-    pintura: { estilo: d.estilo, color: d.color, glitter: d.acabado === 'glitter', semilla },
-    acabado: d.acabado,
-  };
-}
-
-function materialDe(
-  acabado: Acabado,
-  mapa: Texture,
-  relieve: Texture | null,
-): MeshPhysicalMaterial {
-  const m = new MeshPhysicalMaterial({ map: mapa, side: DoubleSide });
-  switch (acabado) {
-    case 'brillante':
-      Object.assign(m, { roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 });
-      break;
-    case 'mate':
-      Object.assign(m, { roughness: 0.8, sheen: 0.3, sheenRoughness: 0.8 });
-      m.sheenColor = new Color('#ffffff');
-      break;
-    case 'cromado':
-      Object.assign(m, {
-        metalness: 1,
-        roughness: 0.1,
-        clearcoat: 1,
-        clearcoatRoughness: 0.03,
-        envMapIntensity: 1.35,
-      });
-      break;
-    case 'glitter':
-      Object.assign(m, {
-        metalness: 0.55,
-        roughness: 0.28,
-        clearcoat: 1,
-        clearcoatRoughness: 0.03,
-      });
-      if (relieve) {
-        m.normalMap = relieve;
-        m.normalScale = new Vector2(1.3, 1.3);
-      }
-      break;
-    case 'aurora':
-      Object.assign(m, {
-        roughness: 0.2,
-        clearcoat: 1,
-        clearcoatRoughness: 0.03,
-        iridescence: 1,
-        iridescenceIOR: 1.35,
-      });
-      m.iridescenceThicknessRange = [180, 680];
-      break;
-  }
-  return m;
-}
 
 export function montar(
   canvas: HTMLCanvasElement,
@@ -136,18 +57,11 @@ export function montar(
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
-  const anisotropia = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
+  const taller = crearTaller(renderer);
   const scene = new Scene();
-  const pmrem = new PMREMGenerator(renderer);
-  const ambiente = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = ambiente;
-
-  const clave = new DirectionalLight('#ffffff', 1.4);
-  clave.position.set(40, 70, 90);
-  const contra = new DirectionalLight('#ffd6df', 0.8);
-  contra.position.set(-70, 30, -50);
-  scene.add(clave, contra);
+  scene.environment = taller.ambiente;
+  scene.add(...luces());
 
   const camera = new PerspectiveCamera(28, 1, 1, 3000);
   const controls = new OrbitControls(camera, canvas);
@@ -167,25 +81,6 @@ export function montar(
 
   const raiz = new Group();
   scene.add(raiz);
-
-  // Cristal: facetas planas que reflejan el ambiente, con un toque tornasol.
-  const cristalGeo = new IcosahedronGeometry(1, 1);
-  const cristalMat = new MeshPhysicalMaterial({
-    color: '#ffffff',
-    metalness: 0.9,
-    roughness: 0,
-    flatShading: true,
-    envMapIntensity: 3,
-    emissive: '#ffffff',
-    emissiveIntensity: 0.12,
-    iridescence: 1,
-    iridescenceIOR: 1.8,
-  });
-  const reversoMat = new MeshPhysicalMaterial({
-    color: '#f2e8e1',
-    roughness: 0.45,
-    side: DoubleSide,
-  });
 
   const tips: Tip[] = DEDOS.map(({ valor }) => {
     const grupo = new Group();
@@ -212,53 +107,7 @@ export function montar(
 
   function construir(tip: Tip, indice: number): void {
     for (const r of tip.recursos) r.dispose();
-    tip.recursos = [];
-    tip.grupo.clear();
-
-    const c = contorno(diseno.forma, diseno.largo, tip.dedo);
-    const m = malla(c);
-    const geo = new BufferGeometry();
-    geo.setAttribute('position', new BufferAttribute(m.posiciones, 3));
-    geo.setAttribute('uv', new BufferAttribute(m.uvs, 2));
-    geo.setIndex(new BufferAttribute(m.indices, 1));
-    geo.addGroup(m.frente.inicio, m.frente.cuenta, 0);
-    geo.addGroup(m.reverso.inicio, m.reverso.cuenta, 1);
-    geo.computeVertexNormals();
-
-    const { pintura, acabado } = pinturaDe(diseno, tip.dedo, 1234 + indice * 977);
-    const lienzos = pintar(c, pintura);
-    const mapa = new CanvasTexture(lienzos.color);
-    mapa.colorSpace = SRGBColorSpace;
-    mapa.anisotropy = anisotropia;
-    const relieve = lienzos.relieve ? new CanvasTexture(lienzos.relieve) : null;
-    if (relieve) relieve.anisotropy = anisotropia;
-    const mat = materialDe(acabado, mapa, relieve);
-
-    const una = new Mesh(geo, [mat, reversoMat]);
-    tip.grupo.add(una);
-    tip.recursos.push(geo, mapa, mat);
-    if (relieve) tip.recursos.push(relieve);
-
-    if (tip.dedo === 'anular' && diseno.acento === 'brillantes') ponerCristales(tip.grupo, c);
-  }
-
-  /** Tres cristales en V cerca de la cutícula, más dos pequeños a los lados. */
-  function ponerCristales(grupo: Group, c: Contorno): void {
-    const a = c.ancho;
-    const lugares: [number, number, number][] = [
-      [0, 0.3 * a, 0.085 * a],
-      [-0.15 * a, 0.36 * a, 0.065 * a],
-      [0.15 * a, 0.36 * a, 0.065 * a],
-      [-0.26 * a, 0.45 * a, 0.045 * a],
-      [0.26 * a, 0.45 * a, 0.045 * a],
-    ];
-    for (const [x, y, r] of lugares) {
-      const cristal = new Mesh(cristalGeo, cristalMat);
-      cristal.position.set(x, y, c.altura(x, y) + r * 0.2);
-      cristal.scale.set(r, r, r * 0.45);
-      cristal.rotation.z = Math.random() * Math.PI;
-      grupo.add(cristal);
-    }
+    tip.recursos = taller.construir(tip.grupo, diseno, tip.dedo, indice);
   }
 
   /** Coloca los tips: en abanico (el set) o uno solo al centro. */
@@ -398,11 +247,7 @@ export function montar(
       controls.removeEventListener('start', alTocar);
       controls.dispose();
       for (const tip of tips) for (const r of tip.recursos) r.dispose();
-      for (const r of [cristalGeo, cristalMat, reversoMat, ambiente] as (
-        Material | Texture | BufferGeometry
-      )[])
-        r.dispose();
-      pmrem.dispose();
+      taller.liberar();
       renderer.dispose();
     },
   };

@@ -1,0 +1,147 @@
+<section id="mano" class="mano" aria-labelledby="mano-titulo">
+  <header class="encabezado">
+    <p class="etiqueta">Nuevo</p>
+    <h2 id="mano-titulo" class="titulo-seccion">Pruébalo en <em>tu mano</em></h2>
+    <p class="texto-seccion">
+      Toma una foto del dorso de tu mano y te ponemos el diseño encima. Después puedes acomodar cada
+      uña y guardar la imagen o compartirla con Ivonne.
+    </p>
+  </header>
+
+  @switch (estado()) {
+    @case ('listo') {
+      <div class="editor">
+        <div class="marco">
+          <canvas
+            #lienzo
+            tabindex="0"
+            [attr.aria-label]="'Tu mano con el diseño. ' + describirDiseno()"
+            (pointerdown)="alPresionar($event)"
+            (pointermove)="alMover($event)"
+            (pointerup)="alSoltar()"
+            (pointercancel)="alSoltar()"
+            (touchstart)="alTocar($event)"
+            (keydown)="conTeclas($event)"
+          ></canvas>
+        </div>
+
+        <div class="controles">
+          @if (aviso()) {
+            <p class="aviso" role="status">{{ aviso() }}</p>
+          } @else {
+            <p class="ayuda">Arrastra una uña para moverla. Toca una para ajustarla sola.</p>
+          }
+
+          <div class="dedos" role="radiogroup" aria-label="Qué uñas ajustar">
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="seleccion() === 'todas'"
+              (click)="elegir('todas')"
+            >
+              Todas
+            </button>
+            @for (d of dedos; track d.valor) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="seleccion() === d.valor"
+                (click)="elegir(d.valor)"
+              >
+                {{ d.nombre }}
+              </button>
+            }
+          </div>
+
+          <p class="ajustando">Ajustando {{ nombreSeleccion() }}</p>
+
+          <label class="deslizador">
+            <span
+              >Tamaño <output>{{ (ajusteActual().tam * 100).toFixed(0) }} %</output></span
+            >
+            <input
+              type="range"
+              min="50"
+              max="170"
+              step="1"
+              [value]="ajusteActual().tam * 100"
+              (input)="cambiarAjuste('tam', $event)"
+            />
+          </label>
+          <label class="deslizador">
+            <span
+              >Giro <output>{{ ajusteActual().giro }}°</output></span
+            >
+            <input
+              type="range"
+              min="-45"
+              max="45"
+              step="1"
+              [value]="ajusteActual().giro"
+              (input)="cambiarAjuste('giro', $event)"
+            />
+          </label>
+
+          <div class="acciones">
+            @if (puedeCompartir()) {
+              <button type="button" class="btn btn-primario" (click)="compartir()">
+                Compartir imagen
+              </button>
+            }
+            <button
+              type="button"
+              class="btn"
+              [class.btn-primario]="!puedeCompartir()"
+              [class.btn-secundario]="puedeCompartir()"
+              (click)="guardar()"
+            >
+              Guardar imagen
+            </button>
+          </div>
+          <div class="secundarias">
+            <button type="button" class="enlace" (click)="restablecer()">Restablecer</button>
+            <button type="button" class="enlace" (click)="otraFoto()">Usar otra foto</button>
+          </div>
+        </div>
+      </div>
+    }
+    @default {
+      <div class="inicio">
+        <ol class="consejos">
+          <li>Muestra el <strong>dorso</strong> de la mano (las uñas hacia la cámara).</li>
+          <li>Separa un poco los dedos y que se vea la mano completa.</li>
+          <li>Busca buena luz y, si puedes, un fondo liso.</li>
+        </ol>
+
+        <label class="btn btn-primario subir" [class.ocupado]="estado() === 'trabajando'">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <path d="M4 8h3l2-3h6l2 3h3v11H4z" stroke-linejoin="round" />
+            <circle cx="12" cy="13" r="3.5" />
+          </svg>
+          {{ estado() === 'trabajando' ? mensaje() : 'Tomar o elegir foto' }}
+          <input
+            type="file"
+            accept="image/*"
+            class="sr-only"
+            [disabled]="estado() === 'trabajando'"
+            (change)="elegirFoto($event)"
+          />
+        </label>
+
+        @if (estado() === 'error') {
+          <p class="error" role="alert">{{ mensaje() }}</p>
+        }
+        <p class="privacidad">
+          Tu foto se queda en tu teléfono: no se sube a internet. La primera vez se descarga el
+          detector de manos (unos 12 MB).
+        </p>
+      </div>
+    }
+  }
+</section>

@@ -25,13 +25,14 @@
             "inlineStyleLanguage": "scss",
             "assets": [
               {
+                "glob": "vision_wasm_internal.*",
+                "input": "node_modules/@mediapipe/tasks-vision/wasm",
+                "output": "mediapipe"
+              },
+              {
                 "glob": "**/*",
                 "input": "public",
-                "ignore": [
-                  "images/trabajos/*.jpeg",
-                  "images/trabajos/*.jpg",
-                  "images/brand/**"
-                ]
+                "ignore": ["images/trabajos/*.jpeg", "images/trabajos/*.jpg", "images/brand/**"]
               }
             ],
             "styles": [

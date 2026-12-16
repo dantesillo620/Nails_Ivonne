@@ -31,6 +31,7 @@ import {
   type Vista,
 } from './opciones';
 import type { Probador as Escena } from './escena';
+import { Mano } from './mano/mano';
 
 /** Diseño en curso, para no perderlo al recargar. */
 const CLAVE_DISENO = 'nails-ivonne:probador-diseno';
@@ -56,6 +57,7 @@ function silueta(forma: (typeof FORMAS)[number]['valor']): string {
 
 @Component({
   selector: 'app-probador',
+  imports: [Mano],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './probador.html',
   styleUrl: './probador.scss',
@@ -142,6 +144,12 @@ export default class Probador {
       /* sin almacenamiento: se agenda sin la descripción */
     }
     void this.router.navigate(['/'], { fragment: 'agenda' });
+  }
+
+  /** El enlace a la sección de la foto (la página no usa el ancla del router). */
+  protected irAMano(event: Event): void {
+    event.preventDefault();
+    document.getElementById('mano')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   protected reiniciar(): void {
