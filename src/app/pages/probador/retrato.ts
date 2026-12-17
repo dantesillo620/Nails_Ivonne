@@ -1,7 +1,7 @@
 import { Group, NeutralToneMapping, OrthographicCamera, Scene, WebGLRenderer } from 'three';
-import { contorno } from './contorno';
+import { MEDIDAS, contorno, contornoDe } from './contorno';
 import { DEDOS, type Dedo, type Diseno } from './opciones';
-import { AMBIENTE, crearTaller, luces } from './taller';
+import { AMBIENTE, crearTaller, esFoto, luces, type UnasFoto } from './taller';
 
 /**
  * Calcas para la foto de la mano: cada uña 3D vista de frente, con su brillo y
@@ -21,7 +21,7 @@ export interface Calca {
 }
 
 export interface Estudio {
-  calcas(diseno: Diseno): Record<Dedo, Calca>;
+  calcas(diseno: Diseno | UnasFoto): Record<Dedo, Calca>;
   liberar(): void;
 }
 
@@ -53,7 +53,9 @@ export function crearEstudio(pxPorMm = 16): Estudio {
       const calcas = {} as Record<Dedo, Calca>;
       DEDOS.forEach(({ valor: dedo }, i) => {
         const recursos = taller.construir(grupo, diseno, dedo, i);
-        const c = contorno(diseno.forma, diseno.largo, dedo);
+        const c = esFoto(diseno)
+          ? contornoDe(diseno.forma, MEDIDAS[dedo].ancho, diseno.proporcion)
+          : contorno(diseno.forma, diseno.largo, dedo);
         const margen = c.ancho * 0.1;
         const izq = -c.ancho / 2 - margen;
         const arriba = c.largo + margen;

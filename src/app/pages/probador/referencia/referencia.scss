@@ -72,7 +72,7 @@
   display: block;
   width: 100%;
   /* En el teléfono, los botones caben en la misma pantalla que la foto */
-  height: min(26svh, 15rem);
+  height: min(17svh, 15rem);
   border-radius: 12px;
   object-fit: cover;
   background: var(--rosa-claro);
@@ -89,13 +89,64 @@
   min-height: 17rem;
 }
 
-.tira {
+.tira,
+.muestrario {
   display: block;
   width: 100%;
-  max-width: 30rem;
+  max-width: 34rem;
   height: auto;
   border-radius: 12px;
-  background: radial-gradient(circle at 50% 70%, #5a2038, #2a0b18);
+  background: radial-gradient(circle at 50% 55%, #5a2038, #2a0b18);
+}
+
+.muestrario {
+  overflow: hidden;
+  color: var(--marfil);
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: clamp(180px, 27svh, 280px);
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  p {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--rosa-claro);
+  }
+}
+
+.cerca {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  padding: 0.25rem 0.35rem 0.4rem;
+
+  button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    font-family: inherit;
+    color: var(--rosa-claro);
+    font-size: clamp(0.74rem, 3.2vw, 0.86rem);
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: currentColor;
+      color: #fff;
+    }
+
+    &:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -3px;
+    }
+  }
 }
 
 .acciones {

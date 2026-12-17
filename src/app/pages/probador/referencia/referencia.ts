@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   afterNextRender,
   effect,
@@ -8,17 +9,19 @@ import {
   input,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { FotosCitaService } from '../../../core/fotos-cita.service';
 import { leerFoto, type Foto } from '../foto';
+import type { Probador as Escena } from '../escena';
 import { DEDOS, type Dedo } from '../opciones';
 import type { Calca } from '../retrato';
-import { prepararModelo, unasDeFoto } from './recorte';
+import { prepararModelo, unasDeFoto, type UnasDeFoto } from './recorte';
 
 /**
  * "¿Ya traes tu diseño?": la clienta sube la foto de unas uñas (de internet, de una amiga…) y
- * salen solas, recortadas y listas para verlas sobre su mano. No hay nada que marcar.
+ * salen solas, armadas en 3D y listas para verlas sobre su mano. No hay nada que marcar.
  *
  * Todo ocurre en el teléfono; la foto solo se manda a Ivonne si la clienta la adjunta a su cita.
  */
@@ -31,13 +34,14 @@ import { prepararModelo, unasDeFoto } from './recorte';
 export class Referencia {
   /** Abre la primera foto adjunta a la cita (enlace "Probarla en mi mano" de la agenda). */
   readonly desdeCita = input(false);
-  /** Las uñas recortadas, o null si no hay foto. */
-  readonly calcas = output<Record<Dedo, Calca> | null>();
+  /** Las uñas de la foto, o null si no hay. */
+  readonly unas = output<UnasDeFoto | null>();
   readonly probar = output<void>();
   readonly agendar = output<void>();
 
   private readonly fotosCita = inject(FotosCitaService);
   private readonly seccion = viewChild.required<ElementRef<HTMLElement>>('seccion');
+  private readonly vista3d = viewChild<ElementRef<HTMLCanvasElement>>('vista3d');
   private readonly tira = viewChild<ElementRef<HTMLCanvasElement>>('tira');
   private readonly miniatura = viewChild<ElementRef<HTMLCanvasElement>>('miniatura');
 
@@ -46,8 +50,15 @@ export class Referencia {
   protected readonly error = signal('');
 
   private readonly foto = signal<Foto | null>(null);
-  private readonly recortadas = signal<Record<Dedo, Calca> | null>(null);
+  private readonly recortadas = signal<UnasDeFoto | null>(null);
   private lectura = 0;
+
+  protected readonly dedos = DEDOS;
+  /** La uña que se ve de cerca, o las cinco. */
+  protected readonly cerca = signal<Dedo | 'todas'>('todas');
+  /** Si el teléfono no puede con el 3D, se muestran las uñas recortadas. */
+  protected readonly sin3d = signal(false);
+  private escena: Escena | null = null;
 
   constructor() {
     afterNextRender(() => {
@@ -61,17 +72,50 @@ export class Referencia {
       }
     });
 
-    effect(() => this.calcas.emit(this.recortadas()));
+    effect(() => this.unas.emit(this.recortadas()));
+    effect((alLimpiar) => {
+      const lienzo = this.vista3d()?.nativeElement;
+      const unas = this.recortadas();
+      if (!lienzo || !unas) return;
+      let vigente = true;
+      alLimpiar(() => {
+        vigente = false;
+        this.escena?.destruir();
+        this.escena = null;
+      });
+      untracked(() => void this.armar(lienzo, unas, () => vigente));
+    });
+    effect(() => {
+      const cerca = this.cerca();
+      this.escena?.ver(cerca === 'todas' ? 'set' : 'una', cerca === 'todas' ? 'medio' : cerca);
+    });
+    inject(DestroyRef).onDestroy(() => this.lectura++);
     effect(() => {
       const tira = this.tira()?.nativeElement;
-      const calcas = this.recortadas();
-      if (tira && calcas) dibujarTira(tira, calcas);
+      const unas = this.recortadas();
+      if (tira && unas) dibujarTira(tira, unas.calcas);
     });
     effect(() => {
       const lienzo = this.miniatura()?.nativeElement;
       const foto = this.foto();
       if (lienzo && foto) dibujarMiniatura(lienzo, foto);
     });
+  }
+
+  /** El muestrario que se gira, con las uñas de la foto. */
+  private async armar(
+    lienzo: HTMLCanvasElement,
+    unas: UnasDeFoto,
+    vigente: () => boolean,
+  ): Promise<void> {
+    const movimiento = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try {
+      const { montar } = await import('../escena');
+      if (vigente()) this.escena = montar(lienzo, unas, 'set', 'medio', { movimiento, aire: 1.2 });
+    } catch (e) {
+      console.warn('[referencia] sin 3D', e);
+      if (vigente()) this.sin3d.set(true);
+    }
   }
 
   /** Mientras busca la foto en su galería, se va bajando lo necesario. */
@@ -92,6 +136,7 @@ export class Referencia {
     const turno = ++this.lectura;
     this.error.set('');
     this.recortadas.set(null);
+    this.cerca.set('todas');
     this.foto.set(null);
     this.estado.set('trabajando');
     let foto: Foto;
@@ -113,7 +158,7 @@ export class Referencia {
     try {
       const unas = await unasDeFoto(foto.lienzo);
       if (turno !== this.lectura) return;
-      this.recortadas.set(unas?.calcas ?? null);
+      this.recortadas.set(unas);
       this.estado.set(unas ? 'listo' : 'sin-unas');
     } catch (e) {
       console.error('[referencia]', e);

@@ -17,16 +17,18 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { contorno, malla, type Contorno } from './contorno';
+import { MEDIDAS, contorno, contornoDe, malla, type Contorno } from './contorno';
 import {
   planDe,
   type Acabado,
   type Arreglo,
   type Dedo,
   type Diseno,
+  type Forma,
   type Pedreria,
 } from './opciones';
 import { pintar } from './pintura';
+import type { Esmalte, Pixeles } from './referencia/esmalte';
 
 /**
  * Taller de uñas 3D: arma la malla, la pintura y el material de cada tip.
@@ -37,11 +39,23 @@ export interface Liberable {
   dispose(): void;
 }
 
+/** Uñas recortadas de la foto de la clienta, listas para armarse en 3D (ver recorte.ts). */
+export interface UnasFoto {
+  esmaltes: Record<Dedo, Esmalte>;
+  forma: Forma;
+  proporcion: number;
+}
+
+export const esFoto = (d: Diseno | UnasFoto): d is UnasFoto => 'esmaltes' in d;
+
+/** Lo que sobresale la piedra más alta, en proporción al ancho de la uña. */
+const ALTO_PIEDRA = 0.055;
+
 export interface Taller {
   /** Reflejos del ambiente (va en `scene.environment`). */
   ambiente: Texture;
   /** Llena el grupo con la uña de ese dedo; devuelve lo que hay que liberar después. */
-  construir(grupo: Group, diseno: Diseno, dedo: Dedo, indice: number): Liberable[];
+  construir(grupo: Group, diseno: Diseno | UnasFoto, dedo: Dedo, indice: number): Liberable[];
   liberar(): void;
 }
 
@@ -145,6 +159,44 @@ function materialDe(
     Object.assign(m, { metalness: 1, roughness: 1, metalnessMap: metal, roughnessMap: metal });
   }
   return m;
+}
+
+/** Contorno de la uña con las piedras y figuras de la foto ya levantadas. */
+function conVolumen(c: Contorno, e: Esmalte): Contorno {
+  const { width: w, height: h } = e.color;
+  const alto = c.ancho * ALTO_PIEDRA;
+  return {
+    ...c,
+    altura(x, y) {
+      const i = Math.min(w - 1, Math.max(0, Math.round((x / c.ancho + 0.5) * w)));
+      const j = Math.min(h - 1, Math.max(0, Math.round((1 - y / c.largo) * h)));
+      return c.altura(x, y) + e.volumen[j * w + i] * alto;
+    },
+  };
+}
+
+function geometria(m: ReturnType<typeof malla>): BufferGeometry {
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new BufferAttribute(m.posiciones, 3));
+  geo.setAttribute('uv', new BufferAttribute(m.uvs, 2));
+  geo.setIndex(new BufferAttribute(m.indices, 1));
+  geo.addGroup(m.frente.inicio, m.frente.cuenta, 0);
+  geo.addGroup(m.reverso.inicio, m.reverso.cuenta, 1);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+function texturaDe(p: Pixeles, anisotropia: number): CanvasTexture {
+  const lienzo = document.createElement('canvas');
+  lienzo.width = p.width;
+  lienzo.height = p.height;
+  const ctx = lienzo.getContext('2d')!;
+  const imagen = ctx.createImageData(p.width, p.height);
+  imagen.data.set(p.data);
+  ctx.putImageData(imagen, 0, 0);
+  const t = new CanvasTexture(lienzo);
+  t.anisotropy = anisotropia;
+  return t;
 }
 
 export function crearTaller(renderer: WebGLRenderer): Taller {
@@ -311,19 +363,43 @@ export function crearTaller(renderer: WebGLRenderer): Taller {
     });
   }
 
+  /** La uña de la foto sobre una uña 3D, con su brillo y sus piedras en relieve. */
+  function construirDeFoto(grupo: Group, unas: UnasFoto, dedo: Dedo): Liberable[] {
+    const e = unas.esmaltes[dedo];
+    const c = contornoDe(unas.forma, MEDIDAS[dedo].ancho, unas.proporcion);
+    const geo = geometria(malla(conVolumen(c, e), 64, 180));
+    const mapa = texturaDe(e.color, anisotropia);
+    mapa.colorSpace = SRGBColorSpace;
+    const relieve = texturaDe(e.relieve, anisotropia);
+    const superficie = texturaDe(e.superficie, anisotropia);
+    const mat = new MeshPhysicalMaterial({
+      map: mapa,
+      // Las luces del muestrario aclaran un poco: así queda del tono de la foto.
+      color: new Color().setScalar(0.82),
+      side: DoubleSide,
+      normalMap: relieve,
+      metalness: 1,
+      roughness: 1,
+      metalnessMap: superficie,
+      roughnessMap: superficie,
+      // La foto ya trae algo de brillo: con la capa completa, los tonos oscuros se lavan.
+      clearcoat: 0.42,
+      clearcoatRoughness: 0.04,
+      specularIntensity: 0.12,
+      // El mapeo de tonos aviva los colores; aquí importa que sean los de la foto.
+      toneMapped: false,
+    });
+    grupo.add(new Mesh(geo, [mat, reversoMat]));
+    return [geo, mapa, relieve, superficie, mat];
+  }
+
   return {
     ambiente,
     construir(grupo, diseno, dedo, indice) {
       grupo.clear();
+      if (esFoto(diseno)) return construirDeFoto(grupo, diseno, dedo);
       const c = contorno(diseno.forma, diseno.largo, dedo);
-      const m = malla(c);
-      const geo = new BufferGeometry();
-      geo.setAttribute('position', new BufferAttribute(m.posiciones, 3));
-      geo.setAttribute('uv', new BufferAttribute(m.uvs, 2));
-      geo.setIndex(new BufferAttribute(m.indices, 1));
-      geo.addGroup(m.frente.inicio, m.frente.cuenta, 0);
-      geo.addGroup(m.reverso.inicio, m.reverso.cuenta, 1);
-      geo.computeVertexNormals();
+      const geo = geometria(malla(c));
 
       const plan = planDe(diseno, dedo);
       const semilla = 1234 + indice * 977;

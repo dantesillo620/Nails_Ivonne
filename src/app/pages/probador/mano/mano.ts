@@ -39,6 +39,7 @@ import {
   type Tono,
 } from '../luz';
 import { DEDOS, describir, type Dedo, type Diseno } from '../opciones';
+import type { UnasDeFoto } from '../referencia/recorte';
 
 type Seleccion = Dedo | 'todas';
 
@@ -71,7 +72,7 @@ export class Mano {
   /** Llega desde el botón "En vivo" del catálogo: abre la cámara en cuanto carga. */
   readonly vivoAlAbrir = input(false);
   /** Uñas recortadas de la foto que trae la clienta (ver Referencia). */
-  readonly calcasFoto = input<Record<Dedo, Calca> | null>(null);
+  readonly unasFoto = input<UnasDeFoto | null>(null);
   /** Con foto, si se prueban sus uñas o las del diseño armado. */
   readonly usarFoto = model(true);
   readonly agendar = output<void>();
@@ -116,7 +117,7 @@ export class Mano {
   protected readonly camara = signal<'environment' | 'user'>('environment');
   protected readonly manoVisible = signal(false);
   /** Las uñas de la foto, si es lo que se está probando. */
-  protected readonly deFoto = computed(() => (this.usarFoto() ? this.calcasFoto() : null));
+  protected readonly deFoto = computed(() => (this.usarFoto() ? this.unasFoto() : null));
   protected readonly describirDiseno = computed(() =>
     this.deFoto() ? 'Las uñas de la foto que subiste.' : describir(this.diseno()),
   );
@@ -225,19 +226,22 @@ export class Mano {
     }
   }
 
-  /** Las uñas que se pegan: recortadas de la foto o pintadas con el diseño armado (en 3D). */
+  /** Las uñas que se pegan, siempre en 3D: las de la foto o las del diseño armado. */
   private async prepararCalcas(): Promise<void> {
-    const deFoto = this.deFoto();
-    if (deFoto) {
-      this.calcas.set(deFoto);
-      return;
+    try {
+      if (!this.estudio) {
+        const { crearEstudio } = await import('../escena');
+        this.estudio ??= crearEstudio();
+      }
+      // Se lee hasta aquí: mientras se descargaba el 3D pudo cambiar de uñas.
+      this.calcas.set(this.estudio.calcas(this.deFoto() ?? this.diseno()));
+    } catch (e) {
+      // Sin 3D, las de la foto se pegan tal como se recortaron.
+      const deFoto = this.deFoto();
+      if (!deFoto) throw e;
+      console.warn('[mano] sin 3D', e);
+      this.calcas.set(deFoto.calcas);
     }
-    if (!this.estudio) {
-      const { crearEstudio } = await import('../escena');
-      this.estudio ??= crearEstudio();
-    }
-    // Mientras se descargaba el 3D pudo elegir las de su foto.
-    this.calcas.set(this.deFoto() ?? this.estudio.calcas(this.diseno()));
   }
 
   /** Si el detector no carga (sin internet, navegador viejo), se sigue sin él. */

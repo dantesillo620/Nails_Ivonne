@@ -41,8 +41,8 @@ import {
 import { muestra, silueta } from './vista-previa';
 import type { Probador as Escena } from './escena';
 import { Mano } from './mano/mano';
+import type { UnasDeFoto } from './referencia/recorte';
 import { Referencia } from './referencia/referencia';
-import type { Calca } from './retrato';
 import { RutaProbador } from './ruta/ruta';
 
 /** Diseño en curso, para no perderlo al recargar. */
@@ -69,7 +69,7 @@ export default class Probador {
   private readonly mano = viewChild.required(Mano);
   private readonly referencia = viewChild.required(Referencia);
   /** Uñas recortadas de la foto del diseño que trae la clienta. */
-  protected readonly calcasFoto = signal<Record<Dedo, Calca> | null>(null);
+  protected readonly unasFoto = signal<UnasDeFoto | null>(null);
   protected readonly usarFoto = signal(true);
   private readonly lienzo = viewChild.required<ElementRef<HTMLCanvasElement>>('lienzo');
 
@@ -244,7 +244,7 @@ export default class Probador {
 
   /** Desde "Pruébalo en tu mano": se agenda con lo que se está probando. */
   protected agendarLoProbado(): void {
-    if (!this.calcasFoto() || !this.usarFoto()) {
+    if (!this.unasFoto() || !this.usarFoto()) {
       this.agendar();
       return;
     }

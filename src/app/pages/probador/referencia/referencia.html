@@ -4,8 +4,8 @@
       <div>
         <h2 id="referencia-titulo">¿Ya traes tu diseño pensado?</h2>
         <p>
-          Sube la foto de las uñas que te gustaron y míralas en tu mano. También puedes mandársela a
-          Ivonne con tu cita.
+          Sube la foto de las uñas que te gustaron: las armamos en 3D y las ves en tu mano. También
+          puedes mandársela a Ivonne con tu cita.
         </p>
       </div>
       <label class="btn btn-primario subir">
@@ -50,12 +50,41 @@
             <div role="status">
               <h2 id="referencia-titulo">¡Listas tus uñas!</h2>
             </div>
-            <canvas
-              #tira
-              class="tira"
-              role="img"
-              aria-label="Las uñas de tu foto, una para cada dedo"
-            ></canvas>
+            @if (sin3d()) {
+              <canvas
+                #tira
+                class="tira"
+                role="img"
+                aria-label="Las uñas de tu foto, una para cada dedo"
+              ></canvas>
+            } @else {
+              <div class="muestrario">
+                <canvas
+                  #vista3d
+                  role="img"
+                  aria-label="Las uñas de tu foto en 3D, una para cada dedo"
+                ></canvas>
+                <p aria-hidden="true">Arrastra para girar</p>
+                <div class="cerca" role="group" aria-label="Uña que se muestra">
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="cerca() === 'todas'"
+                    (click)="cerca.set('todas')"
+                  >
+                    Las 5
+                  </button>
+                  @for (d of dedos; track d.valor) {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="cerca() === d.valor"
+                      (click)="cerca.set(d.valor)"
+                    >
+                      {{ d.nombre }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
           }
           @default {
             <div role="status">

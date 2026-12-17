@@ -1,6 +1,7 @@
-import { MEDIDAS, contornoDe } from '../contorno';
+import { MEDIDAS, contornoDe, type Contorno } from '../contorno';
 import type { Dedo, Forma } from '../opciones';
 import type { Calca } from '../retrato';
+import { analizar, type Esmalte } from './esmalte';
 import type { Region } from './modelo';
 import {
   RENGLONES,
@@ -17,9 +18,13 @@ import {
 
 export interface UnasDeFoto {
   calcas: Record<Dedo, Calca>;
+  /** Lo necesario para armarlas en 3D. */
+  esmaltes: Record<Dedo, Esmalte>;
   /** Uñas que sí se vieron en la foto; las demás se copian de estas. */
   reparto: Partial<Record<Dedo, Una>>;
   forma: Forma;
+  /** Largo entre ancho, igual para las cinco. */
+  proporcion: number;
 }
 
 /** Tamaño con el que trabaja la red en cada mirada. */
@@ -58,7 +63,20 @@ export async function unasDeFoto(foto: HTMLCanvasElement): Promise<UnasDeFoto | 
   const calcas = Object.fromEntries(
     TODOS.map((d) => [d, recortar(foto, fuenteDe(reparto, d), d, forma, proporcion)]),
   ) as Record<Dedo, Calca>;
-  return { calcas, reparto, forma };
+  const esmaltes = Object.fromEntries(
+    TODOS.map((d) => [d, esmalteDe(calcas[d], contornoDe(forma, MEDIDAS[d].ancho, proporcion))]),
+  ) as Record<Dedo, Esmalte>;
+  return { calcas, esmaltes, reparto, forma, proporcion };
+}
+
+/** El recorte sin su margen, ya separado en color, relieve y metal. */
+function esmalteDe(calca: Calca, c: Contorno): Esmalte {
+  const w = Math.round(calca.ancho * calca.pxPorMm);
+  const h = Math.round(calca.largo * calca.pxPorMm);
+  const ctx = calca.lienzo.getContext('2d')!;
+  const x = Math.round(calca.origenX - w / 2);
+  const y = Math.round(calca.origenY - h);
+  return analizar(ctx.getImageData(x, y, w, h), c, calca.pxPorMm);
 }
 
 /** Lee colores de una copia chica de la foto. */

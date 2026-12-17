@@ -10,7 +10,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { MEDIDAS } from './contorno';
 import { DEDOS, type Dedo, type Diseno, type Vista } from './opciones';
-import { AMBIENTE, crearTaller, luces, type Liberable } from './taller';
+import { AMBIENTE, crearTaller, esFoto, luces, type Liberable, type UnasFoto } from './taller';
 
 /**
  * Escena 3D del probador (Three.js). Se carga aparte, solo en el navegador y solo en
@@ -20,9 +20,10 @@ import { AMBIENTE, crearTaller, luces, type Liberable } from './taller';
  * mano), para que quede en un solo archivo que el service worker no precarga.
  */
 export { crearEstudio, type Calca, type Estudio } from './retrato';
+export type { UnasFoto } from './taller';
 
 export interface Probador {
-  actualizar(diseno: Diseno): void;
+  actualizar(diseno: Diseno | UnasFoto): void;
   ver(vista: Vista, dedo: Dedo): void;
   /** Imagen (data URL) de lo que se ve ahora, de `ancho` píxeles, con fondo transparente. */
   foto(ancho: number): string;
@@ -32,6 +33,8 @@ export interface Probador {
 export interface OpcionesProbador {
   /** `false` con "reducir movimiento": sin vaivén ni animaciones al cambiar. */
   movimiento: boolean;
+  /** Aire alrededor de la uña cuando se ve una sola (1 = llena el lienzo). */
+  aire?: number;
 }
 
 interface Tip {
@@ -45,7 +48,7 @@ const RAD = Math.PI / 180;
 
 export function montar(
   canvas: HTMLCanvasElement,
-  inicial: Diseno,
+  inicial: Diseno | UnasFoto,
   vistaInicial: Vista,
   dedoInicial: Dedo,
   opciones: OpcionesProbador,
@@ -143,7 +146,7 @@ export function montar(
     const tan = Math.tan((camera.fov * RAD) / 2);
     const distancia =
       Math.max(tam.y / 2 / tan, tam.x / 2 / (tan * camera.aspect)) *
-        (vista === 'set' ? 1.12 : 1.85) +
+        (vista === 'set' ? 1.12 : (opciones.aire ?? 1.85)) +
       tam.z / 2;
     const direccion = mantener
       ? camera.position.clone().sub(controls.target).normalize()
@@ -229,8 +232,12 @@ export function montar(
   encuadrar(false, false);
 
   return {
-    actualizar(nuevo: Diseno): void {
-      const cambiaTamano = nuevo.forma !== diseno.forma || nuevo.largo !== diseno.largo;
+    actualizar(nuevo: Diseno | UnasFoto): void {
+      const cambiaTamano =
+        esFoto(nuevo) ||
+        esFoto(diseno) ||
+        nuevo.forma !== diseno.forma ||
+        nuevo.largo !== diseno.largo;
       diseno = nuevo;
       tips.forEach(construir);
       if (cambiaTamano) encuadrar(true, true);
@@ -264,6 +271,8 @@ export function montar(
       for (const tip of tips) for (const r of tip.recursos) r.dispose();
       taller.liberar();
       renderer.dispose();
+      // Los teléfonos permiten pocos lienzos 3D a la vez: se devuelve de inmediato.
+      renderer.forceContextLoss();
     },
   };
 }

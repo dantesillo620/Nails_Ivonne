@@ -13,7 +13,7 @@
 
   <app-referencia
     [desdeCita]="fotoDeCita"
-    (calcas)="calcasFoto.set($event)"
+    (unas)="unasFoto.set($event)"
     (probar)="probarFoto()"
     (agendar)="irAAgenda()"
   />
@@ -394,7 +394,7 @@
   <app-mano
     [diseno]="diseno()"
     [vivoAlAbrir]="enVivo"
-    [calcasFoto]="calcasFoto()"
+    [unasFoto]="unasFoto()"
     [(usarFoto)]="usarFoto"
     (agendar)="agendarLoProbado()"
   />
