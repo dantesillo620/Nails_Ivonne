@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PanelCatalogoService, TrabajoPanel } from './panel-catalogo.service';
-import { SesionService, explicarError, panelInterceptor } from './sesion.service';
+import { SesionService, explicarError, panelConocido, panelInterceptor } from './sesion.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
 function trabajo(id: number): TrabajoPanel {
@@ -40,6 +40,30 @@ function preparar() {
 }
 
 describe('Panel', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('el sitio recuerda que aquí se entró al panel, hasta que se cierra la sesión', async () => {
+    const { backend, sesion } = preparar();
+
+    const visita = sesion.cargar();
+    backend.expectOne('/api/auth/sesion').flush({ usuario: null, csrfToken: 't' });
+    await visita;
+    expect(panelConocido()).toBe(false);
+
+    const conSesion = sesion.cargar(true);
+    backend.expectOne('/api/auth/sesion').flush({
+      usuario: { id: 1, nombre: 'Ivonne', email: 'ivonne@ejemplo.com' },
+      csrfToken: 't',
+    });
+    await conSesion;
+    expect(panelConocido()).toBe(true);
+
+    const salir = sesion.salir();
+    backend.expectOne('/api/auth/logout').flush({});
+    await salir;
+    expect(panelConocido()).toBe(false);
+  });
+
   it('entra con el token CSRF de la sesión y lo manda en cada cambio', async () => {
     const { http, backend, sesion } = preparar();
 

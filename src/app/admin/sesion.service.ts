@@ -15,6 +15,27 @@ interface RespuestaSesion {
   csrfToken: string;
 }
 
+/** Marca de que en este teléfono o computadora ya se entró al panel. No da acceso a nada. */
+const CLAVE_CONOCIDO = 'nails-ivonne:panel';
+
+/** Si aquí ya se entró al panel, el sitio muestra el botón "Panel" en el encabezado. */
+export function panelConocido(): boolean {
+  try {
+    return localStorage.getItem(CLAVE_CONOCIDO) !== null;
+  } catch {
+    return false;
+  }
+}
+
+function recordarPanel(si: boolean): void {
+  try {
+    if (si) localStorage.setItem(CLAVE_CONOCIDO, '1');
+    else localStorage.removeItem(CLAVE_CONOCIDO);
+  } catch {
+    // Sin almacenamiento (modo privado): queda el enlace del pie de página.
+  }
+}
+
 /**
  * Sesión del panel. La API guarda la sesión en una cookie; aquí solo se recuerda
  * quién entró y el token CSRF, que se manda en la cabecera X-CSRF-Token de cada
@@ -60,6 +81,7 @@ export class SesionService {
     } finally {
       this.usuario.set(null);
       this.cargando = null;
+      recordarPanel(false);
     }
   }
 
@@ -71,6 +93,7 @@ export class SesionService {
   private aplicar(s: RespuestaSesion): void {
     this.usuario.set(s.usuario);
     this.csrf = s.csrfToken;
+    if (s.usuario) recordarPanel(true);
   }
 }
 

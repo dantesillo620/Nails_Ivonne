@@ -21,6 +21,9 @@
   </nav>
 
   <div class="acciones">
+    @if (panel()) {
+      <a class="panel" routerLink="/admin" (click)="cerrarMenu()">Panel</a>
+    }
     @if (agenda) {
       <a class="btn btn-primario cta" routerLink="/" fragment="agenda">Agendar cita</a>
     } @else {

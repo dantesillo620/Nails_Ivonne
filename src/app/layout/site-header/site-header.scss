@@ -108,6 +108,18 @@
   gap: 0.5rem;
 }
 
+.panel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 1.1rem;
+  border: 1px solid var(--vino);
+  border-radius: 999px;
+  color: var(--vino);
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
 .cta {
   display: none;
   min-height: 44px;

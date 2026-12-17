@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { panelConocido } from '../../admin/sesion.service';
 import { whatsappNumero } from '../../core/contacto';
 import { NAV } from '../nav';
 
@@ -32,11 +33,15 @@ export class SiteHeader {
   /** El encabezado gana fondo al bajar, para separarse del contenido. */
   protected readonly conFondo = signal(false);
 
+  /** Solo para Ivonne: las clientas no ven este botón. */
+  protected readonly panel = signal(false);
+
   private readonly botonMenu = viewChild<ElementRef<HTMLButtonElement>>('botonMenu');
 
   constructor() {
     const destroyRef = inject(DestroyRef);
     afterNextRender(() => {
+      this.panel.set(panelConocido());
       const actualizar = () => this.conFondo.set(window.scrollY > 24);
       actualizar();
       window.addEventListener('scroll', actualizar, { passive: true });
