@@ -121,34 +121,6 @@
   }
 }
 
-.cerca {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  padding: 0.25rem 0.35rem 0.4rem;
-
-  button {
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    border-bottom: 2px solid transparent;
-    background: none;
-    font-family: inherit;
-    color: var(--rosa-claro);
-    font-size: clamp(0.74rem, 3.2vw, 0.86rem);
-    cursor: pointer;
-
-    &[aria-pressed='true'] {
-      border-color: currentColor;
-      color: #fff;
-    }
-
-    &:focus-visible {
-      outline: 2px solid #fff;
-      outline-offset: -3px;
-    }
-  }
-}
-
 .acciones {
   display: flex;
   flex-wrap: wrap;

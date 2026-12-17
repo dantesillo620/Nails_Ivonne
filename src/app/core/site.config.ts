@@ -73,7 +73,6 @@ export interface SiteConfig {
   };
   textos: {
     hero: { etiqueta: string; titulo: string; tituloEnfasis: string; texto: string };
-    destacados: { titulo: string; texto: string };
     catalogo: { titulo: string; texto: string; textoElegir: string };
     experiencia: {
       titulo: string;
@@ -158,19 +157,15 @@ export const SITE: SiteConfig = {
       texto:
         'Del nude más limpio al detalle que todas notan. Encuentra inspiración en trabajos reales y elige el estilo que va contigo.',
     },
-    destacados: {
-      titulo: 'Trabajos destacados',
-      texto: 'Una selección de diseños para ver de cerca: relieves, brillo, líneas finas y color.',
-    },
     catalogo: {
       titulo: 'Catálogo de diseños',
-      texto: 'Todos los trabajos son reales. Toca cualquier foto para verla en grande.',
-      textoElegir: 'Con el + guardas los que te gusten y se agregan a tu solicitud de cita.',
+      texto:
+        'Trabajos reales de Ivonne. Toca una foto para verla en grande, o “3D” para girar las uñas.',
+      textoElegir: 'Con “Elegir” la agregas a tu cita.',
     },
     experiencia: {
       titulo: 'Cada detalle, pensado para ti',
-      texto:
-        'En Nails Ivonne cada diseño empieza con lo que te gusta: un color, una foto guardada o solo una idea. A partir de ahí elegimos forma, tono y detalles para que el resultado se sienta tuyo.',
+      texto: 'Desde la forma hasta el último detalle, el diseño se adapta a ti.',
       puntos: [
         {
           titulo: 'Tu idea es el punto de partida',
@@ -188,12 +183,10 @@ export const SITE: SiteConfig = {
     },
     agenda: {
       titulo: 'Agenda tu cita',
-      texto:
-        'Elige el día y la hora que te acomodan y, si quieres, los diseños que te gustaron. Tu horario queda apartado y Ivonne te confirma por WhatsApp.',
-      aviso:
-        'Ivonne revisa cada solicitud y te confirma por WhatsApp. Si necesitas cambiarla, escríbele.',
+      texto: 'Elige día y hora. Tu horario queda apartado e Ivonne te confirma por WhatsApp.',
+      aviso: '¿Necesitas cambiarla después? Escríbele a Ivonne.',
       textoWhatsapp:
-        'Elige el día y la hora que te acomodan y, si quieres, los diseños que te gustaron. Se arma un mensaje de WhatsApp para Ivonne con todo listo.',
+        'Elige día y hora, y se arma un mensaje de WhatsApp para Ivonne con todo listo.',
       avisoWhatsapp:
         'Es una solicitud: Ivonne te responde por WhatsApp para confirmar si el horario está libre.',
     },

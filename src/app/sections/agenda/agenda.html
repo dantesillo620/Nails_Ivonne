@@ -4,17 +4,6 @@
       <p class="etiqueta">Agenda</p>
       <h2 id="agenda-titulo" class="titulo-seccion">{{ textos.titulo }}</h2>
       <p class="texto-seccion">{{ modo() === 'whatsapp' ? textos.textoWhatsapp : textos.texto }}</p>
-
-      @if (horario.length) {
-        <dl class="horario">
-          @for (h of horario; track h.dias) {
-            <div>
-              <dt>{{ h.dias }}</dt>
-              <dd>{{ h.horas }}</dd>
-            </div>
-          }
-        </dl>
-      }
     </header>
 
     @if (apartada(); as a) {
@@ -157,7 +146,7 @@
                   <span class="sin-imagen" aria-hidden="true"></span>
                 }
                 <div class="texto-probador">
-                  <p class="nombre-diseno">Tu diseño del probador</p>
+                  <p class="nombre-diseno">El diseño que armaste</p>
                   <p class="detalle-probador">
                     {{ p.descripcion.replace('Diseño del probador: ', '') }}
                   </p>
@@ -167,7 +156,7 @@
                   type="button"
                   class="quitar"
                   (click)="quitarProbador()"
-                  aria-label="Quitar el diseño del probador"
+                  aria-label="Quitar el diseño que armaste"
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M7 7l10 10M17 7L7 17" />
@@ -207,13 +196,8 @@
               <a class="enlace" routerLink="/" fragment="catalogo">Elegir otro diseño</a>
             } @else if (!probador() && !fotos().length) {
               <p class="ayuda">
-                @if (modo() !== 'whatsapp') {
-                  ¿Todavía no?
-                }
-                Toca el <span class="mas" aria-hidden="true">+</span
-                ><span class="sr-only">botón Elegir</span>
-                en las fotos del catálogo para agregarlas aquí, arma el tuyo en el probador, o
-                cuéntale tu idea a Ivonne en los comentarios.
+                {{ modo() === 'whatsapp' ? 'Puedes' : 'También puedes' }} elegir uno del catálogo,
+                armarlo tú o contarle tu idea a Ivonne en los comentarios.
               </p>
               <p class="enlaces-diseno">
                 <a class="enlace" routerLink="/" fragment="catalogo">Ver el catálogo</a>

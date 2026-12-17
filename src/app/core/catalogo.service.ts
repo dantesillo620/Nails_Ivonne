@@ -27,8 +27,6 @@ export class CatalogoService {
   /** Ya se consultó la API en este navegador (con o sin éxito). */
   readonly actualizado = signal(false);
 
-  readonly destacados = computed(() => this.trabajos().filter((t) => t.destacado));
-
   /** Fotos fijas de la portada y de "Experiencia"; si alguna se oculta, se usa otra. */
   readonly portada = computed(() => {
     const [principal, secundaria] = SITE.fotos.portada.map((id) => this.buscar(id));

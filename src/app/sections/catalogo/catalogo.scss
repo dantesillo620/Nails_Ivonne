@@ -63,12 +63,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.estado {
-  margin-top: 1.5rem;
-  font-size: 0.85rem;
-  color: var(--tinta-suave);
-}
-
 /* ---------- Galería en columnas: respeta la proporción de cada foto ---------- */
 
 .galeria {
@@ -110,9 +104,9 @@
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
   min-height: 44px;
-  padding: 0 0.8rem 0 0.65rem;
+  padding: 0 0.65rem 0 0.55rem;
   border: 1px solid color-mix(in srgb, var(--vino) 18%, transparent);
   border-radius: 999px;
   background: color-mix(in srgb, var(--marfil) 92%, transparent);
@@ -150,7 +144,7 @@
   }
 }
 
-/* Botón "+" para elegir el diseño, en la esquina de la foto */
+/* Botón para elegir el diseño, en la esquina de la foto */
 app-elegir {
   display: block;
   position: absolute;
@@ -204,13 +198,6 @@ app-elegir {
   font-size: 1.15rem;
   font-style: italic;
   line-height: 1.25;
-}
-
-.id {
-  flex: none;
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  color: var(--tinta-suave);
 }
 
 .mas {

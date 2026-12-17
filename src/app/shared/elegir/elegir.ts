@@ -4,7 +4,7 @@ import { Trabajo } from '../../data/trabajos';
 
 /**
  * Botón para agregar o quitar un diseño de la selección para la cita.
- * `icono`: círculo sobre la foto del catálogo. `boton`: botón con texto.
+ * `icono`: pastilla sobre la foto del catálogo. `boton`: botón con texto.
  */
 @Component({
   selector: 'app-elegir',
@@ -16,7 +16,11 @@ import { Trabajo } from '../../data/trabajos';
         [class]="variante()"
         [class.elegido]="elegido()"
         [attr.aria-pressed]="elegido()"
-        [attr.aria-label]="variante() === 'icono' ? 'Elegir para mi cita: ' + trabajo().titulo + ', ' + trabajo().id : null"
+        [attr.aria-label]="
+          variante() === 'icono'
+            ? 'Elegir para mi cita: ' + trabajo().titulo + ', ' + trabajo().id
+            : null
+        "
         (click)="alternar($event)"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -25,6 +29,8 @@ import { Trabajo } from '../../data/trabajos';
         </svg>
         @if (variante() === 'boton') {
           <span>Elegir para mi cita</span>
+        } @else {
+          <span>{{ elegido() ? 'Elegida' : 'Elegir' }}</span>
         }
       </button>
     }

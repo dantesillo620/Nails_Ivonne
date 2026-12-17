@@ -81,19 +81,6 @@
   background: radial-gradient(closest-side, rgb(255 214 223 / 0.28), transparent);
 }
 
-.inspirado {
-  position: absolute;
-  top: 1rem;
-  left: 1rem;
-  padding: 0.3rem 0.8rem;
-  border: 1px solid rgb(255 255 255 / 0.2);
-  border-radius: 999px;
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--marfil);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .vitrina img {
     transform: none;

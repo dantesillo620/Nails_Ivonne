@@ -17,6 +17,7 @@ import { leerFoto, type Foto } from '../foto';
 import type { Probador as Escena } from '../escena';
 import { DEDOS, type Dedo } from '../opciones';
 import type { Calca } from '../retrato';
+import { VerDedos, type Cerca } from '../ver-dedos/ver-dedos';
 import { prepararModelo, unasDeFoto, type UnasDeFoto } from './recorte';
 
 /**
@@ -27,6 +28,7 @@ import { prepararModelo, unasDeFoto, type UnasDeFoto } from './recorte';
  */
 @Component({
   selector: 'app-referencia',
+  imports: [VerDedos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './referencia.html',
   styleUrl: './referencia.scss',
@@ -53,9 +55,8 @@ export class Referencia {
   private readonly recortadas = signal<UnasDeFoto | null>(null);
   private lectura = 0;
 
-  protected readonly dedos = DEDOS;
   /** La uña que se ve de cerca, o las cinco. */
-  protected readonly cerca = signal<Dedo | 'todas'>('todas');
+  protected readonly cerca = signal<Cerca>('todas');
   /** Si el teléfono no puede con el 3D, se muestran las uñas recortadas. */
   protected readonly sin3d = signal(false);
   private escena: Escena | null = null;

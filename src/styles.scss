@@ -29,6 +29,8 @@
   --gutter: clamp(1rem, 4vw, 3rem);
   --max: 1240px;
   --header-h: 72px;
+  /* Lo que ocupa el encabezado cuando se queda fijo arriba */
+  --header-fijo: var(--header-h);
   /* Barra de regreso y pestañas del probador */
   --ruta-h: 56px;
   --radio: 4px;
@@ -86,7 +88,18 @@ summary,
 
 /* En el probador, las anclas quedan debajo de su barra fija */
 html:has(.ruta-probador) {
-  scroll-padding-top: calc(var(--header-h) + var(--ruta-h));
+  scroll-padding-top: calc(var(--header-fijo) + var(--ruta-h));
+}
+
+/* Y en el teléfono el encabezado del sitio no se queda fijo: ese lugar es para el 3D */
+@media (max-width: 979px) {
+  html:has(.ruta-probador) {
+    --header-fijo: 0px;
+
+    app-site-header:not(.menu-abierto) {
+      position: relative;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

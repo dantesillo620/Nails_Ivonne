@@ -1,25 +1,24 @@
 <section id="disena" class="disena seccion" aria-labelledby="disena-titulo">
   <div class="contenedor rejilla">
     <div class="texto" appReveal>
-      <p class="etiqueta">Nuevo · Probador de uñas</p>
+      <p class="etiqueta">Nuevo</p>
       <h2 id="disena-titulo" class="titulo-seccion">Diseña tus uñas <em>antes de tu cita</em></h2>
       <p class="texto-seccion">
-        ¿Ya traes tu diseño pensado? Sube la foto y míralo en tu mano con la cámara. ¿Todavía no?
-        Elige forma, colores y pedrería en 3D. Agenda con tu diseño y le llega a Ivonne tal cual.
+        Míralas en 3D y en tu propia mano, para llegar con tu diseño decidido.
       </p>
 
       <ol class="pasos">
         <li>
           <span class="numero" aria-hidden="true">01</span>
-          <span><strong>Sube tu foto</strong> o arma tu diseño desde cero o del catálogo.</span>
+          <span><strong>Sube la foto</strong> del diseño que te gustó, o arma el tuyo.</span>
         </li>
         <li>
           <span class="numero" aria-hidden="true">02</span>
-          <span><strong>Pruébalo en tu mano</strong> con una foto o con la cámara en vivo.</span>
+          <span><strong>Pruébalo en tu mano</strong> con la cámara o con una foto.</span>
         </li>
         <li>
           <span class="numero" aria-hidden="true">03</span>
-          <span><strong>Agéndalo</strong> y Ivonne lo ve junto con tu cita.</span>
+          <span><strong>Agéndalo</strong> e Ivonne lo recibe con tu cita.</span>
         </li>
       </ol>
 
@@ -40,13 +39,10 @@
       </div>
     </div>
 
-    <a class="vitrina" routerLink="/disena" appReveal aria-label="Abrir el probador de uñas">
+    <a class="vitrina" routerLink="/disena" appReveal aria-label="Diseñar mis uñas">
       <span class="brillo" aria-hidden="true"></span>
       @for (img of imagenes(); track img.id; let i = $index) {
         <img [src]="img.src" alt="" width="720" height="440" [class.visible]="i === actual()" />
-      }
-      @if (imagenes()[actual()]; as img) {
-        <span class="inspirado">Inspirado en {{ img.id }}</span>
       }
     </a>
   </div>

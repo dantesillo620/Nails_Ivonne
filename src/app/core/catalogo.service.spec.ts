@@ -57,7 +57,6 @@ describe('CatalogoService', () => {
     expect(catalogo.actualizado()).toBe(true);
     expect(catalogo.buscar('NI-99')?.titulo).toBe('Diseño NI-99');
     expect(catalogo.buscar('NI-25')).toBeUndefined();
-    expect(catalogo.destacados().map((t) => t.id)).toEqual(['NI-99']);
     http.verify();
   });
 

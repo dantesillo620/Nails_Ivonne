@@ -24,7 +24,7 @@
       }
     </div>
 
-    <p class="estado" aria-live="polite">
+    <p class="sr-only" aria-live="polite">
       Mostrando {{ mostrados().length }} de {{ filtrados().length }} diseños
     </p>
 
@@ -46,7 +46,6 @@
             </span>
             <span class="pie">
               <span class="titulo">{{ t.titulo }}</span>
-              <span class="id">{{ t.id }}</span>
             </span>
           </button>
           <button

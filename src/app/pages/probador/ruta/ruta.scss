@@ -1,7 +1,7 @@
 /* Fija bajo el encabezado del sitio, de borde a borde del contenedor */
 :host {
   position: sticky;
-  top: var(--header-h);
+  top: var(--header-fijo);
   z-index: 40;
   display: flex;
   align-items: center;
@@ -40,6 +40,13 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+
+  /* En pantallas angostas, la flecha basta */
+  @media (max-width: 379px) {
+    span {
+      display: none;
+    }
+  }
 }
 
 .pestanas {
@@ -52,7 +59,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 38px;
-    padding: 0 clamp(0.8rem, 3vw, 1.2rem);
+    padding: 0 clamp(0.6rem, 2.6vw, 1.2rem);
     border-radius: 999px;
     color: var(--vino);
     font-size: 0.88rem;

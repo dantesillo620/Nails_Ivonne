@@ -20,7 +20,7 @@ import { panelInterceptor } from './admin/sesion.service';
 import { routes } from './app.routes';
 import { SeoTitleStrategy } from './core/seo/seo-title.strategy';
 
-/** Alto del encabezado fijo: las anclas (#trabajos, #contacto…) quedan debajo de él. */
+/** Alto del encabezado fijo: las anclas (#catalogo, #contacto…) quedan debajo de él. */
 const ALTO_ENCABEZADO = 72;
 /** --ruta-h en styles.scss */
 const ALTO_RUTA = 56;

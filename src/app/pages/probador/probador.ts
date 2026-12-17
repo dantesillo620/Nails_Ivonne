@@ -19,7 +19,6 @@ import {
   ACENTOS,
   ARREGLOS,
   COLORES,
-  DEDOS,
   DISENO_INICIAL,
   DONDE_PEDRERIA,
   ESTILOS,
@@ -31,7 +30,6 @@ import {
   disenoDeTrabajo,
   leerDiseno,
   nombreColor,
-  resumen,
   type Dedo,
   type Diseno,
   type EstiloAcento,
@@ -44,15 +42,31 @@ import { Mano } from './mano/mano';
 import type { UnasDeFoto } from './referencia/recorte';
 import { Referencia } from './referencia/referencia';
 import { RutaProbador } from './ruta/ruta';
+import { VerDedos, type Cerca } from './ver-dedos/ver-dedos';
 
 /** Diseño en curso, para no perderlo al recargar. */
 const CLAVE_DISENO = 'nails-ivonne:probador-diseno';
 /** Diseño que la agenda manda con la cita (ver Agenda y `leerParaAgenda`). */
 export const CLAVE_PARA_AGENDA = 'nails-ivonne:probador';
 
+type Paso = 'ideas' | 'forma' | 'color' | 'estilo' | 'combinar' | 'piedras';
+
+/** Un grupo de opciones a la vez: así el 3D queda a la vista mientras se elige. */
+const PASOS: readonly { valor: Paso; nombre: string }[] = [
+  { valor: 'ideas', nombre: 'Ideas' },
+  { valor: 'forma', nombre: 'Forma' },
+  { valor: 'color', nombre: 'Color' },
+  { valor: 'estilo', nombre: 'Estilo' },
+  { valor: 'combinar', nombre: 'Combinar' },
+  { valor: 'piedras', nombre: 'Piedras' },
+];
+
+const mirar = (cerca: Cerca): [Vista, Dedo] =>
+  cerca === 'todas' ? ['set', 'medio'] : ['una', cerca];
+
 @Component({
   selector: 'app-probador',
-  imports: [Mano, Referencia, RutaProbador],
+  imports: [Mano, Referencia, RutaProbador, VerDedos],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './probador.html',
   styleUrl: './probador.scss',
@@ -71,6 +85,7 @@ export default class Probador {
   /** Uñas recortadas de la foto del diseño que trae la clienta. */
   protected readonly unasFoto = signal<UnasDeFoto | null>(null);
   protected readonly usarFoto = signal(true);
+  private readonly rejilla = viewChild.required<ElementRef<HTMLElement>>('rejilla');
   private readonly lienzo = viewChild.required<ElementRef<HTMLCanvasElement>>('lienzo');
 
   protected readonly formas = FORMAS.map((f) => ({ ...f, silueta: silueta(f.valor) }));
@@ -81,23 +96,37 @@ export default class Probador {
   protected readonly acentos = ACENTOS;
   protected readonly estilosAcento = ESTILOS_ACENTO;
   protected readonly pedrerias = PEDRERIAS;
-  protected readonly dondePedreria = DONDE_PEDRERIA;
+  /** "En las distintas" solo tiene sentido si hay alguna distinta. */
+  protected readonly dondePedreria = computed(() => {
+    const { acento, dondePedreria } = this.diseno();
+    return DONDE_PEDRERIA.filter(
+      (d) => d.valor !== 'acento' || acento !== 'ninguno' || dondePedreria === 'acento',
+    );
+  });
   protected readonly arreglos = ARREGLOS;
   /** Todo el catálogo: cada diseño tiene su versión para el probador. */
   protected readonly inspiraciones = this.catalogo.trabajos;
-  protected readonly dedos = DEDOS;
+  protected readonly pasos = PASOS;
+  protected readonly paso = signal<Paso>('ideas');
+  protected readonly siguiente = computed(
+    () => PASOS[PASOS.findIndex((p) => p.valor === this.paso()) + 1] ?? null,
+  );
   /** Muestras de cada estilo pintadas con los colores elegidos (solo en el navegador). */
   protected readonly muestras = signal<Partial<Record<EstiloAcento, string>>>({});
   protected readonly inspiracion = signal<string | null>(null);
 
   protected readonly diseno = signal<Diseno>(DISENO_INICIAL);
-  protected readonly vista = signal<Vista>('set');
-  protected readonly dedo = signal<Dedo>('medio');
+  protected readonly cerca = signal<Cerca>('todas');
   protected readonly estado = signal<'cargando' | 'listo' | 'sin-3d'>('cargando');
 
-  protected readonly resumen = computed(() => resumen(this.diseno()));
   protected readonly nombreColor = computed(() => nombreColor(this.diseno().color));
   protected readonly nombreColor2 = computed(() => nombreColor(this.diseno().color2));
+  protected readonly ayudaColor2 = computed(() => {
+    const { estilo, acento } = this.diseno();
+    return estilo === 'liso' && acento === 'ninguno'
+      ? 'Se nota al elegir puntas, dibujos o una uña distinta.'
+      : 'Para puntas, dibujos y uñas distintas.';
+  });
   protected readonly descripcion = computed(() => describir(this.diseno()));
 
   private escena: Escena | null = null;
@@ -114,13 +143,10 @@ export default class Probador {
       try {
         const { montar } = await import('./escena');
         if (destroyRef.destroyed) return;
-        this.escena = montar(
-          this.lienzo().nativeElement,
-          this.diseno(),
-          this.vista(),
-          this.dedo(),
-          { movimiento },
-        );
+        this.escena = montar(this.lienzo().nativeElement, this.diseno(), ...mirar(this.cerca()), {
+          movimiento,
+          aire: 1.35,
+        });
         this.estado.set('listo');
       } catch (e) {
         console.error('[probador]', e);
@@ -161,12 +187,19 @@ export default class Probador {
     });
 
     effect(() => {
-      const v = this.vista();
-      const d = this.dedo();
-      untracked(() => this.escena?.ver(v, d));
+      const mirada = mirar(this.cerca());
+      untracked(() => this.escena?.ver(...mirada));
     });
 
     destroyRef.onDestroy(() => this.escena?.destruir());
+  }
+
+  /** Cambia de paso y, si ya se había bajado, sube al inicio de las opciones. */
+  protected irAPaso(paso: Paso): void {
+    this.paso.set(paso);
+    const rejilla = this.rejilla().nativeElement;
+    const tope = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (rejilla.getBoundingClientRect().top < tope) rejilla.scrollIntoView({ block: 'start' });
   }
 
   protected cambiar<K extends keyof Diseno>(campo: K, valor: Diseno[K]): void {

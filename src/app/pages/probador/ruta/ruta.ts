@@ -9,12 +9,12 @@ import {
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 
-type Seccion = 'tu-foto' | 'mano';
+type Seccion = 'tu-foto' | 'disenar' | 'mano';
 
 /**
  * Barra fija del probador: la flecha para regresar a donde se estaba (el catálogo, la
- * página de un diseño o el inicio) y las pestañas "Diseñar" / "En mi mano", que en el
- * teléfono quedan muy lejos una de otra. La pestaña se marca sola al desplazarse.
+ * página de un diseño o el inicio) y las pestañas "Mi foto" / "Diseñar" / "En mi
+ * mano", que en el teléfono quedan lejos una de otra. La pestaña se marca sola al desplazarse.
  */
 @Component({
   selector: 'app-ruta-probador',
@@ -55,7 +55,8 @@ export class RutaProbador {
 
   protected readonly volver = this.aDondeVolver();
   protected readonly pestanas: readonly { id: Seccion; nombre: string }[] = [
-    { id: 'tu-foto', nombre: 'Diseñar' },
+    { id: 'tu-foto', nombre: 'Mi foto' },
+    { id: 'disenar', nombre: 'Diseñar' },
     { id: 'mano', nombre: 'En mi mano' },
   ];
   protected readonly seccion = signal<Seccion>('tu-foto');
@@ -66,10 +67,11 @@ export class RutaProbador {
       let pendiente = 0;
       const medir = () => {
         pendiente = 0;
-        const mano = document.getElementById('mano');
-        if (!mano) return;
-        const enMano = mano.getBoundingClientRect().top < innerHeight * 0.45;
-        this.seccion.set(enMano ? 'mano' : 'tu-foto');
+        const llego = (id: Seccion) => {
+          const seccion = document.getElementById(id);
+          return !!seccion && seccion.getBoundingClientRect().top < innerHeight * 0.45;
+        };
+        this.seccion.set(llego('mano') ? 'mano' : llego('disenar') ? 'disenar' : 'tu-foto');
       };
       const alMover = () => (pendiente ||= requestAnimationFrame(medir));
       addEventListener('scroll', alMover, { passive: true });

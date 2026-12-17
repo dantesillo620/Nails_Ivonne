@@ -62,7 +62,7 @@ export const FORMAS: readonly Opcion<Forma>[] = [
   { valor: 'cuadrada', nombre: 'Cuadrada', detalle: 'Punta recta' },
   { valor: 'redonda', nombre: 'Redonda', detalle: 'Natural' },
   { valor: 'almendra', nombre: 'Almendra', detalle: 'Estiliza' },
-  { valor: 'bailarina', nombre: 'Bailarina', detalle: 'Coffin' },
+  { valor: 'bailarina', nombre: 'Bailarina', detalle: 'Fina y plana' },
   { valor: 'stiletto', nombre: 'Stiletto', detalle: 'En punta' },
 ];
 
@@ -119,22 +119,22 @@ export const ESTILOS: readonly Opcion<Estilo>[] = [
 ];
 
 export const ACENTOS: readonly Opcion<Acento>[] = [
-  { valor: 'ninguno', nombre: 'Sin acento', detalle: 'Todas iguales' },
-  { valor: 'anular', nombre: 'Una', detalle: 'El anular' },
-  { valor: 'dos', nombre: 'Dos', detalle: 'Medio y anular' },
-  { valor: 'alternadas', nombre: 'Alternadas', detalle: 'Índice y anular' },
-  { valor: 'mix', nombre: 'Cada una distinta', detalle: 'Mix' },
+  { valor: 'ninguno', nombre: 'Todas iguales' },
+  { valor: 'anular', nombre: 'Una distinta', detalle: 'El anular' },
+  { valor: 'dos', nombre: 'Dos distintas', detalle: 'Medio y anular' },
+  { valor: 'alternadas', nombre: 'Salteadas', detalle: 'Índice y anular' },
+  { valor: 'mix', nombre: 'Cada una distinta', detalle: 'Cinco diseños' },
 ];
 
 export const ESTILOS_ACENTO: readonly Opcion<EstiloAcento>[] = [
-  { valor: 'secundario', nombre: 'Color secundario', detalle: 'Liso' },
+  { valor: 'secundario', nombre: 'Segundo color', detalle: 'Liso' },
   { valor: 'glitter', nombre: 'Glitter dorado', detalle: 'Destellos' },
   { valor: 'cromo', nombre: 'Cromo plata', detalle: 'Espejo' },
   ...ESTILOS.filter((e) => e.valor !== 'liso'),
 ];
 
 export const PEDRERIAS: readonly Opcion<Pedreria>[] = [
-  { valor: 'ninguna', nombre: 'Sin pedrería' },
+  { valor: 'ninguna', nombre: 'Sin piedras' },
   { valor: 'cristales', nombre: 'Cristales', detalle: 'Brillantes' },
   { valor: 'perlas', nombre: 'Perlas', detalle: 'Nacaradas' },
   { valor: 'gemas', nombre: 'Gemas', detalle: 'De colores' },
@@ -144,7 +144,7 @@ export const PEDRERIAS: readonly Opcion<Pedreria>[] = [
 
 export const DONDE_PEDRERIA: readonly Opcion<DondePedreria>[] = [
   { valor: 'todas', nombre: 'En todas' },
-  { valor: 'acento', nombre: 'En las de acento' },
+  { valor: 'acento', nombre: 'En las distintas' },
   { valor: 'una', nombre: 'Solo en una' },
 ];
 
@@ -279,8 +279,7 @@ const LARGO_UNA: Record<Largo, string> = {
 
 /** Partes del diseño para el resumen bajo la vista 3D. */
 export function resumen(d: Diseno): { etiqueta: string; valor: string; detalle: string }[] {
-  const acento =
-    d.acento === 'ninguno' ? '' : `Acento: ${nombreDe(ACENTOS, d.acento).toLowerCase()}`;
+  const acento = d.acento === 'ninguno' ? '' : nombreDe(ACENTOS, d.acento);
   const pedreria = d.pedreria === 'ninguna' ? '' : nombreDe(PEDRERIAS, d.pedreria);
   return [
     { etiqueta: 'Forma', valor: nombreDe(FORMAS, d.forma), detalle: LARGO_UNA[d.largo] },
@@ -296,8 +295,8 @@ export function resumen(d: Diseno): { etiqueta: string; valor: string; detalle: 
     },
     {
       etiqueta: 'Extras',
-      valor: pedreria || (acento ? 'Con acento' : 'Sin extras'),
-      detalle: acento || (pedreria ? 'Sin acento' : 'Todas iguales'),
+      valor: pedreria || acento || 'Sin extras',
+      detalle: (pedreria && acento) || (acento ? '' : 'Todas iguales'),
     },
   ];
 }

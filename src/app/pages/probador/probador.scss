@@ -6,15 +6,33 @@
   font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.4rem);
 }
 
+/*
+ * En el teléfono la vista 3D y los pasos se quedan fijos arriba: solo se mueven las opciones
+ * y cada cambio se ve al momento. En pantallas anchas van lado a lado.
+ */
 .rejilla {
-  display: grid;
-  gap: clamp(1.5rem, 4vw, 3rem);
-  margin-top: clamp(1.75rem, 4vw, 2.75rem);
-  align-items: start;
+  --lienzo-h: clamp(160px, 27svh, 250px);
+  --dedos-h: 50px;
+  --pasos-h: 48px;
+
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.9rem;
 
   @media (min-width: 980px) {
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    --lienzo-h: 440px;
+
+    display: grid;
+    grid-template: auto 1fr / minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 1.75rem clamp(1.5rem, 4vw, 3rem);
+    scroll-margin-top: 1rem;
+    align-items: start;
   }
+}
+
+.titulo-armar {
+  margin-top: clamp(1.75rem, 4vw, 2.75rem);
+  font-size: clamp(1.5rem, 1.3rem + 1vw, 2rem);
 }
 
 /* ---------- Vista 3D ---------- */
@@ -22,82 +40,34 @@
 .escenario {
   position: relative;
   display: grid;
-  border-radius: 20px;
   overflow: hidden;
   color: var(--marfil);
   background:
     radial-gradient(ellipse 70% 55% at 50% 42%, #5c2340 0%, transparent 70%),
     linear-gradient(180deg, var(--ciruela) 0%, var(--ciruela-2) 100%);
 
+  @media (max-width: 979px) {
+    z-index: 30;
+    margin-inline: calc(-1 * var(--gutter));
+
+    /* Con el teléfono acostado no queda espacio para dejarla fija */
+    @media (min-height: 480px) {
+      position: sticky;
+      top: calc(var(--header-fijo) + var(--ruta-h));
+    }
+  }
+
   @media (min-width: 980px) {
     position: sticky;
-    top: calc(var(--header-h) + var(--ruta-h) + 1rem);
-  }
-}
-
-.barra {
-  position: absolute;
-  inset: 1rem 1rem auto;
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  pointer-events: none;
-
-  > * {
-    pointer-events: auto;
-  }
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.4rem 0.85rem;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 999px;
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.punto {
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35);
-}
-
-.segmentos {
-  display: inline-flex;
-  padding: 3px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.1);
-
-  button,
-  label {
-    min-height: 36px;
-    padding: 0.35rem 0.95rem;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition:
-      background-color 200ms ease,
-      color 200ms ease;
-  }
-
-  [aria-checked='true'] {
-    background: var(--marfil);
-    color: var(--ciruela);
+    top: calc(var(--header-fijo) + var(--ruta-h) + 1rem);
+    grid-row: 1 / 3;
+    border-radius: 20px;
   }
 }
 
 .lienzo {
   position: relative;
-  height: clamp(320px, 80vw, 470px);
+  height: var(--lienzo-h);
 
   canvas {
     display: block;
@@ -107,6 +77,49 @@
 
     &:active {
       cursor: grabbing;
+    }
+  }
+}
+
+/* ---------- Pasos ---------- */
+
+.pasos {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  height: var(--pasos-h);
+  border-bottom: 1px solid var(--linea);
+  background: var(--marfil);
+
+  @media (max-width: 979px) {
+    z-index: 30;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: 0.35rem;
+
+    @media (min-height: 480px) {
+      position: sticky;
+      top: calc(var(--header-fijo) + var(--ruta-h) + var(--lienzo-h) + var(--dedos-h));
+    }
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--tinta-suave);
+    font-family: inherit;
+    font-size: clamp(0.78rem, 3.5vw, 0.95rem);
+    cursor: pointer;
+
+    &[aria-current] {
+      border-color: var(--vino);
+      color: var(--vino);
+      font-weight: 500;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--vino);
+      outline-offset: -3px;
     }
   }
 }
@@ -121,34 +134,12 @@
   color: var(--rosa-claro);
 }
 
-.dedos {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.35rem;
-  margin-top: -3rem;
-  padding-inline: 1rem;
-  position: relative;
-
-  button {
-    min-height: 36px;
-    padding: 0.3rem 0.8rem;
-    border: 1px solid rgb(255 255 255 / 0.2);
-    border-radius: 999px;
-    background: transparent;
-    font-size: 0.8rem;
-    cursor: pointer;
-  }
-
-  [aria-checked='true'] {
-    background: var(--marfil);
-    border-color: var(--marfil);
-    color: var(--ciruela);
-  }
-}
-
 .pista {
-  margin-top: 0.75rem;
+  @media (max-width: 979px) {
+    display: none;
+  }
+
+  padding-bottom: 0.5rem;
   text-align: center;
   font-size: 0.68rem;
   letter-spacing: 0.24em;
@@ -156,52 +147,23 @@
   color: rgb(255 255 255 / 0.5);
 }
 
-.resumen {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
-  margin: 1rem 0 0;
-  padding: 1.1rem 1.25rem 1.25rem;
-  border-top: 1px solid rgb(255 255 255 / 0.12);
-
-  @media (min-width: 560px) {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  dt {
-    font-size: 0.66rem;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: rgb(255 255 255 / 0.55);
-  }
-
-  dd {
-    margin: 0.2rem 0 0;
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    line-height: 1.2;
-
-    span {
-      display: block;
-      font-family: var(--font-sans);
-      font-size: 0.78rem;
-      color: rgb(255 255 255 / 0.6);
-    }
-  }
-}
-
 .en-mano {
   justify-self: center;
-  display: inline-flex;
+  /* En el teléfono ya está la pestaña "En mi mano", siempre a la vista */
+  display: none;
   align-items: center;
   gap: 0.5rem;
   min-height: 44px;
-  margin-top: 0.5rem;
+  margin: 0.75rem 0 1.25rem;
   padding: 0.4rem 1.1rem;
   border: 1px solid rgb(255 255 255 / 0.3);
   border-radius: 999px;
   font-size: 0.88rem;
   text-decoration: none;
+
+  @media (min-width: 980px) {
+    display: inline-flex;
+  }
 
   svg {
     width: 1.1em;
@@ -214,6 +176,11 @@
 .opciones {
   display: grid;
   gap: 1.75rem;
+  min-width: 0;
+
+  @media (max-width: 979px) {
+    padding-top: 1.1rem;
+  }
 }
 
 fieldset {
@@ -230,24 +197,6 @@ legend {
   width: 100%;
   margin-bottom: 0.75rem;
   font-weight: 500;
-
-  .valor {
-    margin-left: auto;
-    font-weight: 400;
-    font-size: 0.9rem;
-    color: var(--tinta-suave);
-  }
-}
-
-.num {
-  display: grid;
-  place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border: 1px solid var(--dorado-claro);
-  border-radius: 50%;
-  font-size: 0.75rem;
-  color: var(--vino);
 }
 
 .opcion {
@@ -479,8 +428,8 @@ span.vista-estilo {
   scroll-snap-align: start;
 
   img {
-    width: 72px;
-    height: 96px;
+    width: 84px;
+    height: 112px;
     object-fit: cover;
     border-radius: 12px;
     border: 2px solid transparent;
@@ -512,8 +461,14 @@ span.vista-estilo {
   display: grid;
   justify-items: start;
   gap: 0.75rem;
-  padding-top: 1.5rem;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--linea);
+
+  @media (max-width: 559px) {
+    .btn {
+      width: 100%;
+    }
+  }
 }
 
 .aviso {

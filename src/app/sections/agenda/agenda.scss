@@ -19,30 +19,6 @@
   color: var(--texto-suave);
 }
 
-.horario {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-  margin: 1.75rem 0 0;
-
-  div {
-    display: flex;
-    gap: 0.6rem;
-    align-items: baseline;
-  }
-
-  dt {
-    font-size: 0.75rem;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--dorado-claro);
-  }
-
-  dd {
-    margin: 0;
-  }
-}
-
 /* ---------- Formulario ---------- */
 
 .formulario {
@@ -336,18 +312,6 @@
     stroke-width: 1.6;
     stroke-linecap: round;
   }
-}
-
-.mas {
-  display: inline-grid;
-  place-items: center;
-  width: 1.4em;
-  height: 1.4em;
-  border-radius: 50%;
-  background: var(--marfil);
-  color: var(--vino);
-  font-weight: 500;
-  line-height: 1;
 }
 
 .enlace {

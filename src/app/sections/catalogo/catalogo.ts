@@ -68,7 +68,10 @@ export class Catalogo {
   protected readonly filtrados = computed(() => {
     const f = this.filtro();
     const trabajos = this.catalogo.trabajos();
-    return f === 'todos' ? trabajos : trabajos.filter((t) => t.categoria === f);
+    // Primero los que Ivonne marcó como destacados.
+    return trabajos
+      .filter((t) => f === 'todos' || t.categoria === f)
+      .sort((a, b) => Number(b.destacado) - Number(a.destacado));
   });
   protected readonly mostrados = computed(() => this.filtrados().slice(0, this.limite()));
   protected readonly quedan = computed(() => this.filtrados().length - this.mostrados().length);

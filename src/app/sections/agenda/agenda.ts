@@ -77,7 +77,6 @@ export class Agenda {
   private readonly injector = inject(Injector);
 
   protected readonly textos = SITE.textos.agenda;
-  protected readonly horario = SITE.contacto.horarios.filter((h) => h.dias && h.horas);
   protected readonly formatoHora = formatoHora;
   protected readonly formatoDia = formatoDia;
 
