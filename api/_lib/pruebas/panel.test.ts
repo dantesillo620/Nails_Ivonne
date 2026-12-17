@@ -196,6 +196,12 @@ describe('agenda en el panel', () => {
     expect(datos['bloqueos']).toHaveLength(1);
 
     const id = datos['citas'][0].id;
+    // El detalle que abren las notificaciones: solo con sesión.
+    const detalle = await n.json('GET', `/admin/citas/${id}`);
+    expect(detalle.datos['cita']).toEqual(datos['citas'][0]);
+    expect((await n.json('GET', '/admin/citas/999999')).status).toBe(404);
+    expect((await new Navegador(db).json('GET', `/admin/citas/${id}`)).status).toBe(401);
+
     expect((await n.json('PATCH', `/admin/citas/${id}`, { estado: 'confirmada' })).datos['cita'].estado).toBe('confirmada');
     expect((await n.json('PATCH', `/admin/citas/${id}`, { estado: 'otra' })).status).toBe(422);
     expect((await n.json('DELETE', `/admin/bloqueos/${bloqueo.datos['bloqueo'].id}`)).status).toBe(200);

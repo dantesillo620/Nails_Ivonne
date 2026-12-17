@@ -1,0 +1,143 @@
+<a
+  class="regresar"
+  routerLink="/admin"
+  [queryParams]="cita() ? { semana: cita()!.fecha } : undefined"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+  Agenda
+</a>
+
+@if (cita(); as c) {
+  <article aria-labelledby="cita-titulo">
+    <header>
+      <p class="marca" [class]="'marca marca-' + c.estado">
+        {{
+          c.estado === 'pendiente'
+            ? 'Por confirmar'
+            : c.estado === 'confirmada'
+              ? 'Confirmada'
+              : 'Cancelada'
+        }}
+      </p>
+      <h1 id="cita-titulo">{{ c.nombre }}</h1>
+      <p class="cuando">
+        <span class="dia">{{ dia() }}</span>
+        <strong>{{ formatoHora(c.hora) }}</strong>
+      </p>
+      <p class="telefono">{{ telefonoLegible(c.telefono) }}</p>
+    </header>
+
+    <p
+      class="aviso"
+      [class.es-error]="aviso()?.error"
+      role="status"
+      [textContent]="aviso()?.texto ?? ''"
+    ></p>
+
+    <div class="acciones">
+      @if (c.estado === 'pendiente' && !pasada()) {
+        <button
+          type="button"
+          class="btn btn-primario"
+          (click)="estado(c, 'confirmada')"
+          [disabled]="ocupado()"
+        >
+          Confirmar cita
+        </button>
+      }
+      <a
+        class="btn"
+        [class]="
+          'btn ' + (c.estado === 'pendiente' && !pasada() ? 'btn-secundario' : 'btn-primario')
+        "
+        [href]="whatsapp(c)"
+        target="_blank"
+        rel="noopener"
+      >
+        {{ c.estado === 'pendiente' ? 'Escribirle' : 'Avisarle' }} por WhatsApp
+      </a>
+      @if (!pasada()) {
+        @if (c.estado === 'cancelada') {
+          <button
+            type="button"
+            class="btn btn-secundario"
+            (click)="estado(c, 'confirmada')"
+            [disabled]="ocupado()"
+          >
+            Reactivar cita
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="enlace"
+            (click)="estado(c, 'cancelada')"
+            [disabled]="ocupado()"
+          >
+            Cancelar cita
+          </button>
+        }
+      }
+    </div>
+
+    <section aria-labelledby="cita-diseno">
+      <h2 id="cita-diseno">El diseño que quiere</h2>
+      @if (conDiseno()) {
+        <ul class="disenos">
+          @for (r of c.referencias; track r.url; let i = $index) {
+            <li>
+              <button type="button" (click)="visor.set({ tipo: 'referencia', indice: i })">
+                <img [src]="r.url" alt="" [width]="r.ancho" [height]="r.alto" />
+                <span
+                  >Su foto<span class="sr-only"> {{ i + 1 }} (ver en grande)</span></span
+                >
+              </button>
+            </li>
+          }
+          @if (c.probador) {
+            <li>
+              <button type="button" (click)="visor.set({ tipo: 'probador' })">
+                <span class="tres-d" aria-hidden="true">3D</span>
+                <span>Su diseño<span class="sr-only"> del probador (ver en 3D)</span></span>
+              </button>
+            </li>
+          }
+          @for (x of c.disenos; track x.id; let i = $index) {
+            <li>
+              <button type="button" (click)="visor.set({ tipo: 'foto', indice: i })">
+                <img
+                  [src]="miniatura(x)"
+                  alt=""
+                  [width]="x.imagen.width"
+                  [height]="x.imagen.height"
+                />
+                <span
+                  >{{ x.codigo }}<span class="sr-only">: {{ x.titulo }} (ver en grande)</span></span
+                >
+              </button>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="vacio">No eligió ninguno todavía.</p>
+      }
+    </section>
+
+    @if (c.nota) {
+      <section aria-labelledby="cita-nota">
+        <h2 id="cita-nota">Comentarios</h2>
+        <p class="nota">{{ c.nota }}</p>
+      </section>
+    }
+  </article>
+
+  @if (visor(); as v) {
+    <app-visor [cita]="c" [inicio]="v" (cerrar)="visor.set(null)" />
+  }
+} @else if (error()) {
+  <div class="estado-error" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" class="btn btn-secundario" (click)="cargar()">Intentar de nuevo</button>
+  </div>
+} @else {
+  <p class="vacio" role="status">Cargando la cita…</p>
+}

@@ -105,6 +105,12 @@ describe('agenda pública', () => {
     expect(JSON.parse(enviados[0]!).notification).toMatchObject({
       title: 'Nueva cita por confirmar',
       body: expect.stringContaining('Ana López · lunes'),
+      // Al tocarla se abre el detalle de esa cita.
+      data: {
+        onActionClick: {
+          default: { operation: 'navigateLastFocusedOrOpen', url: `/admin/citas/${datos['cita'].id}` },
+        },
+      },
     });
   });
 

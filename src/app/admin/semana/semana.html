@@ -110,7 +110,9 @@
                 @if (h.cita; as c) {
                   <div class="cita">
                     <p class="cita-nombre">
-                      {{ c.nombre }}
+                      <a [routerLink]="['/admin/citas', c.id]"
+                        >{{ c.nombre }}<span class="sr-only"> (ver la cita)</span></a
+                      >
                       <span class="marca" [class]="'marca marca-' + c.estado">
                         {{ c.estado === 'pendiente' ? 'Por confirmar' : 'Confirmada' }}
                       </span>
@@ -267,7 +269,9 @@
               <ul>
                 @for (c of d.canceladas; track c.id) {
                   <li>
-                    <span class="cancelada">{{ formatoHora(c.hora) }} · {{ c.nombre }}</span>
+                    <a class="cancelada" [routerLink]="['/admin/citas', c.id]"
+                      >{{ formatoHora(c.hora) }} · {{ c.nombre }}</a
+                    >
                     <a class="accion-texto" [href]="whatsapp(c)" target="_blank" rel="noopener">
                       Avisarle<span class="sr-only"> a {{ c.nombre }} por WhatsApp</span>
                     </a>

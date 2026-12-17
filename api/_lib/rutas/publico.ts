@@ -232,7 +232,7 @@ async function avisarAIvonne(
   if (disenos > 0) cuerpo += disenos === 1 ? ' · 1 diseño' : ` · ${disenos} diseños`;
   if (probador) cuerpo += ' · diseño del probador';
   if (fotos > 0) cuerpo += fotos === 1 ? ' · trae foto de su diseño' : ` · trae ${fotos} fotos de su diseño`;
-  await avisarATodos(db, notificacion('Nueva cita por confirmar', cuerpo, `/admin?semana=${fecha}`, `cita-${id}`));
+  await avisarATodos(db, notificacion('Nueva cita por confirmar', cuerpo, `/admin/citas/${id}`, `cita-${id}`));
 }
 
 /** Ids de los diseños visibles que eligió la clienta (los demás se ignoran). */

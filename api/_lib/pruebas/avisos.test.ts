@@ -5,7 +5,7 @@ import { usarEnvio } from '../push';
 import { baseDePrueba } from './ayuda';
 
 let db: Db & { cerrar(): Promise<void> };
-const enviados: { title: string; body: string }[] = [];
+const enviados: { title: string; body: string; data: { onActionClick: { default: { url: string } } } }[] = [];
 
 beforeAll(async () => {
   db = await baseDePrueba();
@@ -64,6 +64,9 @@ describe('recordatorios', () => {
     // 14:40: faltan 80 minutos; con 60 de anticipación y 30 de margen ya entra.
     expect(await mandarRecordatorios(db, new Date('2026-11-05T20:40:00Z'))).toContain('En 1 h 20 min: Ana');
     expect(enviados.map((e) => e.title)).toEqual(['En 1 h 20 min: Ana']);
+    // Al tocarlo se abre esa cita.
+    const [ana] = await db.query<{ id: number }>("select id from citas where nombre = 'Ana'");
+    expect(enviados[0]!.data.onActionClick.default.url).toBe(`/admin/citas/${ana!.id}`);
     // La siguiente vuelta no repite.
     await mandarRecordatorios(db, new Date('2026-11-05T20:55:00Z'));
     expect(enviados).toHaveLength(1);

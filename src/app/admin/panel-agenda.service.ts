@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ConfigAgenda } from '../core/agenda';
+import { ConfigAgenda, fechaDeClave, formatoDia, formatoHora } from '../core/agenda';
 import { SITE } from '../core/site.config';
 import { Imagen } from '../data/trabajos';
 
@@ -70,6 +70,14 @@ export class PanelAgendaService {
     this.pendientes.set(s.pendientes);
   }
 
+  /** Una sola cita, de cualquier semana. */
+  async cita(id: number): Promise<CitaPanel> {
+    const { cita } = await firstValueFrom(
+      this.http.get<{ cita: CitaPanel }>(`${this.api}/citas/${id}`),
+    );
+    return cita;
+  }
+
   async cambiarEstado(id: number, estado: EstadoCita): Promise<CitaPanel> {
     const { cita } = await firstValueFrom(
       this.http.patch<{ cita: CitaPanel }>(`${this.api}/citas/${id}`, { estado }),
@@ -106,6 +114,33 @@ export class PanelAgendaService {
 /** Enlace de WhatsApp a la clienta con un mensaje ya escrito. */
 export function whatsappCliente(telefono: string, mensaje: string): string {
   return `https://wa.me/${telefono.replace(/\D/g, '')}?text=${encodeURIComponent(mensaje)}`;
+}
+
+/** WhatsApp a la clienta con el mensaje que toca según el estado de su cita. */
+export function whatsappCita(c: CitaPanel): string {
+  // La hora ya termina en punto ('4:00 p. m.'): no se le agrega otro.
+  const cuando = `el ${formatoDia(fechaDeClave(c.fecha))} a las ${formatoHora(c.hora)}`.replace(
+    /\.$/,
+    '',
+  );
+  const nombre = c.nombre.split(' ')[0];
+  const texto =
+    c.estado === 'confirmada'
+      ? `Hola, ${nombre}. Te confirmo tu cita ${cuando}. ¡Te espero! — Ivonne, Nails Ivonne`
+      : c.estado === 'cancelada'
+        ? `Hola, ${nombre}. Por un imprevisto no podré atenderte ${cuando}. ¿Te acomoda otro horario? — Ivonne, Nails Ivonne`
+        : `Hola, ${nombre}. Recibí tu solicitud de cita para ${cuando}. En un momento te confirmo. — Ivonne, Nails Ivonne`;
+  return whatsappCliente(c.telefono, texto);
+}
+
+/** Pregunta antes de cancelar; verdadero si se puede seguir con el cambio. */
+export function confirmarCambio(c: CitaPanel, estado: EstadoCita): boolean {
+  return (
+    estado !== 'cancelada' ||
+    confirm(
+      `¿Cancelar la cita de ${c.nombre} (${formatoHora(c.hora)})?\n\nEl horario queda libre en la página.`,
+    )
+  );
 }
 
 /** '523312345678' -> '+52 33 1234 5678' (para leerlo, no para marcar). */

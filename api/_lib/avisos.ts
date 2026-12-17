@@ -126,7 +126,7 @@ export async function mandarRecordatorios(db: Db, ahora = new Date()): Promise<s
       )
     ).map((f) => f.codigo);
     const aviso = textoRecordatorio(c, codigos, faltan);
-    await avisarATodos(db, notificacion(aviso.titulo, aviso.cuerpo, `/admin?semana=${c.fecha}`, `recordatorio-${c.id}`));
+    await avisarATodos(db, notificacion(aviso.titulo, aviso.cuerpo, `/admin/citas/${c.id}`, `recordatorio-${c.id}`));
     enviados.push(`${aviso.titulo} — ${aviso.cuerpo}`);
   }
   return enviados.length > 0 ? `Recordatorios enviados: ${enviados.join(' | ')}` : 'No hay citas por recordar.';

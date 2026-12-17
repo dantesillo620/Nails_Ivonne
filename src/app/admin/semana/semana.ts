@@ -16,8 +16,9 @@ import {
   CitaPanel,
   EstadoCita,
   PanelAgendaService,
+  confirmarCambio,
   telefonoLegible,
-  whatsappCliente,
+  whatsappCita,
 } from '../panel-agenda.service';
 import { AvisosService } from '../avisos.service';
 import { Visor, type QueVer } from '../visor/visor';
@@ -69,7 +70,7 @@ export default class Semana implements OnInit {
   protected readonly agenda = inject(PanelAgendaService);
   protected readonly avisos = inject(AvisosService);
 
-  /** ?semana=AAAA-MM-DD: la notificación de una cita nueva abre la semana de esa cita. */
+  /** ?semana=AAAA-MM-DD: abre la semana de ese día (enlace del detalle de una cita). */
   readonly semana = input<string>();
   private readonly dialogoRef = viewChild<ElementRef<HTMLDialogElement>>('ventana');
 
@@ -88,6 +89,7 @@ export default class Semana implements OnInit {
 
   protected readonly formatoHora = formatoHora;
   protected readonly telefonoLegible = telefonoLegible;
+  protected readonly whatsapp = whatsappCita;
 
   protected readonly titulo = computed(() => {
     const s = this.agenda.semana();
@@ -194,32 +196,8 @@ export default class Semana implements OnInit {
     return `${d.imagen.base}-${d.imagen.widths[0]}.webp`;
   }
 
-  /** Mensaje de WhatsApp para la clienta según el estado de su cita. */
-  protected whatsapp(c: CitaPanel): string {
-    // La hora ya termina en punto ('4:00 p. m.'): no se le agrega otro.
-    const cuando = `el ${formatoDia(fechaDeClave(c.fecha))} a las ${formatoHora(c.hora)}`.replace(
-      /\.$/,
-      '',
-    );
-    const nombre = c.nombre.split(' ')[0];
-    const texto =
-      c.estado === 'confirmada'
-        ? `Hola, ${nombre}. Te confirmo tu cita ${cuando}. ¡Te espero! — Ivonne, Nails Ivonne`
-        : c.estado === 'cancelada'
-          ? `Hola, ${nombre}. Por un imprevisto no podré atenderte ${cuando}. ¿Te acomoda otro horario? — Ivonne, Nails Ivonne`
-          : `Hola, ${nombre}. Recibí tu solicitud de cita para ${cuando}. En un momento te confirmo. — Ivonne, Nails Ivonne`;
-    return whatsappCliente(c.telefono, texto);
-  }
-
   protected async estado(c: CitaPanel, estado: EstadoCita): Promise<void> {
-    if (
-      estado === 'cancelada' &&
-      !confirm(
-        `¿Cancelar la cita de ${c.nombre} (${formatoHora(c.hora)})?\n\nEl horario queda libre en la página.`,
-      )
-    ) {
-      return;
-    }
+    if (!confirmarCambio(c, estado)) return;
     const texto =
       estado === 'confirmada'
         ? `Cita de ${c.nombre} confirmada. Avísale por WhatsApp.`

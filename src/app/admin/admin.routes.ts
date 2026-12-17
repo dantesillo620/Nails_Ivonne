@@ -31,6 +31,13 @@ export const ADMIN_ROUTES: Routes = [
             loadComponent: () => import('./semana/semana'),
           },
           {
+            // La abren las notificaciones: /admin/citas/12
+            path: 'citas/:id',
+            title: 'Cita',
+            data: PRIVADA,
+            loadComponent: () => import('./cita/cita'),
+          },
+          {
             path: 'catalogo',
             title: 'Catálogo',
             data: PRIVADA,

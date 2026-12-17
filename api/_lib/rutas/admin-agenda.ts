@@ -60,6 +60,13 @@ export async function semana(db: Db, p: Peticion): Promise<Response> {
   );
 }
 
+/** GET /admin/citas/{id}: el detalle que abren las notificaciones. */
+export async function verCita(db: Db, id: number): Promise<Response> {
+  const cita = await citaPanelPorId(db, id);
+  if (!cita) throw noEncontrado();
+  return json({ cita }, 200, { 'Cache-Control': 'no-store' });
+}
+
 /** PATCH /admin/citas/{id} con {estado}: confirmar, cancelar o regresar a pendiente. */
 export async function cambiarEstado(db: Db, p: Peticion, id: number): Promise<Response> {
   const estado = String((await p.cuerpo())['estado'] ?? '');
