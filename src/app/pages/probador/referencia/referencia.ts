@@ -3,10 +3,12 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  computed,
   afterNextRender,
   effect,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -55,6 +57,14 @@ export class Referencia {
 
   private readonly foto = signal<Foto | null>(null);
   private readonly recortadas = signal<UnasDeFoto | null>(null);
+  /** PRUEBA: con ?prueba=codigo se puede cambiar entre la foto y el código para comparar. */
+  protected readonly modo = linkedSignal<'foto' | 'codigo'>(() =>
+    this.conCodigo() ? 'codigo' : 'foto',
+  );
+  private readonly listas = computed(() => {
+    const unas = this.recortadas();
+    return unas && { ...unas, modo: this.modo() };
+  });
   private lectura = 0;
 
   /** La uña que se ve de cerca, o las cinco. */
@@ -75,9 +85,10 @@ export class Referencia {
       }
     });
 
-    effect(() => this.unas.emit(this.recortadas()));
+    effect(() => this.unas.emit(this.listas()));
     effect((alLimpiar) => {
       const lienzo = this.vista3d()?.nativeElement;
+      // Se monta una vez por foto; si solo cambia el modo (prueba), se actualiza.
       const unas = this.recortadas();
       if (!lienzo || !unas) return;
       let vigente = true;
@@ -86,7 +97,11 @@ export class Referencia {
         this.escena?.destruir();
         this.escena = null;
       });
-      untracked(() => void this.armar(lienzo, unas, () => vigente));
+      untracked(() => void this.armar(lienzo, () => vigente));
+    });
+    effect(() => {
+      const unas = this.listas();
+      if (unas) untracked(() => this.escena?.actualizar(unas));
     });
     effect(() => {
       const cerca = this.cerca();
@@ -106,15 +121,13 @@ export class Referencia {
   }
 
   /** El muestrario que se gira, con las uñas de la foto. */
-  private async armar(
-    lienzo: HTMLCanvasElement,
-    unas: UnasDeFoto,
-    vigente: () => boolean,
-  ): Promise<void> {
+  private async armar(lienzo: HTMLCanvasElement, vigente: () => boolean): Promise<void> {
     const movimiento = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     try {
       const { montar } = await import('../escena');
-      if (vigente()) this.escena = montar(lienzo, unas, 'set', 'medio', { movimiento, aire: 1.2 });
+      const unas = this.listas();
+      if (vigente() && unas)
+        this.escena = montar(lienzo, unas, 'set', 'medio', { movimiento, aire: 1.2 });
     } catch (e) {
       console.warn('[referencia] sin 3D', e);
       if (vigente()) this.sin3d.set(true);
@@ -161,7 +174,7 @@ export class Referencia {
     try {
       const unas = await unasDeFoto(foto.lienzo);
       if (turno !== this.lectura) return;
-      this.recortadas.set(unas && this.conCodigo() ? { ...unas, modo: 'codigo' } : unas);
+      this.recortadas.set(unas);
       this.estado.set(unas ? 'listo' : 'sin-unas');
     } catch (e) {
       console.error('[referencia]', e);

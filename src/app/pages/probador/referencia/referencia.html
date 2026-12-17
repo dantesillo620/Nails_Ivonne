@@ -47,6 +47,25 @@
             <div role="status">
               <h2 id="referencia-titulo">¡Listas tus uñas!</h2>
             </div>
+            @if (conCodigo()) {
+              <div class="prueba" role="group" aria-label="Prueba: cómo se arman las uñas">
+                <span>Prueba:</span>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="modo() === 'foto'"
+                  (click)="modo.set('foto')"
+                >
+                  Foto
+                </button>
+                <button
+                  type="button"
+                  [attr.aria-pressed]="modo() === 'codigo'"
+                  (click)="modo.set('codigo')"
+                >
+                  Código
+                </button>
+              </div>
+            }
             @if (sin3d()) {
               <canvas
                 #tira

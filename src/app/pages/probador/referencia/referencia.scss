@@ -183,3 +183,29 @@
     transform: translateX(250%);
   }
 }
+
+/* PRUEBA (?prueba=codigo): cambia entre las uñas de la foto y las hechas con código */
+.prueba {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--tinta-suave);
+
+  button {
+    min-height: 36px;
+    padding: 0 0.9rem;
+    border: 1px solid var(--linea);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--vino);
+    font: inherit;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      border-color: var(--vino);
+      background: var(--vino);
+      color: var(--marfil);
+    }
+  }
+}
