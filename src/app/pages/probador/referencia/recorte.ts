@@ -1,492 +1,233 @@
 import { MEDIDAS, contornoDe } from '../contorno';
-import { colocarEnMano, type Punto } from '../colocar';
+import type { Dedo, Forma } from '../opciones';
 import type { Calca } from '../retrato';
-import { DEDOS, FORMAS, type Dedo, type Forma } from '../opciones';
+import type { Region } from './modelo';
+import {
+  RENGLONES,
+  TODOS,
+  formaDe,
+  fuenteDe,
+  mejorMano,
+  orientar,
+  pistasDe,
+  repartir,
+  type ColorEn,
+  type Una,
+} from './unas';
 
-/**
- * Las uñas de la foto que trae la clienta: dónde está cada una, ajustar el contorno a su
- * borde y recortarlas para pegarlas en otra mano. Sin Three.js ni Angular.
- */
-
-export interface Recorte {
-  /** Cutícula, en píxeles de la foto. */
-  x: number;
-  y: number;
-  /** Giro en radianes: 0 = la uña apunta hacia arriba de la foto. */
-  angulo: number;
-  /** Ancho de la uña en píxeles de la foto. */
-  ancho: number;
-  /** Largo de la uña entre su ancho. */
-  proporcion: number;
-  /** Si no se ve en la foto, se usa la uña de otro dedo. */
-  visible: boolean;
+export interface UnasDeFoto {
+  calcas: Record<Dedo, Calca>;
+  /** Uñas que sí se vieron en la foto; las demás se copian de estas. */
+  reparto: Partial<Record<Dedo, Una>>;
+  forma: Forma;
 }
 
-export type Recortes = Record<Dedo, Recorte>;
+/** Tamaño con el que trabaja la red en cada mirada. */
+const LADO_LEJOS = 416;
+const LADO_CERCA = 576;
 
-export const PROPORCION_MIN = 0.8;
-export const PROPORCION_MAX = 3;
-
-/** Imagen reducida alrededor de una uña, para buscar su borde. */
-export interface Parche {
-  data: Uint8ClampedArray;
-  width: number;
-  height: number;
-  /** Esquina del parche en la foto y píxeles del parche por píxel de la foto. */
-  x0: number;
-  y0: number;
-  escala: number;
-  /** Color de la piel junto a la cutícula (null si no se sabe dónde está el dedo). */
-  piel: readonly [number, number, number] | null;
+/** Va bajando el modelo mientras la clienta elige su foto. */
+export async function prepararModelo(): Promise<void> {
+  await (await import('./modelo')).cargar();
 }
 
-const porDedo = <T>(f: (d: Dedo) => T): Record<Dedo, T> =>
-  Object.fromEntries(DEDOS.map((d) => [d.valor, f(d.valor)])) as Record<Dedo, T>;
+/** Busca las uñas de una foto y las recorta. Nulo si no se ve ninguna. */
+export async function unasDeFoto(foto: HTMLCanvasElement): Promise<UnasDeFoto | null> {
+  const [{ detectarUnas }, manos] = await Promise.all([
+    import('./modelo'),
+    // Saber dónde está la mano ayuda a nombrar los dedos; sin ella también se puede.
+    import('../deteccion').catch(() => null),
+  ]);
+  const pistasEn = async (parte: Region) =>
+    manos ? (await manos.buscarManos(foto, parte).catch(() => [])).flatMap(pistasDe) : [];
+  const color = lector(foto);
+  const todo: Region = { x: 0, y: 0, ancho: foto.width, alto: foto.height };
+  let pistas = await pistasEn(todo);
+  let mano = mejorMano(orientar(await detectarUnas(foto, todo, LADO_LEJOS), color, pistas));
+  if (mano.length === 0) return null;
 
-/** Primer lugar de cada uña según los puntos de la mano. */
-export function recortesDeMano(puntos: readonly Punto[]): Recortes {
-  const base = colocarEnMano(puntos);
-  return porDedo((d) => ({
-    x: base[d].x,
-    y: base[d].y,
-    angulo: base[d].angulo,
-    ancho: base[d].pxPorMm * MEDIDAS[d].ancho,
-    proporcion: 1.5 * base[d].escorzo,
-    visible: true,
-  }));
+  // Segunda mirada, ya de cerca: las orillas de cada uña salen mucho más precisas.
+  const margen = Math.max(...mano.map((u) => u.largo));
+  const cerca = alrededor(mano, todo, margen * 1.3);
+  if (pistas.length === 0) pistas = await pistasEn(alrededor(mano, todo, margen * 4));
+  const otra = mejorMano(orientar(await detectarUnas(foto, cerca, LADO_CERCA), color, pistas));
+  if (otra.length >= mano.length) mano = otra;
+
+  const reparto = repartir(mano, pistas);
+  const { forma, proporcion } = formaDe(Object.values(reparto));
+  const calcas = Object.fromEntries(
+    TODOS.map((d) => [d, recortar(foto, fuenteDe(reparto, d), d, forma, proporcion)]),
+  ) as Record<Dedo, Calca>;
+  return { calcas, reparto, forma };
 }
 
-/** Sin mano en la foto (solo tips, o muy de cerca): una uña al centro para acomodarla. */
-export function recorteAlCentro(ancho: number, alto: number): Recortes {
-  const w = Math.min(ancho, alto) * 0.22;
-  return porDedo((d) => ({
-    x: ancho / 2,
-    y: alto / 2 + w * 0.8,
-    angulo: 0,
-    ancho: w,
-    proporcion: 1.6,
-    visible: d === 'medio',
-  }));
-}
-
-// ---------- Ajustar al borde ----------
-
-interface PuntoBorde {
-  x: number;
-  y: number;
-  nx: number;
-  ny: number;
-}
-
-const bordes = new Map<string, readonly PuntoBorde[]>();
-
-/** Puntos del contorno (ancho = 1, cutícula en el origen, punta hacia -y) y su normal hacia afuera. */
-export function borde(forma: Forma, proporcion: number): readonly PuntoBorde[] {
-  const p = Math.round(proporcion * 20) / 20;
-  const clave = `${forma}-${p}`;
-  const listo = bordes.get(clave);
-  if (listo) return listo;
-
-  const c = contornoDe(forma, 1, p);
-  const lado: { x: number; y: number }[] = [];
-  const pasos = 160;
-  for (let i = 0; i <= pasos; i++) {
-    const y = (i / pasos) * p;
-    lado.push({ x: c.medioAncho(y), y: -y });
-  }
-  const vuelta = [...lado, ...lado.map((q) => ({ x: -q.x, y: q.y })).reverse()];
-  // Puntos a distancias iguales sobre el contorno.
-  const acumulado = [0];
-  for (let i = 1; i < vuelta.length; i++) {
-    acumulado.push(
-      acumulado[i - 1] + Math.hypot(vuelta[i].x - vuelta[i - 1].x, vuelta[i].y - vuelta[i - 1].y),
-    );
-  }
-  const total = acumulado[acumulado.length - 1];
-  const puntos: PuntoBorde[] = [];
-  const N = 44;
-  let j = 1;
-  for (let i = 0; i < N; i++) {
-    const s = ((i + 0.5) / N) * total;
-    while (acumulado[j] < s) j++;
-    const a = vuelta[j - 1];
-    const b = vuelta[j];
-    const t = (s - acumulado[j - 1]) / (acumulado[j] - acumulado[j - 1] || 1);
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const l = Math.hypot(dx, dy) || 1;
-    // El contorno se recorre por la derecha hacia la punta: afuera queda a la derecha del paso.
-    puntos.push({ x: a.x + dx * t, y: a.y + dy * t, nx: -dy / l, ny: dx / l });
-  }
-  bordes.set(clave, puntos);
-  return puntos;
-}
-
-/** Diferencia de tono con la piel, casi sin contar la sombra (la piel oscura sigue siendo piel). */
-function distintoDePiel(
-  data: Uint8ClampedArray,
-  i: number,
-  piel: readonly [number, number, number],
-): number {
-  const s = data[i] + data[i + 1] + data[i + 2] + 30;
-  const p = piel[0] + piel[1] + piel[2] + 30;
-  const a = (data[i] / s - piel[0] / p) * 255;
-  const b = (data[i + 1] / s - piel[1] / p) * 255;
-  const c = (data[i + 2] / s - piel[2] / p) * 255;
-  const l = (s - p) / 24;
-  return Math.sqrt(a * a + b * b + c * c + l * l);
-}
-
-/**
- * Qué tanto coincide el contorno con un borde de la imagen (0 a 1): la diferencia de color
- * entre lo que queda justo adentro y justo afuera, en promedio de todo el contorno.
- */
-export function coincide(parche: Parche, r: Omit<Recorte, 'visible'>, forma: Forma): number {
-  const w = r.ancho * parche.escala;
-  const ox = (r.x - parche.x0) * parche.escala;
-  const oy = (r.y - parche.y0) * parche.escala;
-  const cos = Math.cos(r.angulo) * w;
-  const sin = Math.sin(r.angulo) * w;
-  const { data, width, height, piel } = parche;
-  const lista = borde(forma, r.proporcion);
-  const d = 0.07;
-  let suma = 0;
-  for (const p of lista) {
-    const ax = p.x - p.nx * d;
-    const ay = p.y - p.ny * d;
-    const bx = p.x + p.nx * d;
-    const by = p.y + p.ny * d;
-    const x1 = (ox + ax * cos - ay * sin) | 0;
-    const y1 = (oy + ax * sin + ay * cos) | 0;
-    const x2 = (ox + bx * cos - by * sin) | 0;
-    const y2 = (oy + bx * sin + by * cos) | 0;
-    if (
-      x1 < 0 ||
-      y1 < 0 ||
-      x2 < 0 ||
-      y2 < 0 ||
-      x1 >= width ||
-      x2 >= width ||
-      y1 >= height ||
-      y2 >= height
-    ) {
-      continue;
-    }
-    const i = (y1 * width + x1) * 4;
-    const k = (y2 * width + x2) * 4;
-    const dr = data[i] - data[k];
-    const dg = data[i + 1] - data[k + 1];
-    const db = data[i + 2] - data[k + 2];
-    // Con tope: un tramo muy marcado no compensa al resto del contorno.
-    let borde = Math.min(1, Math.sqrt(dr * dr + dg * dg + db * db) / 80);
-    if (piel) {
-      // Junto a la cutícula y a los lados, afuera de la uña hay piel. Si no la hay, es la
-      // orilla del dedo contra el fondo, que suele marcarse más que la de la uña.
-      if (-p.y < r.proporcion * 0.6) {
-        borde *= 0.7 + 0.3 * Math.max(0, 1 - distintoDePiel(data, k, piel) / 26);
-      }
-      // Y lo de adentro no debe parecer piel.
-      borde = 0.85 * borde + 0.15 * Math.min(1, distintoDePiel(data, i, piel) / 22);
-    }
-    suma += borde;
-  }
-  return suma / lista.length;
-}
-
-/** Números al azar repetibles (la misma foto da siempre el mismo resultado). */
-function azar(semilla: number): () => number {
-  let s = semilla >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Busca, cerca del lugar inicial, el contorno que mejor sigue el borde de la uña. */
-export function ajustarAlBorde(
-  parche: Parche,
-  inicial: Recorte,
-  forma: Forma,
-  rango: readonly number[] = [0.3, 0.45, 0.35, 0.5, 0.25],
-  intentos = 1400,
-  /** Al cambiar el ancho, conserva el largo (uñas marcadas a mano). */
-  conservarLargo = false,
-): { recorte: Recorte; puntos: number } {
-  const al = azar(91);
-  const dir = { c: Math.cos(inicial.angulo), s: Math.sin(inicial.angulo) };
-  // Cambios: a lo ancho, a lo largo, ancho, proporción y giro.
-  const aplicar = (v: readonly number[]): Recorte => {
-    const lx = v[0] * inicial.ancho;
-    const ly = v[1] * inicial.ancho;
-    return {
-      x: inicial.x + lx * dir.c - ly * dir.s,
-      y: inicial.y + lx * dir.s + ly * dir.c,
-      angulo: inicial.angulo + v[4],
-      ancho: inicial.ancho * Math.exp(v[2]),
-      proporcion: Math.min(
-        PROPORCION_MAX,
-        Math.max(
-          PROPORCION_MIN,
-          inicial.proporcion * Math.exp(conservarLargo ? v[3] - v[2] : v[3]),
-        ),
-      ),
-      visible: inicial.visible,
-    };
-  };
-  const valor = (v: readonly number[]) => {
-    let castigo = 0;
-    for (let i = 0; i < 5; i++) castigo += (v[i] / rango[i]) ** 2;
-    return coincide(parche, aplicar(v), forma) - 0.022 * castigo;
-  };
-
-  let mejor = [0, 0, 0, 0, 0];
-  let puntos = valor(mejor);
-  for (const [parte, alcance] of [
-    [1, 1],
-    [0.36, 0.4],
-    [0.25, 0.15],
-    [0.18, 0.06],
-  ]) {
-    const centro = mejor;
-    for (let n = 0; n < intentos * parte; n++) {
-      const v = centro.map((m, i) => {
-        const x = m + (al() * 2 - 1) * rango[i] * alcance;
-        return Math.max(-rango[i] * 1.2, Math.min(rango[i] * 1.2, x));
-      });
-      const p = valor(v);
-      if (p > puntos) {
-        puntos = p;
-        mejor = v;
-      }
-    }
-  }
-  const recorte = aplicar(mejor);
-  return { recorte, puntos: coincide(parche, recorte, forma) };
-}
-
-/** Ajusta las cinco uñas y elige la forma que mejor les queda a todas. */
-export function ajustarTodas(
-  parches: Record<Dedo, Parche>,
-  iniciales: Recortes,
-): { recortes: Recortes; forma: Forma; puntos: Record<Dedo, number> } {
-  let mejor: { recortes: Recortes; forma: Forma; puntos: Record<Dedo, number> } | null = null;
-  let mejorSuma = -1;
-  for (const { valor: forma } of FORMAS) {
-    const r = porDedo((d) => ajustarAlBorde(parches[d], iniciales[d], forma));
-    // Los tres mejores dedos deciden la forma: los tapados o de lado no cuentan.
-    const orden = DEDOS.map((d) => r[d.valor].puntos).sort((a, b) => b - a);
-    const suma = orden[0] + orden[1] + orden[2];
-    if (suma > mejorSuma) {
-      mejorSuma = suma;
-      mejor = {
-        forma,
-        recortes: porDedo((d) => r[d].recorte),
-        puntos: porDedo((d) => r[d].puntos),
-      };
-    }
-  }
-  return mejor!;
-}
-
-/** Copia el pedazo de foto alrededor de una uña, a un tamaño fijo (navegador). */
-export function parcheDe(foto: HTMLCanvasElement, r: Recorte, conPiel = true): Parche {
-  const lado = r.ancho * 5.2;
-  const escala = 190 / lado;
-  // La uña va de la cutícula hacia su punta: el centro queda a media uña.
-  const cx = r.x + Math.sin(r.angulo) * r.ancho * 0.8;
-  const cy = r.y - Math.cos(r.angulo) * r.ancho * 0.8;
+/** Lee colores de una copia chica de la foto. */
+function lector(foto: HTMLCanvasElement): ColorEn {
+  const k = Math.min(1, 640 / Math.max(foto.width, foto.height));
   const lienzo = document.createElement('canvas');
-  lienzo.width = lienzo.height = 190;
+  const w = (lienzo.width = Math.max(1, Math.round(foto.width * k)));
+  const h = (lienzo.height = Math.max(1, Math.round(foto.height * k)));
   const ctx = lienzo.getContext('2d', { willReadFrequently: true })!;
   ctx.imageSmoothingQuality = 'high';
-  const x0 = cx - lado / 2;
-  const y0 = cy - lado / 2;
-  ctx.drawImage(foto, -x0 * escala, -y0 * escala, foto.width * escala, foto.height * escala);
-  const { data } = ctx.getImageData(0, 0, 190, 190);
-
-  if (!conPiel) return { data, width: 190, height: 190, x0, y0, escala, piel: null };
-  // Piel: color de en medio de varios puntos del dedo, antes de la cutícula.
-  const colores: number[][] = [];
-  for (const atras of [0.35, 0.5, 0.65]) {
-    for (const lado of [-0.2, 0, 0.2]) {
-      const px = r.x - Math.sin(r.angulo) * r.ancho * atras + Math.cos(r.angulo) * r.ancho * lado;
-      const py = r.y + Math.cos(r.angulo) * r.ancho * atras + Math.sin(r.angulo) * r.ancho * lado;
-      const i = (Math.floor((py - y0) * escala) * 190 + Math.floor((px - x0) * escala)) * 4;
-      colores.push([data[i], data[i + 1], data[i + 2]]);
-    }
-  }
-  colores.sort((a, b) => a[0] + a[1] + a[2] - (b[0] + b[1] + b[2]));
-  const [pr, pg, pb] = colores[4];
-  return { data, width: 190, height: 190, x0, y0, escala, piel: [pr, pg, pb] };
-}
-
-export interface Hallazgo {
-  recortes: Recortes;
-  forma: Forma;
-  /** Qué tan claras se ven las uñas en conjunto (más de 1.3 ya es buena). */
-  nota: number;
-}
-
-/**
- * Ajusta las uñas de una mano encontrada. Devuelve `null` si no parece una mano de verdad:
- * a veces el detector "ve" una mano diminuta dentro de una uña o de la tela.
- */
-export function unasDeMano(foto: HTMLCanvasElement, mano: readonly Punto[]): Hallazgo | null {
-  const iniciales = recortesDeMano(mano);
-  const lista = DEDOS.map((d) => iniciales[d.valor]);
-  const lado = Math.min(foto.width, foto.height);
-  if (lista[2].ancho < lado * 0.022) return null;
-  for (let i = 1; i < lista.length - 1; i++) {
-    const a = lista[i];
-    const b = lista[i + 1];
-    if (Math.hypot(a.x - b.x, a.y - b.y) < a.ancho * 0.6) return null;
-  }
-  const parches = porDedo((d) => parcheDe(foto, iniciales[d]));
-  const conPiel = DEDOS.filter((d) => parecePiel(parches[d.valor].piel)).length;
-  if (conPiel < 3) return null;
-  const { recortes, puntos, forma } = ajustarTodas(parches, iniciales);
-  const maximo = Math.max(...DEDOS.map((d) => puntos[d.valor]));
-  return {
-    forma,
-    nota: DEDOS.reduce((s, d) => s + Math.max(0, puntos[d.valor] - 0.45), 0),
-    recortes: porDedo((d) => ({
-      ...recortes[d],
-      visible: puntos[d] >= Math.max(0.5, maximo - 0.25) && !encimada(recortes, puntos, d),
-    })),
+  ctx.drawImage(foto, 0, 0, w, h);
+  const { data } = ctx.getImageData(0, 0, w, h);
+  return (x, y) => {
+    const i = Math.round(x * k);
+    const j = Math.round(y * k);
+    if (i < 0 || j < 0 || i >= w || j >= h) return null;
+    const p = (j * w + i) * 4;
+    return [data[p], data[p + 1], data[p + 2]];
   };
 }
 
-/** Dos dedos que acabaron sobre la misma uña: se queda el que mejor la sigue. */
-function encimada(recortes: Recortes, puntos: Record<Dedo, number>, dedo: Dedo): boolean {
-  const centro = (r: Recorte) => {
-    const p = puntaDe(r);
-    return { x: (r.x + p.x) / 2, y: (r.y + p.y) / 2 };
-  };
-  const c = centro(recortes[dedo]);
-  return DEDOS.some(({ valor }) => {
-    if (valor === dedo || puntos[valor] <= puntos[dedo]) return false;
-    const o = centro(recortes[valor]);
-    return Math.hypot(c.x - o.x, c.y - o.y) < recortes[valor].ancho * 0.55;
-  });
+function alrededor(mano: readonly Una[], todo: Region, margen: number): Region {
+  const x0 = Math.max(0, Math.min(...mano.map((u) => u.x)) - margen);
+  const y0 = Math.max(0, Math.min(...mano.map((u) => u.y)) - margen);
+  const x1 = Math.min(todo.ancho, Math.max(...mano.map((u) => u.x)) + margen);
+  const y1 = Math.min(todo.alto, Math.max(...mano.map((u) => u.y)) + margen);
+  return { x: x0, y: y0, ancho: x1 - x0, alto: y1 - y0 };
 }
-
-/** Cualquier tono de piel tira a rojo; el esmalte, la tela y los brillos casi nunca. */
-function parecePiel(c: Parche['piel']): boolean {
-  if (!c) return false;
-  const s = c[0] + c[1] + c[2];
-  return s > 45 && c[0] / s > 0.36 && c[0] >= c[1] && c[1] >= c[2] * 0.85;
-}
-
-/** Uña marcada a mano: de la cutícula a la punta. */
-export function recorteDeTrazo(cuticula: Punto, punta: Punto, ancho?: number): Recorte {
-  const dx = punta.x - cuticula.x;
-  const dy = punta.y - cuticula.y;
-  const largo = Math.max(1, Math.hypot(dx, dy));
-  const limite = (p: number) => Math.min(PROPORCION_MAX, Math.max(PROPORCION_MIN, p));
-  const a = ancho ?? largo / 1.55;
-  return {
-    x: cuticula.x,
-    y: cuticula.y,
-    angulo: Math.atan2(dx, -dy),
-    ancho: a,
-    proporcion: limite(largo / a),
-    visible: true,
-  };
-}
-
-/** La punta de una uña, en píxeles de la foto. */
-export function puntaDe(r: Recorte): Punto {
-  const largo = r.ancho * r.proporcion;
-  return { x: r.x + Math.sin(r.angulo) * largo, y: r.y - Math.cos(r.angulo) * largo };
-}
-
-/** Acomoda una uña marcada a mano: el trazo casi no se mueve, lo que se busca es el ancho. */
-export function ajustarTrazo(
-  foto: HTMLCanvasElement,
-  trazo: Recorte,
-  formas: readonly Forma[],
-): { recorte: Recorte; forma: Forma } {
-  const parche = parcheDe(foto, trazo, false);
-  const opciones = formas.map((forma) => ({
-    forma,
-    ...ajustarAlBorde(parche, trazo, forma, [0.15, 0.07, 0.4, 0.08, 0.1], 900, true),
-  }));
-  opciones.sort((a, b) => b.puntos - a.puntos);
-  return { recorte: opciones[0].recorte, forma: opciones[0].forma };
-}
-
-// ---------- Recortar ----------
 
 /** Cuánto se mete el recorte (fracción del ancho) para no llevarse piel ni fondo. */
-const MARGEN = 0.06;
-
-export function trazoUna(forma: Forma, proporcion: number, ancho: number): Path2D {
-  const c = contornoDe(forma, ancho, proporcion);
-  const p = new Path2D();
-  const pasos = 60;
-  for (let i = 0; i <= pasos; i++) {
-    const y = (i / pasos) * c.largo;
-    p.lineTo(c.medioAncho(y), -y);
-  }
-  for (let i = pasos; i >= 0; i--) {
-    const y = (i / pasos) * c.largo;
-    p.lineTo(-c.medioAncho(y), -y);
-  }
-  p.closePath();
-  return p;
-}
+const ORILLA = 0.045;
+/** Lo más que se recorta de un lado si ahí todavía se ve piel. */
+const ORILLA_MAXIMA = 0.2;
+/** Del lado de la cutícula suele colarse más. */
+const CUTICULA_MAXIMA = 0.32;
+const PX_POR_MM = 16;
 
 /**
- * Dedo del que se toma la uña cuando la propia no se ve. El anular va al final: es donde
- * suele ir la uña distinta, y las demás llevan la de base.
+ * Pasa la uña de la foto a la medida del dedo: se endereza y cada renglón se estira de orilla
+ * a orilla, así la forma queda perfecta y no se cuela nada de piel.
  */
-export function fuenteDe(recortes: Recortes, dedo: Dedo): Dedo {
-  if (recortes[dedo].visible) return dedo;
-  const orden: readonly Dedo[] = ['medio', 'indice', 'menique', 'pulgar', 'anular'];
-  return orden.find((d) => recortes[d].visible) ?? dedo;
-}
-
-/** Las uñas de una misma mano se ven parejas: se usa la proporción de en medio. */
-export function proporcionComun(recortes: Recortes): number {
-  const lista = DEDOS.filter((d) => recortes[d.valor].visible)
-    .map((d) => recortes[d.valor].proporcion)
-    .sort((a, b) => a - b);
-  return lista.length ? lista[Math.floor(lista.length / 2)] : 1.6;
-}
-
-/** Recorta las uñas de la foto como calcas, con las mismas medidas que las del probador. */
-export function calcasDeFoto(
+function recortar(
   foto: HTMLCanvasElement,
-  recortes: Recortes,
+  u: Una,
+  dedo: Dedo,
   forma: Forma,
-  pxPorMm = 16,
-): Record<Dedo, Calca> {
-  const proporcion = proporcionComun(recortes);
-  return porDedo((dedo) => {
-    const r = recortes[fuenteDe(recortes, dedo)];
-    const ancho = MEDIDAS[dedo].ancho;
-    const largo = ancho * proporcion;
-    const margen = ancho * 0.1;
-    const lienzo = document.createElement('canvas');
-    lienzo.width = Math.round((ancho + margen * 2) * pxPorMm);
-    lienzo.height = Math.round((largo + margen * 2) * pxPorMm);
-    const origenX = (ancho / 2 + margen) * pxPorMm;
-    const origenY = (largo + margen) * pxPorMm;
+  proporcion: number,
+): Calca {
+  const ancho = MEDIDAS[dedo].ancho;
+  const largo = ancho * proporcion;
+  const margen = ancho * 0.1;
+  const lienzo = document.createElement('canvas');
+  lienzo.width = Math.round((ancho + margen * 2) * PX_POR_MM);
+  lienzo.height = Math.round((largo + margen * 2) * PX_POR_MM);
+  const origenX = (ancho / 2 + margen) * PX_POR_MM;
+  const origenY = (largo + margen) * PX_POR_MM;
 
-    const ctx = lienzo.getContext('2d')!;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.translate(origenX, origenY);
-    ctx.clip(trazoUna(forma, proporcion, ancho * pxPorMm));
-    // De la foto a la uña: se endereza, se lleva a su tamaño y se agranda un poco (MARGEN).
-    const sx = ((ancho * pxPorMm) / r.ancho) * (1 + MARGEN * 2);
-    const sy = ((largo * pxPorMm) / (r.ancho * r.proporcion)) * (1 + MARGEN * 2);
-    ctx.translate(0, largo * pxPorMm * MARGEN);
-    ctx.scale(sx, sy);
-    ctx.rotate(-r.angulo);
-    ctx.translate(-r.x, -r.y);
-    ctx.drawImage(foto, 0, 0);
-    return { lienzo, pxPorMm, origenX, origenY, ancho, largo };
-  });
+  // Uña derecha, con la punta arriba, a un tamaño parecido al final y con algo de piel.
+  const w = Math.round(ancho * PX_POR_MM * 1.6);
+  const h = Math.round(largo * PX_POR_MM);
+  const derecha = document.createElement('canvas');
+  derecha.width = w;
+  derecha.height = h;
+  const d = derecha.getContext('2d', { willReadFrequently: true })!;
+  d.imageSmoothingQuality = 'high';
+  d.translate(w / 2, h / 2);
+  d.scale((ancho * PX_POR_MM) / u.ancho, h / u.largo);
+  d.rotate(-u.angulo);
+  d.translate(-u.x, -u.y);
+  d.drawImage(foto, 0, 0);
+  const o = orillas(d.getImageData(0, 0, w, h), u, ancho * PX_POR_MM);
+
+  const ctx = lienzo.getContext('2d')!;
+  ctx.imageSmoothingQuality = 'high';
+  const c = contornoDe(forma, ancho, proporcion);
+  for (let y = 0; y < h; y++) {
+    const t = (y + 0.5) / h;
+    const medio = c.medioAncho(t * largo) * PX_POR_MM;
+    if (medio < 0.5) continue;
+    const ts = o.cuticula + t * (1 - o.cuticula - o.punta);
+    const izq = w / 2 + (en(u.izquierda, ts) + o.izquierda) * ancho * PX_POR_MM;
+    const der = w / 2 + (en(u.derecha, ts) - o.derecha) * ancho * PX_POR_MM;
+    if (der - izq < 1) continue;
+    ctx.drawImage(
+      derecha,
+      izq,
+      Math.min(h - 1, Math.max(0, h * (1 - ts) - 0.5)),
+      der - izq,
+      1,
+      origenX - medio,
+      origenY - y - 1,
+      medio * 2,
+      1.6,
+    );
+  }
+  return { lienzo, pxPorMm: PX_POR_MM, origenX, origenY, ancho, largo };
+}
+
+interface Orillas {
+  izquierda: number;
+  derecha: number;
+  cuticula: number;
+  punta: number;
+}
+
+type Color = readonly [number, number, number];
+
+/**
+ * Cuánto hay que meterse de cada lado: si la uña es de otro color que la piel y en la orilla
+ * todavía hay piel, se recorta un poco más. En uñas nude no se nota, y se deja como está.
+ */
+function orillas(img: ImageData, u: Una, anchoPx: number): Orillas {
+  const { data, width: w, height: h } = img;
+  const enUna = (x: number, t: number): Color => {
+    const i = Math.min(w - 1, Math.max(0, Math.round(w / 2 + x * anchoPx)));
+    const j = Math.min(h - 1, Math.max(0, Math.round((1 - t) * h)));
+    const p = (j * w + i) * 4;
+    return [data[p], data[p + 1], data[p + 2]];
+  };
+  const serie = (desde: number, hasta: number, n = 9) =>
+    Array.from({ length: n }, (_, i) => desde + ((hasta - desde) * i) / (n - 1));
+
+  // Piel: a los lados de la mitad de la cutícula. Uña: el centro.
+  const piel = colorMedio(
+    serie(0.12, 0.45).flatMap((t) => [
+      enUna(en(u.izquierda, t) - 0.13, t),
+      enUna(en(u.derecha, t) + 0.13, t),
+    ]),
+  );
+  const centro = serie(0.25, 0.8).flatMap((t) => serie(-0.2, 0.2, 5).map((x) => enUna(x, t)));
+  const dedo = colorMedio(serie(-0.2, 0.2).map((x) => enUna(x, 0.01)));
+  const fija = { izquierda: ORILLA, derecha: ORILLA, cuticula: ORILLA, punta: ORILLA };
+  if (centro.filter((c) => lejos(c, piel) < 70).length > centro.length * 0.25) return fija;
+
+  const recorrer = (puntos: (m: number) => Color[], maxima = ORILLA_MAXIMA, otra = piel) => {
+    let m = ORILLA;
+    while (m < maxima) {
+      const colores = puntos(m);
+      const conPiel = colores.filter((c) => Math.min(lejos(c, piel), lejos(c, otra)) < 55);
+      if (conPiel.length < colores.length * 0.4) break;
+      m += 0.015;
+    }
+    return m;
+  };
+  const alto = serie(0.2, 0.75);
+  const lado = serie(-0.2, 0.2);
+  return {
+    izquierda: recorrer((m) => alto.map((t) => enUna(en(u.izquierda, t) + m, t))),
+    derecha: recorrer((m) => alto.map((t) => enUna(en(u.derecha, t) - m, t))),
+    // La piel de la cutícula recibe otra luz: solo cuenta si tira a piel y no a esmalte.
+    cuticula: recorrer(
+      (m) => lado.map((x) => enUna(x, m)),
+      CUTICULA_MAXIMA,
+      lejos(dedo, piel) < 130 && lejos(dedo, colorMedio(centro)) > 90 ? dedo : piel,
+    ),
+    punta: recorrer((m) => lado.map((x) => enUna(x, 1 - m))),
+  };
+}
+
+const lejos = (a: Color, b: Color) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+function colorMedio(colores: readonly Color[]): Color {
+  const canal = (i: 0 | 1 | 2) =>
+    colores.map((c) => c[i]).sort((a, b) => a - b)[Math.floor(colores.length / 2)];
+  return [canal(0), canal(1), canal(2)];
+}
+
+function en(perfil: readonly number[], t: number): number {
+  const p = Math.min(RENGLONES - 1, Math.max(0, t * RENGLONES - 0.5));
+  const i = Math.min(RENGLONES - 2, Math.floor(p));
+  return perfil[i] + (perfil[i + 1] - perfil[i]) * (p - i);
 }

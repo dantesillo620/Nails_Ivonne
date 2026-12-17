@@ -1,5 +1,5 @@
-<section id="tu-foto" class="referencia" aria-labelledby="referencia-titulo">
-  @if (estado() !== 'listo') {
+<section #seccion id="tu-foto" class="referencia" aria-labelledby="referencia-titulo">
+  @if (estado() === 'inicio') {
     <div class="invitacion">
       <div>
         <h2 id="referencia-titulo">¿Ya traes tu diseño pensado?</h2>
@@ -8,7 +8,7 @@
           Ivonne con tu cita.
         </p>
       </div>
-      <label class="btn btn-primario subir" [class.ocupado]="estado() === 'trabajando'">
+      <label class="btn btn-primario subir">
         <svg
           viewBox="0 0 24 24"
           fill="none"
@@ -25,127 +25,65 @@
           type="file"
           accept="image/*"
           class="sr-only"
-          [disabled]="estado() === 'trabajando'"
+          (click)="adelantar()"
           (change)="elegirFoto($event)"
         />
       </label>
-      @if (estado() === 'trabajando') {
-        <p class="estado" role="status">{{ mensaje() }}</p>
-      }
       @if (error()) {
-        <p class="estado error" role="alert">{{ error() }}</p>
+        <p class="error" role="alert">{{ error() }}</p>
       }
     </div>
   } @else {
-    <header class="cabecera">
-      <h2 id="referencia-titulo">Las uñas de tu foto</h2>
-      <button type="button" class="enlace" (click)="quitarFoto()">Usar otra foto</button>
-    </header>
+    <div class="resultado">
+      <canvas #miniatura class="foto" role="img" aria-label="La foto que subiste"></canvas>
 
-    <p class="ayuda instruccion" role="status">
-      @if (!visibles()) {
-        <strong>Pasa tu dedo sobre una uña, de la cutícula a la punta.</strong> Con una basta: la
-        ponemos en todos tus dedos. Si se ve muy pequeña, acerca la foto primero.
-      } @else if (hallada()) {
-        ¿Alguna no quedó bien? <strong>Pasa tu dedo sobre ella, de la cutícula a la punta</strong>,
-        y se acomoda sola. También puedes tocarla para ajustarla.
-      } @else {
-        ¡Así! <strong>Si otra uña lleva algo distinto, pásale el dedo también.</strong> Toca una que
-        ya marcaste para ajustarla.
-      }
-    </p>
-
-    <div class="editor">
-      <div class="marco">
-        <canvas
-          #lienzo
-          tabindex="0"
-          role="img"
-          [attr.aria-label]="
-            'Foto del diseño con ' +
-            visibles() +
-            ' uñas marcadas. Con las flechas se mueve la uña del ' +
-            nombreDedo()
-          "
-          (pointerdown)="alPresionar($event)"
-          (pointermove)="alMover($event)"
-          (pointerup)="alSoltar($event)"
-          (pointercancel)="alSoltar($event)"
-          (keydown)="conTeclas($event)"
-        ></canvas>
-        <div class="zoom">
-          <button type="button" (click)="acercar(1.5)" aria-label="Acercar la foto">+</button>
-          <button type="button" (click)="acercar(1 / 1.5)" aria-label="Alejar la foto">−</button>
-        </div>
-      </div>
-
-      <div class="panel">
-        @if (visibles()) {
-          <div class="resultado">
-            <canvas #tira role="img" aria-label="Así quedaron las cinco uñas recortadas"></canvas>
-          </div>
-
-          <div class="dedos" role="radiogroup" aria-label="Uña que se ajusta">
-            @for (d of dedos; track d.valor) {
-              <button
-                type="button"
-                role="radio"
-                [class.copiada]="!recortes()![d.valor].visible"
-                [attr.aria-checked]="seleccion() === d.valor"
-                (click)="elegirDedo(d.valor)"
-              >
-                {{ d.nombre }}
-              </button>
-            }
-          </div>
-
-          @if (actual()?.visible) {
-            <label class="deslizador">
-              <span>Ancho de la uña del {{ nombreDedo() }}</span>
-              <input
-                type="range"
-                min="34"
-                max="125"
-                step="1"
-                [value]="anchoRelativo()"
-                (input)="cambiarAncho($event)"
-              />
-            </label>
-            <div class="secundarias">
-              <button type="button" class="enlace" (click)="voltear()">Voltearla</button>
-              @if (visibles() > 1) {
-                <button type="button" class="enlace" (click)="noSeVe()">Esta no se ve</button>
-              }
-              <button type="button" class="enlace" (click)="borrarTodas()">Marcarlas yo</button>
+      <div class="unas">
+        @switch (estado()) {
+          @case ('trabajando') {
+            <div role="status">
+              <h2 id="referencia-titulo">Buscando las uñas…</h2>
+              <p>La primera vez puede tardar un poco.</p>
             </div>
-          } @else {
-            <p class="ayuda">
-              El {{ nombreDedo() }} lleva la misma uña que el {{ nombreFuente() }}. Si en la foto
-              tiene otro diseño, pasa tu dedo sobre esa uña.
-            </p>
+            <span class="avance" aria-hidden="true"></span>
           }
+          @case ('listo') {
+            <div role="status">
+              <h2 id="referencia-titulo">¡Listas tus uñas!</h2>
+            </div>
+            <canvas
+              #tira
+              class="tira"
+              role="img"
+              aria-label="Las uñas de tu foto, una para cada dedo"
+            ></canvas>
+          }
+          @default {
+            <div role="status">
+              <h2 id="referencia-titulo">No distinguimos las uñas</h2>
+              <p>
+                Prueba con una foto donde se vean más de cerca. Si es la única que tienes, mándasela
+                a Ivonne con tu cita.
+              </p>
+            </div>
+          }
+        }
 
-          <div class="formas" role="radiogroup" aria-label="Forma de las uñas">
-            <span class="sub" aria-hidden="true">Forma</span>
-            @for (f of formas; track f.valor) {
-              <button
-                type="button"
-                role="radio"
-                [attr.aria-checked]="forma() === f.valor"
-                (click)="forma.set(f.valor)"
-              >
-                {{ f.nombre }}
+        @if (estado() !== 'trabajando') {
+          <div class="acciones">
+            @if (estado() === 'listo') {
+              <button type="button" class="btn btn-primario" (click)="probar.emit()">
+                Verlas en mi mano
               </button>
             }
+            <button type="button" class="btn btn-secundario" (click)="irAAgendar()">
+              Agendar con esta foto
+            </button>
+            <label class="enlace">
+              Usar otra foto
+              <input type="file" accept="image/*" class="sr-only" (change)="elegirFoto($event)" />
+            </label>
           </div>
-
-          <button type="button" class="btn btn-primario" (click)="probar.emit()">
-            Verlas en mi mano
-          </button>
         }
-        <button type="button" class="btn btn-secundario" (click)="irAAgendar()">
-          Agendar con esta foto
-        </button>
       </div>
     </div>
   }

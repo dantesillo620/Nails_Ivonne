@@ -1,0 +1,7 @@
+unas.onnx: red que encuentra uñas en una foto (YOLOv8s de segmentación, 640 px).
+
+Origen:   https://huggingface.co/mnemic/nails_seg_yolov8 (autor: mnemic)
+Licencia: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Datos:    https://universe.roboflow.com/personal-projects-jfbag/nails_segmentation
+Cambios:  convertida de PyTorch a ONNX, con los pesos guardados en 8 bits (24 MB -> 12 MB).
+Entrenada con Ultralytics YOLOv8 (https://github.com/ultralytics/ultralytics).

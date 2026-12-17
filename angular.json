@@ -30,6 +30,11 @@
                 "output": "mediapipe"
               },
               {
+                "glob": "ort-wasm-simd-threaded.wasm",
+                "input": "node_modules/onnxruntime-web/dist",
+                "output": "ort"
+              },
+              {
                 "glob": "**/*",
                 "input": "public",
                 "ignore": ["images/trabajos/*.jpeg", "images/trabajos/*.jpg", "images/brand/**"]

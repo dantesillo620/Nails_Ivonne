@@ -16,7 +16,8 @@
           "/*.css",
           "/*.js",
           "!/escena-*.js",
-          "!/deteccion-*.js"
+          "!/deteccion-*.js",
+          "!/modelo-*.js"
         ]
       }
     },
@@ -25,7 +26,7 @@
       "installMode": "lazy",
       "updateMode": "lazy",
       "resources": {
-        "files": ["/escena-*.js", "/deteccion-*.js"]
+        "files": ["/escena-*.js", "/deteccion-*.js", "/modelo-*.js"]
       }
     },
     {

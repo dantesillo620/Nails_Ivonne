@@ -1,76 +1,146 @@
 import { describe, expect, it } from 'vitest';
-import { DEDOS, type Forma } from '../opciones';
-import {
-  ajustarAlBorde,
-  borde,
-  fuenteDe,
-  proporcionComun,
-  puntaDe,
-  recorteAlCentro,
-  recorteDeTrazo,
-  type Parche,
-  type Recorte,
-} from './recorte';
 import { contornoDe } from '../contorno';
+import type { Forma } from '../opciones';
+import {
+  formaDe,
+  fuenteDe,
+  medirUna,
+  mejorMano,
+  orientar,
+  pistasDe,
+  repartir,
+  separar,
+  voltear,
+  type ColorEn,
+  type Mascara,
+  type Una,
+} from './unas';
 
-const LADO = 190;
+const LADO = 80;
 
-/** Dibuja una uña de un color sobre piel de otro. */
-function parcheCon(r: Recorte, forma: Forma): Parche {
-  const data = new Uint8ClampedArray(LADO * LADO * 4);
-  const c = contornoDe(forma, r.ancho, r.proporcion);
-  const cos = Math.cos(-r.angulo);
-  const sin = Math.sin(-r.angulo);
-  for (let y = 0; y < LADO; y++) {
-    for (let x = 0; x < LADO; x++) {
-      const dx = x - r.x;
-      const dy = y - r.y;
-      const lx = dx * cos - dy * sin;
-      const ly = -(dx * sin + dy * cos);
-      const dentro = ly >= 0 && ly <= c.largo && Math.abs(lx) <= c.medioAncho(ly);
-      data.set(dentro ? [140, 10, 50, 255] : [215, 170, 145, 255], (y * LADO + x) * 4);
+/** Máscara de una uña dibujada: positiva adentro y negativa afuera. */
+function mascaraDe(x: number, y: number, angulo: number, ancho: number, forma: Forma = 'almendra') {
+  const c = contornoDe(forma, ancho, 1.7);
+  const datos = new Float32Array(LADO * LADO).fill(-1);
+  for (let j = 0; j < LADO; j++) {
+    for (let i = 0; i < LADO; i++) {
+      const dx = i + 0.5 - x;
+      const dy = j + 0.5 - y;
+      const u = dx * Math.cos(angulo) + dy * Math.sin(angulo);
+      const v = dx * Math.sin(angulo) - dy * Math.cos(angulo) + c.largo / 2;
+      if (Math.abs(u) < c.medioAncho(v)) datos[j * LADO + i] = 1;
     }
   }
-  return { data, width: LADO, height: LADO, x0: 0, y0: 0, escala: 1, piel: [215, 170, 145] };
+  return { datos, ancho: LADO, alto: LADO } satisfies Mascara;
 }
 
-const base: Recorte = { x: 95, y: 130, angulo: 0.3, ancho: 40, proporcion: 1.7, visible: true };
+const TODA = { x0: 1, y0: 1, x1: LADO - 2, y1: LADO - 2 };
 
-describe('recorte de uñas de una foto', () => {
-  it('las normales del contorno apuntan hacia afuera', () => {
-    for (const p of borde('almendra', 1.6)) {
-      // El centro de la uña queda siempre del lado contrario a la normal.
-      expect(p.nx * p.x + p.ny * (p.y + 0.8)).toBeGreaterThan(0);
-    }
+const una = (x: number, y: number, angulo = 0, ancho = 20): Una => ({
+  x,
+  y,
+  angulo,
+  ancho,
+  largo: ancho * 1.7,
+  confianza: 0.9,
+  izquierda: new Array<number>(32).fill(-0.5),
+  derecha: new Array<number>(32).fill(0.5),
+});
+
+describe('uñas de una foto', () => {
+  it('mide el centro, el tamaño y el giro de una uña', () => {
+    const u = medirUna(mascaraDe(40, 38, 0.5, 20), TODA, 0.9)!;
+    expect(u.x).toBeCloseTo(40, 0);
+    expect(u.y).toBeCloseTo(38, 0);
+    expect(Math.abs(u.ancho - 20)).toBeLessThan(2);
+    expect(Math.abs(u.largo - 34)).toBeLessThan(2.5);
+    // De la máscara sola no se sabe cuál es la punta.
+    expect(Math.abs(Math.cos(u.angulo - 0.5))).toBeGreaterThan(0.99);
   });
 
-  it('encuentra el borde aunque el contorno empiece corrido', () => {
-    const parche = parcheCon(base, 'almendra');
-    const { recorte } = ajustarAlBorde(
-      parche,
-      { ...base, x: 101, y: 138, angulo: 0.18, ancho: 33, proporcion: 1.5 },
-      'almendra',
-    );
-    expect(Math.hypot(recorte.x - base.x, recorte.y - base.y)).toBeLessThan(5);
-    expect(Math.abs(recorte.ancho - base.ancho)).toBeLessThan(4);
-    expect(Math.abs(recorte.angulo - base.angulo)).toBeLessThan(0.1);
+  it('sin máscara no hay uña', () => {
+    const vacia = { datos: new Float32Array(LADO * LADO).fill(-1), ancho: LADO, alto: LADO };
+    expect(medirUna(vacia, TODA, 0.9)).toBeNull();
   });
 
-  it('un trazo de la cutícula a la punta define la uña', () => {
-    const r = recorteDeTrazo({ x: 10, y: 50 }, { x: 60, y: 50 }, 25);
-    expect(r.angulo).toBeCloseTo(Math.PI / 2);
-    expect(r.proporcion).toBeCloseTo(2);
-    expect(puntaDe(r).x).toBeCloseTo(60);
-    expect(puntaDe(r).y).toBeCloseTo(50);
+  it('separa dos uñas que se tocan', () => {
+    const a = mascaraDe(26, 40, 0, 20);
+    const b = mascaraDe(48, 40, 0, 20);
+    // La primera máscara se metió, con menos fuerza, en la uña de junto.
+    b.datos.forEach((v, k) => {
+      if (v > 0) a.datos[k] = Math.max(a.datos[k], 0.4);
+    });
+    const caja = (x: number) => ({ x0: x - 11, y0: 22, x1: x + 22, y1: 58 });
+    separar([a, b], [caja(26), caja(48)]);
+    expect(Math.abs(medirUna(a, caja(26), 0.9)!.ancho - 20)).toBeLessThan(2.5);
   });
 
-  it('con una sola uña marcada, los demás dedos la copian', () => {
-    const r = recorteAlCentro(800, 600);
-    for (const { valor } of DEDOS) expect(fuenteDe(r, valor)).toBe('medio');
-    expect(proporcionComun(r)).toBeCloseTo(1.6);
-    // Con el acento en el anular, los otros dedos siguen con la de base.
-    const conAcento = { ...r, anular: { ...r.medio } };
-    expect(fuenteDe(conAcento, 'menique')).toBe('medio');
-    expect(fuenteDe(conAcento, 'anular')).toBe('anular');
+  it('voltear dos veces deja la uña igual', () => {
+    const u = medirUna(mascaraDe(40, 40, 0.2, 20), TODA, 0.9)!;
+    const v = voltear(voltear(u));
+    expect(v.angulo).toBeCloseTo(u.angulo);
+    expect(v.izquierda).toEqual(u.izquierda);
+  });
+
+  it('la cutícula va del lado de la piel', () => {
+    // Dedo que viene de arriba: piel arriba de la uña y fondo oscuro abajo.
+    const color: ColorEn = (_, y) => (y < 40 ? [215, 165, 140] : [15, 15, 18]);
+    const [u] = orientar([una(40, 40)], color);
+    expect(Math.cos(u.angulo)).toBeCloseTo(-1);
+  });
+
+  it('manda la dirección del dedo aunque la piel diga otra cosa', () => {
+    const color: ColorEn = (_, y) => (y < 40 ? [215, 165, 140] : [15, 15, 18]);
+    const mano = Array.from({ length: 21 }, () => ({ x: 500, y: 500 }));
+    mano[11] = { x: 40, y: 60 };
+    mano[12] = { x: 40, y: 35 };
+    const [u] = orientar([una(40, 40)], color, pistasDe(mano));
+    expect(Math.cos(u.angulo)).toBeCloseTo(1);
+  });
+
+  it('de dos manos se queda con la que se ve mejor', () => {
+    const cerca = [0, 1, 2, 3].map((i) => una(30 + i * 26, 50, 0, 20));
+    const lejos = [0, 1, 2].map((i) => una(40 + i * 18, 400, Math.PI, 12));
+    expect(mejorMano([...lejos, ...cerca])).toHaveLength(4);
+  });
+
+  it('reparte los dedos y copia los que no se ven', () => {
+    // Del índice al meñique, sin pulgar; el meñique es el más angosto.
+    const mano = [una(0, 5, 0, 20), una(26, 0, 0, 21), una(52, 4, 0, 20), una(76, 14, 0, 15)];
+    const r = repartir(mano);
+    expect(r.indice?.x).toBe(0);
+    expect(r.medio?.x).toBe(26);
+    expect(r.anular?.x).toBe(52);
+    expect(r.menique?.x).toBe(76);
+    expect(r.pulgar).toBeUndefined();
+    expect(fuenteDe(r, 'pulgar').x).toBe(26);
+  });
+
+  it('un pulgar visto de lado no se usa', () => {
+    const mano = [
+      una(-60, 40, -1.1, 9),
+      una(0, 5, 0, 20),
+      una(26, 0, 0, 21),
+      una(52, 4, 0, 20),
+      una(76, 14, 0, 15),
+    ];
+    const r = repartir(mano);
+    expect(r.pulgar).toBeUndefined();
+    expect(r.menique?.x).toBe(76);
+  });
+
+  it('con una sola uña alcanza para las cinco', () => {
+    const r = repartir([una(10, 10)]);
+    expect(fuenteDe(r, 'menique').x).toBe(10);
+  });
+
+  it.each(['cuadrada', 'almendra', 'stiletto'] as const)('reconoce la forma %s', (forma) => {
+    const u = medirUna(mascaraDe(40, 40, 0, 30, forma), TODA, 0.9)!;
+    const c = contornoDe(forma, 30, 1.7);
+    // La máscara no dice cuál es la punta: se pone hacia arriba.
+    const arriba = Math.cos(u.angulo) > 0 ? u : voltear(u);
+    const r = formaDe([arriba]);
+    expect(r.forma).toBe(forma);
+    expect(Math.abs(r.proporcion - c.largo / 30)).toBeLessThan(0.15);
   });
 });
