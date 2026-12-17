@@ -36,6 +36,8 @@ import { prepararModelo, unasDeFoto, type UnasDeFoto } from './recorte';
 export class Referencia {
   /** Abre la primera foto adjunta a la cita (enlace "Probarla en mi mano" de la agenda). */
   readonly desdeCita = input(false);
+  /** PRUEBA: arma las uñas con código en vez de pegar la foto. */
+  readonly conCodigo = input(false);
   /** Las uñas de la foto, o null si no hay. */
   readonly unas = output<UnasDeFoto | null>();
   readonly probar = output<void>();
@@ -159,7 +161,7 @@ export class Referencia {
     try {
       const unas = await unasDeFoto(foto.lienzo);
       if (turno !== this.lectura) return;
-      this.recortadas.set(unas);
+      this.recortadas.set(unas && this.conCodigo() ? { ...unas, modo: 'codigo' } : unas);
       this.estado.set(unas ? 'listo' : 'sin-unas');
     } catch (e) {
       console.error('[referencia]', e);

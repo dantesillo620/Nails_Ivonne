@@ -20,6 +20,9 @@ export interface Esmalte {
   superficie: Pixeles;
   /** Qué tanto sobresale cada punto (0 a 1): piedras y figuras en 3D. */
   volumen: Float32Array;
+  /** Piedras y dorado (0 a 1), sin difuminar. */
+  piedra: Float32Array;
+  oro: Float32Array;
 }
 
 /** Aspereza del esmalte con brillo, sin nada encima. */
@@ -63,6 +66,8 @@ export function analizar(una: Pixeles, c: Contorno, pxPorMm: number): Esmalte {
   const cercaDeOro = difuminar(vivo, w, h, pxPorMm * 0.8);
 
   const volumen = new Float32Array(n);
+  const piedras = new Float32Array(n);
+  const oros = new Float32Array(n);
   const superficie = new Uint8ClampedArray(n * 4);
   for (let i = 0; i < n; i++) {
     const piedra = paso(0.34, 0.6, densidad[i]) * paso(0.07, 0.14, fuerza[i]);
@@ -71,6 +76,8 @@ export function analizar(una: Pixeles, c: Contorno, pxPorMm: number): Esmalte {
       paso(0.05, 0.11, fuerza[i]) *
       paso(0.02, 0.07, cercaDeOro[i]);
     volumen[i] = dentro[i] ? Math.max(piedra, oro * 0.5) : 0;
+    piedras[i] = dentro[i] ? piedra : 0;
+    oros[i] = dentro[i] ? oro : 0;
     // La foto ya trae los destellos de las piedras: solo el oro se vuelve metal de verdad.
     const metal = Math.max(oro * 0.7, piedra * 0.15);
     superficie[i * 4 + 1] = (ASPEREZA - 0.14 * Math.max(piedra, oro)) * 255;
@@ -83,6 +90,8 @@ export function analizar(una: Pixeles, c: Contorno, pxPorMm: number): Esmalte {
     relieve: { data: normales(luz, volumen, w, h, pxPorMm), width: w, height: h },
     superficie: { data: superficie, width: w, height: h },
     volumen: difuminar(volumen, w, h, pxPorMm * 0.22),
+    piedra: piedras,
+    oro: oros,
   };
 }
 

@@ -85,7 +85,8 @@
 
 .pasos {
   display: grid;
-  grid-template-columns: repeat(6, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   height: var(--pasos-h);
   border-bottom: 1px solid var(--linea);
   background: var(--marfil);

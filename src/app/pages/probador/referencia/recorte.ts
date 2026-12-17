@@ -2,6 +2,7 @@ import { MEDIDAS, contornoDe, type Contorno } from '../contorno';
 import type { Dedo, Forma } from '../opciones';
 import type { Calca } from '../retrato';
 import { analizar, type Esmalte } from './esmalte';
+import { leerReceta, type Receta } from './receta';
 import type { Region } from './modelo';
 import {
   RENGLONES,
@@ -20,6 +21,9 @@ export interface UnasDeFoto {
   calcas: Record<Dedo, Calca>;
   /** Lo necesario para armarlas en 3D. */
   esmaltes: Record<Dedo, Esmalte>;
+  /** Prueba: el mismo diseño hecho con código (ver receta.ts). */
+  recetas: Record<Dedo, Receta>;
+  modo?: 'foto' | 'codigo';
   /** Uñas que sí se vieron en la foto; las demás se copian de estas. */
   reparto: Partial<Record<Dedo, Una>>;
   forma: Forma;
@@ -66,7 +70,13 @@ export async function unasDeFoto(foto: HTMLCanvasElement): Promise<UnasDeFoto | 
   const esmaltes = Object.fromEntries(
     TODOS.map((d) => [d, esmalteDe(calcas[d], contornoDe(forma, MEDIDAS[d].ancho, proporcion))]),
   ) as Record<Dedo, Esmalte>;
-  return { calcas, esmaltes, reparto, forma, proporcion };
+  const recetas = Object.fromEntries(
+    TODOS.map((d) => [
+      d,
+      leerReceta(esmaltes[d], contornoDe(forma, MEDIDAS[d].ancho, proporcion), calcas[d].pxPorMm),
+    ]),
+  ) as Record<Dedo, Receta>;
+  return { calcas, esmaltes, recetas, reparto, forma, proporcion };
 }
 
 /** El recorte sin su margen, ya separado en color, relieve y metal. */

@@ -29,6 +29,7 @@ import {
 } from './opciones';
 import { pintar } from './pintura';
 import type { Esmalte, Pixeles } from './referencia/esmalte';
+import type { Receta, Rgb } from './referencia/receta';
 
 /**
  * Taller de uñas 3D: arma la malla, la pintura y el material de cada tip.
@@ -42,6 +43,9 @@ export interface Liberable {
 /** Uñas recortadas de la foto de la clienta, listas para armarse en 3D (ver recorte.ts). */
 export interface UnasFoto {
   esmaltes: Record<Dedo, Esmalte>;
+  /** Prueba: con `modo: 'codigo'` se arman con código y no con la foto. */
+  recetas?: Record<Dedo, Receta>;
+  modo?: 'foto' | 'codigo';
   forma: Forma;
   proporcion: number;
 }
@@ -197,6 +201,93 @@ function texturaDe(p: Pixeles, anisotropia: number): CanvasTexture {
   const t = new CanvasTexture(lienzo);
   t.anisotropy = anisotropia;
   return t;
+}
+
+const rgb = (c: Rgb) => `rgb(${c.map(Math.round).join(', ')})`;
+
+/** PRUEBA: pinta una receta de la foto (ver referencia/receta.ts). */
+function pintarReceta(
+  r: Receta,
+  c: Contorno,
+): { color: HTMLCanvasElement; metal: HTMLCanvasElement; relieve: HTMLCanvasElement | null } {
+  const { ancho: W, alto: H } = r;
+  const lienzo = () => {
+    const l = document.createElement('canvas');
+    l.width = W;
+    l.height = H;
+    return [l, l.getContext('2d')!] as const;
+  };
+  const [color, ctx] = lienzo();
+  const py = (t: number) => (1 - t) * H;
+  let relieve: HTMLCanvasElement | null = null;
+  if (r.glitter) {
+    const g = pintar(c, {
+      estilo: 'liso',
+      color: '#' + r.base.map((v) => Math.round(v).toString(16).padStart(2, '0')).join(''),
+      color2: '#ffffff',
+      metalico: false,
+      glitter: true,
+      semilla: 77,
+    });
+    ctx.drawImage(g.color, 0, 0, W, H);
+    relieve = g.relieve;
+  } else {
+    ctx.fillStyle = rgb(r.base);
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (r.tipo === 'ombre') {
+    const g = ctx.createLinearGradient(0, py(0.15), 0, py(0.9));
+    g.addColorStop(0, rgb(r.base).replace('rgb', 'rgba').replace(')', ', 0)'));
+    g.addColorStop(1, rgb(r.punta));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  } else if (r.tipo === 'frances') {
+    ctx.fillStyle = rgb(r.punta);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let i = 0; i <= 40; i++) {
+      const x = (i / 40) * 2 - 1;
+      ctx.lineTo((i / 40) * W, py(r.linea - 0.12 * (c.ancho / c.largo) * x * x));
+    }
+    ctx.lineTo(W, 0);
+    ctx.fill();
+  }
+  const capa = (alfa: (i: number) => number, tono: (i: number) => Rgb, en = ctx) => {
+    const img = en.createImageData(W, H);
+    for (let i = 0; i < W * H; i++) {
+      const a = alfa(i);
+      if (a <= 0) continue;
+      const t = tono(i);
+      img.data.set([t[0], t[1], t[2], Math.round(a * 255)], i * 4);
+    }
+    const [tmp, ttx] = lienzo();
+    ttx.putImageData(img, 0, 0);
+    en.drawImage(tmp, 0, 0);
+  };
+  if (r.dibujo) {
+    const { colores, indice } = r.dibujo;
+    capa(
+      (i) => (indice[i] ? 1 : 0),
+      (i) => colores[indice[i] - 1],
+    );
+  }
+  const [metal, mtx] = lienzo();
+  mtx.fillStyle = `rgb(0, ${Math.round(0.3 * 255)}, 0)`;
+  mtx.fillRect(0, 0, W, H);
+  if (r.oro) {
+    const oro = r.oro;
+    const ORO: Rgb = [214, 176, 98];
+    capa(
+      (i) => Math.min(1, oro[i] * 1.6),
+      () => ORO,
+    );
+    capa(
+      (i) => Math.min(1, oro[i] * 1.6),
+      () => [0, 30, 255],
+      mtx,
+    );
+  }
+  return { color, metal, relieve };
 }
 
 export function crearTaller(renderer: WebGLRenderer): Taller {
@@ -363,6 +454,58 @@ export function crearTaller(renderer: WebGLRenderer): Taller {
     });
   }
 
+  /** PRUEBA: la uña de la foto vuelta a hacer con código: colores planos, metal y piedras 3D. */
+  function construirReceta(grupo: Group, unas: UnasFoto, dedo: Dedo): Liberable[] {
+    const r = unas.recetas![dedo];
+    const c = contornoDe(unas.forma, MEDIDAS[dedo].ancho, unas.proporcion);
+    const geo = geometria(malla(c));
+    const { color, metal, relieve } = pintarReceta(r, c);
+    const mapa = new CanvasTexture(color);
+    mapa.colorSpace = SRGBColorSpace;
+    mapa.anisotropy = anisotropia;
+    const superficie = new CanvasTexture(metal);
+    const normales = relieve ? new CanvasTexture(relieve) : null;
+    const mat = new MeshPhysicalMaterial({
+      map: mapa,
+      side: DoubleSide,
+      metalness: 1,
+      roughness: 1,
+      metalnessMap: superficie,
+      roughnessMap: superficie,
+      clearcoat: 1,
+      clearcoatRoughness: 0.04,
+    });
+    if (normales) {
+      mat.normalMap = normales;
+      mat.normalScale = new Vector2(1.3, 1.3);
+    }
+    grupo.add(new Mesh(geo, [mat, reversoMat]));
+    const extra: Liberable[] = [];
+    for (const p of r.piedras) {
+      const z = c.altura(p.x, p.y);
+      let pieza: Mesh;
+      if (p.tipo === 'perla' || p.tipo === 'oro') {
+        pieza = new Mesh(esfera, p.tipo === 'perla' ? perlaMat : oroMat);
+        pieza.scale.set(p.r, p.r, p.r * 0.7);
+        pieza.position.set(p.x, p.y, z + p.r * 0.3);
+      } else {
+        let material = cristalMat;
+        if (p.tipo === 'gema') {
+          material = cristalMat.clone();
+          material.color = new Color(`rgb(${p.color.map(Math.round).join(',')})`);
+          material.emissive = material.color.clone();
+          Object.assign(material, { metalness: 0.5, emissiveIntensity: 0.25, iridescence: 0 });
+          extra.push(material);
+        }
+        pieza = new Mesh(facetas, material);
+        pieza.scale.set(p.r, p.r, p.r * 0.45);
+        pieza.position.set(p.x, p.y, z + p.r * 0.2);
+      }
+      grupo.add(pieza);
+    }
+    return [geo, mapa, superficie, mat, ...(normales ? [normales] : []), ...extra];
+  }
+
   /** La uña de la foto sobre una uña 3D, con su brillo y sus piedras en relieve. */
   function construirDeFoto(grupo: Group, unas: UnasFoto, dedo: Dedo): Liberable[] {
     const e = unas.esmaltes[dedo];
@@ -397,7 +540,11 @@ export function crearTaller(renderer: WebGLRenderer): Taller {
     ambiente,
     construir(grupo, diseno, dedo, indice) {
       grupo.clear();
-      if (esFoto(diseno)) return construirDeFoto(grupo, diseno, dedo);
+      if (esFoto(diseno)) {
+        return diseno.modo === 'codigo' && diseno.recetas
+          ? construirReceta(grupo, diseno, dedo)
+          : construirDeFoto(grupo, diseno, dedo);
+      }
       const c = contorno(diseno.forma, diseno.largo, dedo);
       const geo = geometria(malla(c));
 

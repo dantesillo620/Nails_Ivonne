@@ -57,7 +57,9 @@ const PASOS: readonly { valor: Paso; nombre: string }[] = [
   { valor: 'forma', nombre: 'Forma' },
   { valor: 'color', nombre: 'Color' },
   { valor: 'estilo', nombre: 'Estilo' },
-  { valor: 'combinar', nombre: 'Combinar' },
+  // Oculto por ahora (2026-12-17): se sentía revoltoso. Los diseños de Ideas conservan sus
+  // uñas distintas; para volver a mostrarlo basta con descomentar esta línea.
+  // { valor: 'combinar', nombre: 'Combinar' },
   { valor: 'piedras', nombre: 'Piedras' },
 ];
 
@@ -79,6 +81,8 @@ export default class Probador {
   protected readonly enVivo = this.ruta.snapshot.queryParamMap.get('en') === 'vivo';
   /** /disena?foto=cita: abre la foto que ya adjuntó en la agenda. */
   protected readonly fotoDeCita = this.ruta.snapshot.queryParamMap.get('foto') === 'cita';
+  /** PRUEBA: /disena?prueba=codigo arma las uñas de la foto con código (ver receta.ts). */
+  protected readonly conCodigo = this.ruta.snapshot.queryParamMap.get('prueba') === 'codigo';
   private readonly injector = inject(Injector);
   private readonly mano = viewChild.required(Mano);
   private readonly referencia = viewChild.required(Referencia);
