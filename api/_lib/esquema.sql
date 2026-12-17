@@ -56,6 +56,8 @@ create unique index if not exists citas_horario_activo on citas (fecha, hora) wh
 create index if not exists citas_estado_fecha on citas (estado, fecha);
 -- Diseño armado en el probador (/disena): forma, colores, estilo, acentos y pedrería.
 alter table citas add column if not exists probador jsonb;
+-- Fotos del diseño que ya trae pensado la clienta: [{"url", "ancho", "alto"}].
+alter table citas add column if not exists referencias jsonb;
 
 create table if not exists citas_trabajos (
   cita_id integer not null references citas (id) on delete cascade,

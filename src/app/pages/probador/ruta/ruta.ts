@@ -9,7 +9,7 @@ import {
 import { Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 
-type Seccion = 'disenar' | 'mano';
+type Seccion = 'tu-foto' | 'mano';
 
 /**
  * Barra fija del probador: la flecha para regresar a donde se estaba (el catálogo, la
@@ -55,10 +55,10 @@ export class RutaProbador {
 
   protected readonly volver = this.aDondeVolver();
   protected readonly pestanas: readonly { id: Seccion; nombre: string }[] = [
-    { id: 'disenar', nombre: 'Diseñar' },
+    { id: 'tu-foto', nombre: 'Diseñar' },
     { id: 'mano', nombre: 'En mi mano' },
   ];
-  protected readonly seccion = signal<Seccion>('disenar');
+  protected readonly seccion = signal<Seccion>('tu-foto');
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -69,7 +69,7 @@ export class RutaProbador {
         const mano = document.getElementById('mano');
         if (!mano) return;
         const enMano = mano.getBoundingClientRect().top < innerHeight * 0.45;
-        this.seccion.set(enMano ? 'mano' : 'disenar');
+        this.seccion.set(enMano ? 'mano' : 'tu-foto');
       };
       const alMover = () => (pendiente ||= requestAnimationFrame(medir));
       addEventListener('scroll', alMover, { passive: true });

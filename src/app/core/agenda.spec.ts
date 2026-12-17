@@ -129,4 +129,13 @@ describe('agenda', () => {
     expect(msg).not.toContain('Comentarios');
     expect(msg).not.toMatch(/confirmada|reservad/i);
   });
+
+  it('menciona las fotos del diseño que trae la clienta', () => {
+    const cita = { nombre: 'Ana', fecha: new Date(2026, 11, 21), hora: '16:00', disenos: [] };
+    const pedir = mensajeCita({ ...cita, nota: '', fotos: 1 });
+    expect(pedir).toContain('Te mando en este chat la foto');
+    expect(pedir).not.toContain('todavía no lo elijo');
+    expect(mensajeAvisoCita({ ...cita, id: 3, fotos: 2 })).toContain('van 2 fotos');
+    expect(mensajeAvisoCita({ ...cita, id: 3, fotos: 0, fotosFallidas: 1 })).toContain('en este chat');
+  });
 });

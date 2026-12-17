@@ -22,6 +22,8 @@ import { SeoTitleStrategy } from './core/seo/seo-title.strategy';
 
 /** Alto del encabezado fijo: las anclas (#trabajos, #contacto…) quedan debajo de él. */
 const ALTO_ENCABEZADO = 72;
+/** --ruta-h en styles.scss */
+const ALTO_RUTA = 56;
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -34,7 +36,13 @@ export const appConfig: ApplicationConfig = {
       withRouterConfig({ onSameUrlNavigation: 'reload' }),
       withComponentInputBinding(),
     ),
-    provideAppInitializer(() => inject(ViewportScroller).setOffset([0, ALTO_ENCABEZADO])),
+    // En el probador, la barra de regreso también tapa la parte de arriba.
+    provideAppInitializer(() =>
+      inject(ViewportScroller).setOffset(() => [
+        0,
+        ALTO_ENCABEZADO + (document.querySelector('.ruta-probador') ? ALTO_RUTA : 0),
+      ]),
+    ),
     { provide: TitleStrategy, useClass: SeoTitleStrategy },
     provideClientHydration(withEventReplay()),
     // App instalable y notificaciones del panel. Solo en el sitio compilado (no con `npm start`).

@@ -76,6 +76,19 @@
       }
     </dl>
     <p class="descripcion">{{ descripcion() }}</p>
+  } @else if (referencia(); as r) {
+    <figure class="foto">
+      <img
+        [src]="r.url"
+        [alt]="'Foto del diseño que quiere ' + cita().nombre"
+        [width]="r.ancho"
+        [height]="r.alto"
+      />
+      <figcaption>
+        Foto que mandó {{ cita().nombre }} ·
+        <a [href]="r.url" target="_blank" rel="noopener">Abrir la foto sola</a>
+      </figcaption>
+    </figure>
   } @else if (foto(); as f) {
     <figure class="foto">
       <img
@@ -92,8 +105,20 @@
     </figure>
   }
 
-  @if (cita().disenos.length + (diseno() ? 1 : 0) > 1) {
+  @if (opciones().length > 1) {
     <ul class="tira" aria-label="Diseños de la cita">
+      @for (r of cita().referencias; track r.url; let i = $index) {
+        <li>
+          <button
+            type="button"
+            class="miniatura"
+            [attr.aria-current]="referencia()?.url === r.url ? 'true' : null"
+            (click)="ver({ tipo: 'referencia', indice: i })"
+          >
+            <img [src]="r.url" [alt]="'Foto ' + (i + 1) + ' que mandó'" width="56" height="56" />
+          </button>
+        </li>
+      }
       @if (diseno()) {
         <li>
           <button

@@ -29,6 +29,8 @@ export interface SolicitudApartar {
   disenos: string[];
   /** Diseño armado en el probador (/disena), si lo hay. */
   probador?: object | null;
+  /** Fotos del diseño que ya trae la clienta (data URL). */
+  fotos?: readonly string[];
   /** Campo trampa: siempre vacío para personas. */
   sitio: string;
 }
@@ -38,6 +40,12 @@ export interface CitaPublica {
   fecha: string;
   hora: string;
   estado: string;
+}
+
+export interface RespuestaApartar {
+  cita: CitaPublica;
+  /** Fotos que no se pudieron guardar (la cita sí quedó apartada). */
+  fotosFallidas?: number;
 }
 
 /**
@@ -68,10 +76,7 @@ export class AgendaService {
     }
   }
 
-  async apartar(solicitud: SolicitudApartar): Promise<CitaPublica> {
-    const { cita } = await firstValueFrom(
-      this.http.post<{ cita: CitaPublica }>(`${SITE.api}/agenda/citas`, solicitud),
-    );
-    return cita;
+  apartar(solicitud: SolicitudApartar): Promise<RespuestaApartar> {
+    return firstValueFrom(this.http.post<RespuestaApartar>(`${SITE.api}/agenda/citas`, solicitud));
   }
 }

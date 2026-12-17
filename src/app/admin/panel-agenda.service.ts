@@ -21,6 +21,8 @@ export interface CitaPanel {
   disenos: { id: number; codigo: string; titulo: string; imagen: Imagen }[];
   /** Diseño armado en el probador (/disena): forma, colores, estilo… (se lee con leerDiseno). */
   probador: Record<string, string> | null;
+  /** Fotos del diseño que mandó la clienta. */
+  referencias: { url: string; ancho: number; alto: number }[];
   creada: string | null;
 }
 

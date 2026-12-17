@@ -23,11 +23,13 @@ import {
 } from '../../core/agenda';
 import { AgendaService } from '../../core/agenda.service';
 import { whatsappUrl } from '../../core/contacto';
+import { FotosCitaService } from '../../core/fotos-cita.service';
 import { SeleccionService } from '../../core/seleccion.service';
 import { SITE } from '../../core/site.config';
 import { Trabajo } from '../../data/trabajos';
 import { leerParaAgenda, type ParaAgenda } from '../../pages/probador/opciones';
 import { Reveal } from '../../shared/reveal';
+import { FotosCita } from './fotos-cita/fotos-cita';
 
 const fmtSemana = new Intl.DateTimeFormat('es-MX', { weekday: 'short' });
 const fmtMes = new Intl.DateTimeFormat('es-MX', { month: 'short' });
@@ -47,6 +49,8 @@ interface Apartada {
   hora: string;
   disenos: readonly Trabajo[];
   probador: string | null;
+  fotos: number;
+  fotosFallidas: number;
 }
 
 /**
@@ -60,7 +64,7 @@ interface Apartada {
  */
 @Component({
   selector: 'app-agenda',
-  imports: [RouterLink, Reveal],
+  imports: [RouterLink, Reveal, FotosCita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agenda.html',
   styleUrl: './agenda.scss',
@@ -68,6 +72,7 @@ interface Apartada {
 export class Agenda {
   protected readonly seleccion = inject(SeleccionService);
   private readonly agenda = inject(AgendaService);
+  private readonly fotosCita = inject(FotosCitaService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -86,6 +91,8 @@ export class Agenda {
   protected readonly probador = signal<ParaAgenda | null>(null);
   /** Imagen del diseño del probador: la foto del 3D o, si no hay, un dibujo en 2D. */
   protected readonly imagenProbador = signal<string | null>(null);
+  /** Fotos del diseño que ya trae pensado; se mandan al apartar. */
+  protected readonly fotos = this.fotosCita.fotos;
   /** Campo trampa para bots (oculto para las personas). */
   protected readonly sitio = signal('');
 
@@ -125,6 +132,7 @@ export class Agenda {
         disenos: this.seleccion.trabajos(),
         nota: this.nota(),
         probador: this.probador()?.descripcion ?? null,
+        fotos: this.fotos().length,
       }),
     );
   });
@@ -141,6 +149,7 @@ export class Agenda {
       this.semanas.set(generarSemanas(new Date()));
       this.recordarContacto();
       this.recibirProbador();
+      this.fotosCita.recuperar();
       void this.actualizarDisponibilidad();
 
       // Mientras la agenda está a la vista no hace falta la barra flotante.
@@ -215,8 +224,9 @@ export class Agenda {
 
     this.enviando.set(true);
     const disenos = this.seleccion.trabajos();
+    const fotos = this.fotos();
     try {
-      const cita = await this.agenda.apartar({
+      const { cita, fotosFallidas = 0 } = await this.agenda.apartar({
         nombre: this.nombre().trim(),
         telefono: this.telefono().trim(),
         fecha: d.clave,
@@ -224,6 +234,7 @@ export class Agenda {
         nota: this.nota().trim(),
         disenos: disenos.map((t) => t.id),
         probador: this.probador()?.diseno ?? null,
+        fotos,
         sitio: this.sitio(),
       });
       this.guardarContacto();
@@ -234,9 +245,12 @@ export class Agenda {
         hora: cita.hora,
         disenos,
         probador: this.probador()?.descripcion ?? null,
+        fotos: fotos.length - fotosFallidas,
+        fotosFallidas,
       });
       this.seleccion.vaciar();
       this.quitarProbador();
+      this.fotosCita.vaciar();
       this.nota.set('');
       this.dia.set(null);
       this.hora.set(null);

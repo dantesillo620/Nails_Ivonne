@@ -8,6 +8,27 @@
     </p>
   </header>
 
+  @if (calcasFoto()) {
+    <div class="dedos fuente" role="radiogroup" aria-label="Qué uñas probar">
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="usarFoto()"
+        (click)="usarFoto.set(true)"
+      >
+        Las de mi foto
+      </button>
+      <button
+        type="button"
+        role="radio"
+        [attr.aria-checked]="!usarFoto()"
+        (click)="usarFoto.set(false)"
+      >
+        El diseño armado
+      </button>
+    </div>
+  }
+
   <!-- El video de la cámara no se muestra: se dibuja en el lienzo junto con las uñas. -->
   <video #video class="video-oculto" playsinline muted aria-hidden="true"></video>
 
@@ -40,6 +61,9 @@
           </button>
           <button type="button" class="btn btn-secundario" (click)="cambiarCamara()">
             Cambiar cámara
+          </button>
+          <button type="button" class="enlace" (click)="agendar.emit()">
+            {{ deFoto() ? 'Agendar con mi foto' : 'Agendar con este diseño' }}
           </button>
           <button type="button" class="enlace" (click)="cerrarCamara()">Cerrar cámara</button>
         </div>
@@ -139,6 +163,9 @@
             </button>
           </div>
           <div class="secundarias">
+            <button type="button" class="enlace" (click)="agendar.emit()">
+              {{ deFoto() ? 'Agendar con mi foto' : 'Agendar con este diseño' }}
+            </button>
             <button type="button" class="enlace" (click)="restablecer()">Restablecer</button>
             <button type="button" class="enlace" (click)="otraFoto()">Empezar de nuevo</button>
           </div>
@@ -209,8 +236,8 @@
           <p class="error" role="alert">{{ mensaje() }}</p>
         }
         <p class="privacidad">
-          Tu foto y tu cámara se quedan en tu teléfono: nada se sube a internet. La primera vez se
-          descarga el detector de manos (unos 12 MB).
+          La foto de tu mano y tu cámara se quedan en tu teléfono: nada se sube a internet. La
+          primera vez se descarga el detector de manos (unos 12 MB).
         </p>
       </div>
     }

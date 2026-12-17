@@ -8,12 +8,15 @@ import {
   effect,
   inject,
   input,
+  model,
+  output,
   signal,
   untracked,
   viewChild,
 } from '@angular/core';
 import type { Seguidor } from '../deteccion';
 import type { Calca, Estudio } from '../escena';
+import { leerFoto, type Foto } from '../foto';
 import {
   SIN_AJUSTE,
   aplicar,
@@ -38,15 +41,6 @@ import {
 import { DEDOS, describir, type Dedo, type Diseno } from '../opciones';
 
 type Seleccion = Dedo | 'todas';
-
-/** Lado mayor de la foto con la que se trabaja (suficiente para verse bien y compartir). */
-const LADO_MAXIMO = 1600;
-
-interface Foto {
-  lienzo: HTMLCanvasElement;
-  ancho: number;
-  alto: number;
-}
 
 /** Tras este tiempo sin ver la mano en el video, las uñas se ocultan (ms). */
 const MANO_PERDIDA = 350;
@@ -76,6 +70,11 @@ export class Mano {
   readonly diseno = input.required<Diseno>();
   /** Llega desde el botón "En vivo" del catálogo: abre la cámara en cuanto carga. */
   readonly vivoAlAbrir = input(false);
+  /** Uñas recortadas de la foto que trae la clienta (ver Referencia). */
+  readonly calcasFoto = input<Record<Dedo, Calca> | null>(null);
+  /** Con foto, si se prueban sus uñas o las del diseño armado. */
+  readonly usarFoto = model(true);
+  readonly agendar = output<void>();
 
   private readonly lienzo = viewChild<ElementRef<HTMLCanvasElement>>('lienzo');
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
@@ -116,7 +115,11 @@ export class Mano {
   /** Cámara trasera para apuntar a la otra mano; la frontal se ve en espejo. */
   protected readonly camara = signal<'environment' | 'user'>('environment');
   protected readonly manoVisible = signal(false);
-  protected readonly describirDiseno = computed(() => describir(this.diseno()));
+  /** Las uñas de la foto, si es lo que se está probando. */
+  protected readonly deFoto = computed(() => (this.usarFoto() ? this.calcasFoto() : null));
+  protected readonly describirDiseno = computed(() =>
+    this.deFoto() ? 'Las uñas de la foto que subiste.' : describir(this.diseno()),
+  );
 
   private estudio: Estudio | null = null;
   private arrastre: { dedo: Dedo; desde: Punto; inicio: Ajuste } | null = null;
@@ -157,11 +160,10 @@ export class Mano {
 
     // Las calcas se rehacen cuando cambia el diseño (si ya hay foto o cámara).
     effect(() => {
-      const d = this.diseno();
+      this.diseno();
+      this.deFoto();
       if (!this.foto() && this.estado() !== 'camara') return;
-      untracked(() => {
-        if (this.estudio) this.calcas.set(this.estudio.calcas(d));
-      });
+      untracked(() => void this.prepararCalcas().catch((e) => console.error('[mano]', e)));
     });
 
     // Se redibuja con cualquier cambio.
@@ -197,12 +199,7 @@ export class Mano {
     try {
       const foto = await leerFoto(archivo);
       this.mensaje.set('Buscando tu mano…');
-      const [{ crearEstudio }, puntos] = await Promise.all([
-        import('../escena'),
-        this.detectar(foto.lienzo),
-      ]);
-      this.estudio ??= crearEstudio();
-      this.calcas.set(this.estudio.calcas(this.diseno()));
+      const [puntos] = await Promise.all([this.detectar(foto.lienzo), this.prepararCalcas()]);
       if (puntos) {
         const base = colocarEnMano(puntos);
         this.base.set(base);
@@ -226,6 +223,21 @@ export class Mano {
         'No pudimos preparar la vista en este teléfono. Intenta con otra foto o desde otro navegador.',
       );
     }
+  }
+
+  /** Las uñas que se pegan: recortadas de la foto o pintadas con el diseño armado (en 3D). */
+  private async prepararCalcas(): Promise<void> {
+    const deFoto = this.deFoto();
+    if (deFoto) {
+      this.calcas.set(deFoto);
+      return;
+    }
+    if (!this.estudio) {
+      const { crearEstudio } = await import('../escena');
+      this.estudio ??= crearEstudio();
+    }
+    // Mientras se descargaba el 3D pudo elegir las de su foto.
+    this.calcas.set(this.deFoto() ?? this.estudio.calcas(this.diseno()));
   }
 
   /** Si el detector no carga (sin internet, navegador viejo), se sigue sin él. */
@@ -270,20 +282,24 @@ export class Mano {
 
   // ---------- Cámara en vivo ----------
 
+  /** Desde fuera ("Verlas en mi mano"): enciende la cámara si no hay ya una foto o video. */
+  abrir(): void {
+    const e = this.estado();
+    if (this.hayCamara() && (e === 'inicio' || e === 'error')) void this.abrirCamara();
+  }
+
   protected async abrirCamara(): Promise<void> {
     this.estado.set('trabajando');
     this.mensaje.set('Encendiendo la cámara…');
     this.aviso.set('');
     try {
-      const [{ crearEstudio }, { crearSeguidor }] = await Promise.all([
-        import('../escena'),
+      const [{ crearSeguidor }] = await Promise.all([
         import('../deteccion'),
+        this.prepararCalcas(),
       ]);
       await this.encender();
       this.mensaje.set('Preparando el detector de manos…');
       this.seguidor ??= await crearSeguidor();
-      this.estudio ??= crearEstudio();
-      this.calcas.set(this.estudio.calcas(this.diseno()));
       this.estado.set('camara');
       this.cuadro = requestAnimationFrame(this.bucle);
     } catch (e) {
@@ -593,7 +609,10 @@ export class Mano {
     seleccion: Seleccion | null,
     tonos: Record<Dedo, Tono> | null,
   ): void {
+    const deFoto = !!this.deFoto();
     for (const { valor } of DEDOS) {
+      // Las uñas de una foto ya traen su propia luz: la de aquí se aplica a medias.
+      const tono = tonos && (deFoto ? mezclarTonos(TONO_NEUTRO, tonos[valor], 0.55) : tonos[valor]);
       const c = colocaciones[valor];
       const calca = calcas[valor];
       const s = c.pxPorMm / calca.pxPorMm;
@@ -607,7 +626,7 @@ export class Mano {
       ctx.shadowBlur = Math.max(2, c.pxPorMm * 0.8);
       ctx.shadowOffsetY = c.pxPorMm * 0.25;
       ctx.drawImage(
-        tonos ? this.calcaTenida(calca, tonos[valor]) : calca.lienzo,
+        tono ? this.calcaTenida(calca, tono) : calca.lienzo,
         -calca.origenX * s,
         -calca.origenY * s,
         calca.lienzo.width * s,
@@ -660,7 +679,10 @@ export class Mano {
     const archivo = await this.imagen();
     if (!archivo) return;
     try {
-      await navigator.share({ files: [archivo], text: describir(this.diseno()) });
+      await navigator.share({
+        files: [archivo],
+        text: this.deFoto() ? 'Las uñas que quiero' : describir(this.diseno()),
+      });
     } catch {
       /* la clienta cerró el menú de compartir */
     }
@@ -676,18 +698,4 @@ export class Mano {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
-}
-
-/** Lee la foto (respetando la orientación del teléfono) y la reduce si es muy grande. */
-async function leerFoto(archivo: File): Promise<Foto> {
-  const bitmap = await createImageBitmap(archivo, { imageOrientation: 'from-image' });
-  const escala = Math.min(1, LADO_MAXIMO / Math.max(bitmap.width, bitmap.height));
-  const ancho = Math.round(bitmap.width * escala);
-  const alto = Math.round(bitmap.height * escala);
-  const lienzo = document.createElement('canvas');
-  lienzo.width = ancho;
-  lienzo.height = alto;
-  lienzo.getContext('2d')!.drawImage(bitmap, 0, 0, ancho, alto);
-  bitmap.close();
-  return { lienzo, ancho, alto };
 }

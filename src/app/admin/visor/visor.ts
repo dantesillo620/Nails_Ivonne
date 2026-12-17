@@ -24,11 +24,12 @@ import {
 import type { Probador as Escena } from '../../pages/probador/escena';
 import type { CitaPanel } from '../panel-agenda.service';
 
-/** Qué se abre: el diseño del probador o una de las fotos del catálogo. */
-export type QueVer = { tipo: 'probador' } | { tipo: 'foto'; indice: number };
+/** Qué se abre: el diseño del probador, una foto del catálogo o una que mandó la clienta. */
+export type QueVer = { tipo: 'probador' } | { tipo: 'foto' | 'referencia'; indice: number };
 
 /**
- * Visor de los diseños de una cita en el panel: las fotos del catálogo en grande y el
+ * Visor de los diseños de una cita en el panel: las fotos (las que mandó la clienta y las
+ * del catálogo) en grande y el
  * diseño del probador en 3D (se puede girar y ver uña por uña). El 3D se descarga solo
  * al abrirlo.
  */
@@ -72,6 +73,16 @@ export class Visor {
     const v = this.viendo();
     return v.tipo === 'foto' ? (this.cita().disenos[v.indice] ?? null) : null;
   });
+
+  protected readonly referencia = computed(() => {
+    const v = this.viendo();
+    return v.tipo === 'referencia' ? (this.cita().referencias[v.indice] ?? null) : null;
+  });
+  protected readonly opciones = computed<QueVer[]>(() => [
+    ...this.cita().referencias.map((_, indice) => ({ tipo: 'referencia', indice }) as const),
+    ...(this.diseno() ? [{ tipo: 'probador' } as const] : []),
+    ...this.cita().disenos.map((_, indice) => ({ tipo: 'foto', indice }) as const),
+  ]);
 
   private escena: Escena | null = null;
 
@@ -125,16 +136,13 @@ export class Visor {
 
   /** Flechas del teclado o botones: recorre probador y fotos. */
   protected mover(paso: number): void {
-    const opciones: QueVer[] = [
-      ...(this.diseno() ? [{ tipo: 'probador' } as const] : []),
-      ...this.cita().disenos.map((_, indice) => ({ tipo: 'foto', indice }) as const),
-    ];
+    const opciones = this.opciones();
     if (opciones.length < 2) return;
     const v = this.viendo();
     const actual = opciones.findIndex(
       (o) =>
         o.tipo === v.tipo &&
-        (o.tipo === 'probador' || (v.tipo === 'foto' && o.indice === v.indice)),
+        (o.tipo === 'probador' || v.tipo === 'probador' || o.indice === v.indice),
     );
     this.viendo.set(opciones[(actual + paso + opciones.length) % opciones.length]);
   }

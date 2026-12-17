@@ -3,6 +3,7 @@ import { esDuplicado } from '../db';
 import { Agenda, formatoDia, formatoHora } from '../agenda';
 import { catalogoPublico, imagenCompartir, ruta, trabajoPublico, trabajoPublico1, trabajosPublicos } from '../catalogo';
 import { citaPublica, validarCita, validarProbador } from '../citas';
+import { guardarReferencia, MAX_REFERENCIAS, type Referencia } from '../fotos';
 import { ErrorHttp, json, noEncontrado, type Peticion } from '../http';
 import { claveLimite, cuenta, sumar } from '../limites';
 import { conMetas, leerShell } from '../pagina';
@@ -133,10 +134,11 @@ export async function disponibilidad(db: Db): Promise<Response> {
 
 /**
  * POST /agenda/citas con {nombre, telefono, fecha, hora, nota?, disenos?: ['NI-25', ...],
- * probador?: {forma, largo, color, ...}} (el diseño armado en /disena).
+ * probador?: {forma, largo, color, ...}, fotos?: ['data:image/jpeg;base64,...']}
+ * (el diseño armado en /disena y las fotos del diseño que ya trae pensado).
  * La cita queda pendiente hasta que Ivonne la confirme.
  *
- * Responde 201 con {cita}, o 422 con {message, errores, ocupado}: `ocupado` indica que
+ * Responde 201 con {cita, fotosFallidas}, o 422 con {message, errores, ocupado}: `ocupado` indica que
  * alguien más apartó ese horario y conviene volver a pedir la disponibilidad.
  *
  * No pide token CSRF: no hay sesión que proteger y cualquiera puede pedir una cita. Para
@@ -187,8 +189,32 @@ export async function crearCita(db: Db, p: Peticion): Promise<Response> {
   }
 
   await sumar(db, clave, 60 * 60);
-  await avisarAIvonne(db, cita.id, datos.nombre, cita.fecha, cita.hora, ids.length, !!probador);
-  return json({ cita: citaPublica(cita) }, 201);
+  const { guardadas, fallidas } = await guardarFotos(db, cita.id, d['fotos']);
+  await avisarAIvonne(db, cita.id, datos.nombre, cita.fecha, cita.hora, ids.length, !!probador, guardadas);
+  return json({ cita: citaPublica(cita), fotosFallidas: fallidas }, 201);
+}
+
+/**
+ * Las fotos se guardan después de apartar el horario: si una falla, la clienta no pierde su
+ * cita y la página le sugiere mandarla por WhatsApp.
+ */
+async function guardarFotos(db: Db, citaId: number, fotos: unknown): Promise<{ guardadas: number; fallidas: number }> {
+  if (!Array.isArray(fotos) || fotos.length === 0) return { guardadas: 0, fallidas: 0 };
+  const lista = fotos.slice(0, MAX_REFERENCIAS);
+  const resultados = await Promise.allSettled(lista.map(async (f) => guardarReferencia(String(f))));
+  const referencias: Referencia[] = [];
+  for (const r of resultados) {
+    if (r.status === 'fulfilled') referencias.push(r.value);
+    else console.error(`Foto de la cita ${citaId}:`, r.reason);
+  }
+  if (referencias.length === 0) return { guardadas: 0, fallidas: lista.length };
+  try {
+    await db.query('update citas set referencias = $1 where id = $2', [JSON.stringify(referencias), citaId]);
+  } catch (e) {
+    console.error(`Fotos de la cita ${citaId}:`, e);
+    return { guardadas: 0, fallidas: lista.length };
+  }
+  return { guardadas: referencias.length, fallidas: lista.length - referencias.length };
 }
 
 /** Notificación a los dispositivos del panel. Si falla, la cita ya quedó guardada igual. */
@@ -200,10 +226,12 @@ async function avisarAIvonne(
   hora: string,
   disenos: number,
   probador: boolean,
+  fotos: number,
 ) {
   let cuerpo = `${nombre} · ${formatoDia(fecha)}, ${formatoHora(hora)}`;
   if (disenos > 0) cuerpo += disenos === 1 ? ' · 1 diseño' : ` · ${disenos} diseños`;
   if (probador) cuerpo += ' · diseño del probador';
+  if (fotos > 0) cuerpo += fotos === 1 ? ' · trae foto de su diseño' : ` · trae ${fotos} fotos de su diseño`;
   await avisarATodos(db, notificacion('Nueva cita por confirmar', cuerpo, `/admin?semana=${fecha}`, `cita-${id}`));
 }
 

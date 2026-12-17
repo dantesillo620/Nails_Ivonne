@@ -191,6 +191,10 @@
   }
 }
 
+.fuente {
+  margin-top: 1.25rem;
+}
+
 .deslizador {
   display: grid;
   gap: 0.35rem;
@@ -222,7 +226,8 @@
 
 .secundarias {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
 }
 
 .enlace {

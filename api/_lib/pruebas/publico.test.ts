@@ -1,5 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import sharp from 'sharp';
 import type { Db } from '../db';
+import { almacenBlob, usarAlmacen } from '../fotos';
 import { usarShell } from '../pagina';
 import { usarEnvio } from '../push';
 import { baseDePrueba, Navegador, proximo } from './ayuda';
@@ -104,6 +106,77 @@ describe('agenda pública', () => {
       title: 'Nueva cita por confirmar',
       body: expect.stringContaining('Ana López · lunes'),
     });
+  });
+
+  it('guarda las fotos del diseño que trae la clienta y solo el panel las ve', async () => {
+    const guardados = new Map<string, Buffer>();
+    usarAlmacen({
+      guardar: async (ruta, datos) => {
+        guardados.set(ruta, datos);
+        return `https://blob.test/${ruta}`;
+      },
+      borrar: async () => undefined,
+      esPropia: () => false,
+    });
+    usarEnvio(async (_s, payload) => {
+      enviados.push(payload);
+      return 201;
+    });
+    await db.query(
+      `insert into push_suscripciones (usuario_id, endpoint, p256dh, auth) values ((select id from usuarios limit 1), 'https://push.test/f', 'x', 'y')`,
+    );
+    try {
+      const jpg = await sharp({ create: { width: 2000, height: 1000, channels: 3, background: '#c06' } })
+        .withExif({ IFD0: { Make: 'Teléfono' } })
+        .jpeg()
+        .toBuffer();
+      const foto = `data:image/jpeg;base64,${jpg.toString('base64')}`;
+      const r = await pedir(new Navegador(db), { fotos: [foto, 'data:text/html;base64,PGI+', foto, foto] });
+      expect(r.status).toBe(201);
+      // Máximo 3: la inválida se descarta sin perder la cita y la cuarta ni se mira.
+      expect(r.datos['fotosFallidas']).toBe(1);
+      expect(JSON.stringify(r.datos)).not.toContain('blob.test');
+      expect(guardados.size).toBe(2);
+      const [ruta, datos] = [...guardados][0]!;
+      expect(ruta).toMatch(/^referencias\/[0-9a-f-]{36}\.webp$/);
+      const meta = await sharp(datos).metadata();
+      expect(meta).toMatchObject({ format: 'webp', width: 1280, height: 640 });
+      expect(meta.exif).toBeUndefined();
+      expect(JSON.parse(enviados[0]!).notification.body).toContain('trae 2 fotos de su diseño');
+
+      const panel = new Navegador(db);
+      await panel.entrar();
+      const semana = await panel.json('GET', `/admin/agenda?semana=${lunes}`);
+      // Las dos se procesan a la vez y cualquiera puede guardarse primero: se comparan sin orden.
+      const referencias = semana.datos['citas'][0].referencias as { url: string }[];
+      expect(referencias.map((x) => x.url).sort()).toEqual(
+        [...guardados.keys()].map((k) => `https://blob.test/${k}`).sort(),
+      );
+      for (const x of referencias) expect(x).toMatchObject({ ancho: 1280, alto: 640 });
+    } finally {
+      usarAlmacen(almacenBlob);
+    }
+  });
+
+  it('si falla el guardado de la foto, la cita queda apartada', async () => {
+    usarAlmacen({
+      guardar: async () => {
+        throw new Error('sin espacio');
+      },
+      borrar: async () => undefined,
+      esPropia: () => false,
+    });
+    try {
+      const png = await sharp({ create: { width: 50, height: 50, channels: 3, background: '#fff' } })
+        .png()
+        .toBuffer();
+      const r = await pedir(new Navegador(db), { fotos: [`data:image/png;base64,${png.toString('base64')}`] });
+      expect(r.status).toBe(201);
+      expect(r.datos['fotosFallidas']).toBe(1);
+      expect((await db.query('select 1 from citas where referencias is null')).length).toBe(1);
+    } finally {
+      usarAlmacen(almacenBlob);
+    }
   });
 
   it('guarda el diseño del probador limpio y lo anuncia', async () => {

@@ -27,6 +27,16 @@
         <p class="confirmacion-texto">
           Tu horario quedó apartado. Ivonne revisa tu solicitud y te confirma por WhatsApp.
         </p>
+        @if (a.fotosFallidas) {
+          <p class="confirmacion-texto">
+            <strong>{{
+              a.fotosFallidas === 1
+                ? 'Una foto no se pudo guardar.'
+                : 'Las fotos no se pudieron guardar.'
+            }}</strong>
+            Mándasela a Ivonne por WhatsApp para que vea tu diseño.
+          </p>
+        }
         @if (urlAviso(); as u) {
           <a class="btn btn-claro" [href]="u" target="_blank" rel="noopener">
             <svg
@@ -133,6 +143,12 @@
               <span class="opcional">(opcional)</span>
             </legend>
 
+            @if (modo() !== 'whatsapp') {
+              <app-fotos-cita />
+            } @else if (fotos().length) {
+              <p class="ayuda">Manda la foto de tu diseño en el chat de WhatsApp que se abre.</p>
+            }
+
             @if (probador(); as p) {
               <div class="del-probador">
                 @if (imagenProbador(); as img) {
@@ -189,8 +205,11 @@
                 }
               </ul>
               <a class="enlace" routerLink="/" fragment="catalogo">Elegir otro diseño</a>
-            } @else if (!probador()) {
+            } @else if (!probador() && !fotos().length) {
               <p class="ayuda">
+                @if (modo() !== 'whatsapp') {
+                  ¿Todavía no?
+                }
                 Toca el <span class="mas" aria-hidden="true">+</span
                 ><span class="sr-only">botón Elegir</span>
                 en las fotos del catálogo para agregarlas aquí, arma el tuyo en el probador, o

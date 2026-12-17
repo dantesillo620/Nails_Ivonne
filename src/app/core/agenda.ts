@@ -146,6 +146,8 @@ export interface SolicitudCita {
   nota: string;
   /** Descripción del diseño armado en el probador. */
   probador?: string | null;
+  /** Fotos del diseño que trae; por WhatsApp no se pueden adjuntar solas. */
+  fotos?: number;
 }
 
 /** Mensaje de WhatsApp para pedir la cita. No afirma que la cita quedó confirmada. */
@@ -155,15 +157,16 @@ export function mensajeCita(s: SolicitudCita): string {
   if (nombre) lineas.push(`Nombre: ${nombre}`);
   lineas.push(`Día: ${formatoDia(s.fecha)}`, `Hora: ${formatoHora(s.hora)}`, '');
 
-  if (s.disenos.length === 0 && !s.probador) {
+  if (s.disenos.length === 0 && !s.probador && !s.fotos) {
     lineas.push('Diseño: todavía no lo elijo.');
   } else if (s.disenos.length === 0) {
-    // Solo el diseño del probador (va abajo).
+    // Solo el diseño del probador o la foto (van abajo).
   } else {
     lineas.push(s.disenos.length === 1 ? 'Diseño que me gustó:' : 'Diseños que me gustaron:');
     for (const t of s.disenos) lineas.push(`• ${t.titulo} (${t.id})`, urlDiseno(t.id));
   }
   if (s.probador) lineas.push('', s.probador);
+  if (s.fotos) lineas.push('', 'Te mando en este chat la foto del diseño que quiero.');
 
   const nota = s.nota.trim();
   if (nota) lineas.push('', `Comentarios: ${nota}`);
@@ -178,6 +181,9 @@ export interface CitaApartada {
   hora: string;
   disenos: readonly Trabajo[];
   probador?: string | null;
+  /** Fotos del diseño guardadas con la cita, y las que no se pudieron guardar. */
+  fotos?: number;
+  fotosFallidas?: number;
 }
 
 /**
@@ -196,6 +202,15 @@ export function mensajeAvisoCita(c: CitaApartada): string {
     for (const t of c.disenos) lineas.push(`• ${t.titulo} (${t.id})`, urlDiseno(t.id));
   }
   if (c.probador) lineas.push('', c.probador);
+  if (c.fotos) {
+    lineas.push(
+      '',
+      c.fotos === 1
+        ? 'Con la cita va la foto del diseño que quiero.'
+        : `Con la cita van ${c.fotos} fotos del diseño que quiero.`,
+    );
+  }
+  if (c.fotosFallidas) lineas.push('', 'Te mando en este chat la foto del diseño que quiero.');
   lineas.push('', '¿Me confirmas, por favor?');
   return lineas.join('\n');
 }

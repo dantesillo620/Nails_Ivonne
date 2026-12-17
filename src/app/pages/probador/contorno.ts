@@ -58,8 +58,12 @@ const tapa = (t: number, exponente: number) =>
   t <= 0 ? 1 : t >= 1 ? 0 : Math.pow(1 - Math.pow(t, exponente), 1 / exponente);
 
 export function contorno(forma: Forma, largo: Largo, dedo: Dedo): Contorno {
-  const ancho = MEDIDAS[dedo].ancho;
-  const total = ancho * PROPORCION[largo];
+  return contornoDe(forma, MEDIDAS[dedo].ancho, PROPORCION[largo]);
+}
+
+/** Contorno con cualquier proporción de largo a ancho (para las uñas de una foto). */
+export function contornoDe(forma: Forma, ancho: number, proporcion: number): Contorno {
+  const total = ancho * proporcion;
   const p = PERFILES[forma];
   // La punta nunca ocupa más del 70 % del tip (un stiletto corto sigue siendo en pico).
   const punta = Math.min(p.punta * ancho, total * 0.7);

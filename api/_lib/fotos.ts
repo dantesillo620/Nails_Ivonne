@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import { del, put } from '@vercel/blob';
 
@@ -161,6 +162,40 @@ export async function procesarFoto(datos: Buffer, nombre: string, destino = alma
     imagen_alto: alto,
     imagen_anchos: anchos.join(','),
   };
+}
+
+/** Foto del diseño que la clienta adjunta a su cita. */
+export interface Referencia {
+  url: string;
+  ancho: number;
+  alto: number;
+}
+
+/** Fotos que se pueden adjuntar a una cita. */
+export const MAX_REFERENCIAS = 3;
+const LADO_REFERENCIA = 1280;
+
+/**
+ * Guarda una foto de referencia (data URL en base64). Se vuelve a codificar: así se pierden
+ * la ubicación y demás datos del teléfono, y solo se guarda algo que de verdad es una imagen.
+ * El nombre es al azar porque la dirección es pública: solo la conoce quien abre el panel.
+ * @throws FotoInvalida si no es una foto.
+ */
+export async function guardarReferencia(dataUrl: string, destino = almacen()): Promise<Referencia> {
+  const m = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
+  if (!m) throw new FotoInvalida('Ese archivo no es una foto JPG, PNG o WebP.');
+  let foto: { data: Buffer; info: sharp.OutputInfo };
+  try {
+    foto = await sharp(Buffer.from(m[1]!, 'base64'), { limitInputPixels: MAX_PIXELES })
+      .rotate()
+      .resize(LADO_REFERENCIA, LADO_REFERENCIA, { fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: CALIDAD })
+      .toBuffer({ resolveWithObject: true });
+  } catch {
+    throw new FotoInvalida('No se pudo leer la foto. Intenta con otra.');
+  }
+  const url = await destino.guardar(`referencias/${randomUUID()}.webp`, foto.data, 'image/webp');
+  return { url, ancho: foto.info.width, alto: foto.info.height };
 }
 
 /** Borra los archivos de una foto subida desde el panel. Las del repositorio no se tocan. */

@@ -41,6 +41,8 @@ import {
 import { muestra, silueta } from './vista-previa';
 import type { Probador as Escena } from './escena';
 import { Mano } from './mano/mano';
+import { Referencia } from './referencia/referencia';
+import type { Calca } from './retrato';
 import { RutaProbador } from './ruta/ruta';
 
 /** Diseño en curso, para no perderlo al recargar. */
@@ -50,7 +52,7 @@ export const CLAVE_PARA_AGENDA = 'nails-ivonne:probador';
 
 @Component({
   selector: 'app-probador',
-  imports: [Mano, RutaProbador],
+  imports: [Mano, Referencia, RutaProbador],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './probador.html',
   styleUrl: './probador.scss',
@@ -61,7 +63,14 @@ export default class Probador {
   private readonly catalogo = inject(CatalogoService);
   /** /disena?desde=ni-25&en=vivo: la cámara en vivo se abre sola con ese diseño. */
   protected readonly enVivo = this.ruta.snapshot.queryParamMap.get('en') === 'vivo';
+  /** /disena?foto=cita: abre la foto que ya adjuntó en la agenda. */
+  protected readonly fotoDeCita = this.ruta.snapshot.queryParamMap.get('foto') === 'cita';
   private readonly injector = inject(Injector);
+  private readonly mano = viewChild.required(Mano);
+  private readonly referencia = viewChild.required(Referencia);
+  /** Uñas recortadas de la foto del diseño que trae la clienta. */
+  protected readonly calcasFoto = signal<Record<Dedo, Calca> | null>(null);
+  protected readonly usarFoto = signal(true);
   private readonly lienzo = viewChild.required<ElementRef<HTMLCanvasElement>>('lienzo');
 
   protected readonly formas = FORMAS.map((f) => ({ ...f, silueta: silueta(f.valor) }));
@@ -226,7 +235,28 @@ export default class Probador {
     } catch {
       /* sin almacenamiento: se agenda sin el diseño */
     }
+    this.irAAgenda();
+  }
+
+  protected irAAgenda(): void {
     void this.router.navigate(['/'], { fragment: 'agenda' });
+  }
+
+  /** Desde "Pruébalo en tu mano": se agenda con lo que se está probando. */
+  protected agendarLoProbado(): void {
+    if (!this.calcasFoto() || !this.usarFoto()) {
+      this.agendar();
+      return;
+    }
+    this.referencia().adjuntar();
+    this.irAAgenda();
+  }
+
+  /** "Verlas en mi mano": baja a la cámara y la enciende con las uñas de la foto. */
+  protected probarFoto(): void {
+    this.usarFoto.set(true);
+    document.getElementById('mano')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    this.mano().abrir();
   }
 
   /** El enlace a la sección de la foto (la página no usa el ancla del router). */

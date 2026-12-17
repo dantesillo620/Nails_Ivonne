@@ -1,0 +1,51 @@
+@if (fotos().length) {
+  <ul aria-label="Fotos de tu diseño">
+    @for (f of fotos(); track f; let i = $index) {
+      <li>
+        <img [src]="f" [alt]="'Foto ' + (i + 1) + ' de tu diseño'" />
+        <button
+          type="button"
+          (click)="quitarFoto(i)"
+          [attr.aria-label]="'Quitar la foto ' + (i + 1)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 7l10 10M17 7L7 17" />
+          </svg>
+        </button>
+      </li>
+    }
+  </ul>
+}
+@if (fotos().length < maxFotos) {
+  <label class="subir-foto" [class.compacta]="fotos().length">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 16l5-5 4 4 3-3 6 5" stroke-linejoin="round" />
+      <circle cx="15.5" cy="8.5" r="1.5" />
+    </svg>
+    @if (fotos().length) {
+      <span>Agregar otra foto</span>
+    } @else {
+      <span>
+        <strong>¿Ya traes tu diseño? Sube la foto</strong>
+        <small>Le llega a Ivonne junto con tu cita.</small>
+      </span>
+    }
+    <input
+      type="file"
+      accept="image/*"
+      multiple
+      class="sr-only"
+      [disabled]="leyendoFoto()"
+      (change)="subirFotos($event)"
+    />
+  </label>
+}
+@if (fotos().length) {
+  <a class="enlace" routerLink="/disena" [queryParams]="{ foto: 'cita' }" fragment="tu-foto"
+    >Verla en mi mano</a
+  >
+}
+@if (errorFoto()) {
+  <p class="error-foto" role="alert">{{ errorFoto() }}</p>
+}

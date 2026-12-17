@@ -1,5 +1,6 @@
 import type { Db } from './db';
 import { anchos, type FilaTrabajo } from './catalogo';
+import type { Referencia } from './fotos';
 import { esFecha, hora, iso, texto } from './http';
 
 export const ESTADOS = ['pendiente', 'confirmada', 'cancelada'] as const;
@@ -14,6 +15,7 @@ export interface FilaCita {
   estado: Estado;
   nota: string | null;
   probador: Probador | null;
+  referencias: Referencia[] | null;
   created: unknown;
 }
 
@@ -51,7 +53,7 @@ export function validarProbador(v: unknown): Probador | null {
 
 export const SELECT_CITAS = `
   select c.id, c.nombre, c.telefono, to_char(c.fecha, 'YYYY-MM-DD') as fecha,
-         to_char(c.hora, 'HH24:MI') as hora, c.estado, c.nota, c.probador, c.created
+         to_char(c.hora, 'HH24:MI') as hora, c.estado, c.nota, c.probador, c.referencias, c.created
   from citas c`;
 
 /**
@@ -129,6 +131,7 @@ export function citaPanel(c: FilaCita, disenos: DisenoCita[] = []) {
     telefono: c.telefono,
     nota: c.nota,
     probador: c.probador ?? null,
+    referencias: c.referencias ?? [],
     disenos: disenos.map((t) => ({
       id: t.id,
       codigo: t.codigo,

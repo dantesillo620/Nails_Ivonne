@@ -41,9 +41,13 @@
     }
   </nav>
 
-  <p class="aviso" [class.es-error]="aviso()?.error" role="status" aria-live="polite">
-    {{ aviso()?.texto }}
-  </p>
+  <p
+    class="aviso"
+    [class.es-error]="aviso()?.error"
+    role="status"
+    aria-live="polite"
+    [textContent]="aviso()?.texto ?? ''"
+  ></p>
 
   @if (error()) {
     <div class="estado-error" role="alert">
@@ -118,8 +122,24 @@
                       {{ telefonoLegible(c.telefono) }}
                       <span class="sr-only">(escribirle por WhatsApp)</span>
                     </a>
-                    @if (c.disenos.length || c.probador) {
+                    @if (c.disenos.length || c.probador || c.referencias.length) {
                       <ul class="disenos" aria-label="Diseños que eligió">
+                        @for (r of c.referencias; track r.url; let i = $index) {
+                          <li>
+                            <button
+                              type="button"
+                              class="ver-diseno"
+                              (click)="abrirVisor(c, { tipo: 'referencia', indice: i })"
+                            >
+                              <img [src]="r.url" alt="" width="40" height="40" loading="lazy" />
+                              <span
+                                >Su foto<span class="sr-only">
+                                  {{ i + 1 }} del diseño que quiere (ver en grande)</span
+                                ></span
+                              >
+                            </button>
+                          </li>
+                        }
                         @if (c.probador) {
                           <li>
                             <button
