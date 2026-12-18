@@ -13,7 +13,9 @@ import { whatsappNumero } from '../../core/contacto';
   styleUrl: './site-footer.scss',
 })
 export class SiteFooter {
-  protected readonly nav = NAV.filter((item) => item.fragment !== 'agenda' || whatsappNumero() !== null);
+  protected readonly nav = NAV.filter(
+    (item) => item.fragment !== 'agenda' || whatsappNumero() !== null,
+  );
   protected readonly nombre = SITE.name;
   protected readonly anio = new Date().getFullYear();
   protected readonly whatsapp = whatsappUrl();

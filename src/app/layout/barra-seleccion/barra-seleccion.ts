@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChatService } from '../../core/chat.service';
 import { SeleccionService } from '../../core/seleccion.service';
 
 /** Aviso flotante con los diseños elegidos y acceso directo a la agenda. */
 @Component({
   selector: 'app-barra-seleccion',
-  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
@@ -16,12 +15,13 @@ import { SeleccionService } from '../../core/seleccion.service';
           }
         </ul>
         <p class="texto">
-          {{ seleccion.cantidad() }} {{ seleccion.cantidad() === 1 ? 'diseño elegido' : 'diseños elegidos' }}
+          {{ seleccion.cantidad() }}
+          {{ seleccion.cantidad() === 1 ? 'diseño elegido' : 'diseños elegidos' }}
         </p>
-        <a class="ir" routerLink="/" fragment="agenda">
+        <button type="button" class="ir" (click)="chat.abrir()" aria-haspopup="dialog">
           Agendar
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-        </a>
+        </button>
       </div>
     }
   `,
@@ -29,8 +29,9 @@ import { SeleccionService } from '../../core/seleccion.service';
 })
 export class BarraSeleccion {
   protected readonly seleccion = inject(SeleccionService);
+  protected readonly chat = inject(ChatService);
   protected readonly visible = computed(
-    () => this.seleccion.cantidad() > 0 && !this.seleccion.agendaVisible(),
+    () => this.seleccion.cantidad() > 0 && !this.seleccion.agendaVisible() && !this.chat.abierto(),
   );
   protected readonly miniaturas = computed(() => this.seleccion.trabajos().slice(-3));
 }

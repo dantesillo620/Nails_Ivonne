@@ -22,6 +22,7 @@ import {
   mensajeCita,
 } from '../../core/agenda';
 import { AgendaService } from '../../core/agenda.service';
+import { guardarContacto, leerContacto } from '../../core/contacto-guardado';
 import { whatsappUrl } from '../../core/contacto';
 import { FotosCitaService } from '../../core/fotos-cita.service';
 import { SeleccionService } from '../../core/seleccion.service';
@@ -34,8 +35,6 @@ import { FotosCita } from './fotos-cita/fotos-cita';
 const fmtSemana = new Intl.DateTimeFormat('es-MX', { weekday: 'short' });
 const fmtMes = new Intl.DateTimeFormat('es-MX', { month: 'short' });
 
-/** Nombre y WhatsApp se recuerdan en este navegador para la siguiente cita. */
-const CLAVE_CONTACTO = 'nails-ivonne:contacto';
 /** Diseño armado en el probador (/disena); se manda con la cita. */
 const CLAVE_PROBADOR = 'nails-ivonne:probador';
 
@@ -356,16 +355,9 @@ export class Agenda {
   }
 
   private recordarContacto(): void {
-    try {
-      const c = JSON.parse(localStorage.getItem(CLAVE_CONTACTO) ?? 'null') as {
-        nombre?: unknown;
-        telefono?: unknown;
-      } | null;
-      if (typeof c?.nombre === 'string') this.nombre.set(c.nombre);
-      if (typeof c?.telefono === 'string') this.telefono.set(c.telefono);
-    } catch {
-      /* sin almacenamiento: se escribe cada vez */
-    }
+    const c = leerContacto();
+    if (c.nombre) this.nombre.set(c.nombre);
+    if (c.telefono) this.telefono.set(c.telefono);
   }
 
   /** El diseño se queda guardado hasta apartar la cita o quitarlo (por si recarga). */
@@ -400,13 +392,6 @@ export class Agenda {
   }
 
   private guardarContacto(): void {
-    try {
-      localStorage.setItem(
-        CLAVE_CONTACTO,
-        JSON.stringify({ nombre: this.nombre().trim(), telefono: this.telefono().trim() }),
-      );
-    } catch {
-      /* sin almacenamiento */
-    }
+    guardarContacto({ nombre: this.nombre(), telefono: this.telefono() });
   }
 }

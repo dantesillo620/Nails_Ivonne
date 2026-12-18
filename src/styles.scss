@@ -343,3 +343,8 @@ button {
     transform: none;
   }
 }
+
+/* Con el chat para agendar abierto, la página de atrás no se desplaza. */
+html:has(dialog.chat[open]) {
+  overflow: hidden;
+}

@@ -59,7 +59,9 @@
     }
     <li class="menu-cta" [style.--i]="nav.length">
       @if (agenda) {
-        <a class="btn btn-primario" routerLink="/" fragment="agenda" (click)="cerrarMenu()">Agendar cita</a>
+        <a class="btn btn-primario" routerLink="/" fragment="agenda" (click)="cerrarMenu()"
+          >Agendar cita</a
+        >
       } @else {
         <a class="btn btn-secundario" routerLink="/" fragment="catalogo" (click)="cerrarMenu()">
           Explorar diseños

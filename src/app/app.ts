@@ -8,12 +8,13 @@ import { AvisosService, EventoInstalar } from './admin/avisos.service';
 import { CatalogoService } from './core/catalogo.service';
 import { SeleccionService } from './core/seleccion.service';
 import { BarraSeleccion } from './layout/barra-seleccion/barra-seleccion';
+import { ChatLanzador } from './layout/chat-cita/lanzador';
 import { SiteFooter } from './layout/site-footer/site-footer';
 import { SiteHeader } from './layout/site-header/site-header';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, SiteHeader, SiteFooter, BarraSeleccion],
+  imports: [RouterOutlet, SiteHeader, SiteFooter, BarraSeleccion, ChatLanzador],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (panel()) {
@@ -25,6 +26,7 @@ import { SiteHeader } from './layout/site-header/site-header';
       </main>
       <app-site-footer />
       <app-barra-seleccion />
+      <app-chat-lanzador />
     }
   `,
   styles: `

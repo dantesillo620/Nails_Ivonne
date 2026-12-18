@@ -53,6 +53,9 @@
 
 .ir {
   display: inline-flex;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
   align-items: center;
   gap: 0.4rem;
   min-height: 44px;
