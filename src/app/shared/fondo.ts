@@ -22,7 +22,7 @@ const DESTELLOS = [
 
 /**
  * Fondo animado y decorativo para las secciones de color plano: manchas de color que se
- * mueven despacio, destellos dorados que flotan y, con mouse, un brillo que lo sigue.
+ * mueven despacio y destellos dorados que flotan.
  *
  * Va como primer hijo de un <section>; los estilos globales (styles.scss) lo ponen detrás
  * del contenido. Se pausa cuando la sección no está en pantalla y se queda quieto con
@@ -40,7 +40,6 @@ const DESTELLOS = [
     <span class="mancha uno"></span>
     <span class="mancha dos"></span>
     <span class="mancha tres"></span>
-    <span class="luz"></span>
     @for (d of destellos; track $index) {
       <svg
         class="destello"
@@ -62,7 +61,6 @@ const DESTELLOS = [
       --c1: rgb(233 201 195 / 0.55);
       --c2: rgb(217 185 138 / 0.32);
       --c3: rgb(220 187 166 / 0.38);
-      --luz: rgb(233 201 195 / 0.45);
       --brillo: var(--dorado);
 
       position: absolute;
@@ -76,7 +74,6 @@ const DESTELLOS = [
       --c1: rgb(107 31 58 / 0.75);
       --c2: rgb(180 138 78 / 0.18);
       --c3: rgb(233 201 195 / 0.1);
-      --luz: rgb(233 201 195 / 0.12);
       --brillo: var(--dorado-claro);
     }
 
@@ -128,27 +125,6 @@ const DESTELLOS = [
       }
     }
 
-    /* Brillo que sigue al mouse (solo computadora). */
-    .luz {
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 520px;
-      height: 520px;
-      margin: -260px 0 0 -260px;
-      border-radius: 50%;
-      background: radial-gradient(closest-side, var(--luz), transparent);
-      opacity: 0;
-      transform: translate(var(--x, 50vw), var(--y, 50%));
-      transition:
-        transform 900ms var(--ease-out),
-        opacity 600ms ease;
-    }
-
-    :host(.con-mouse) .luz {
-      opacity: 1;
-    }
-
     .destello {
       position: absolute;
       fill: var(--brillo);
@@ -188,10 +164,6 @@ const DESTELLOS = [
       .destello {
         opacity: 0.5;
       }
-
-      .luz {
-        display: none;
-      }
     }
   `,
 })
@@ -214,35 +186,6 @@ export class Fondo {
       const observador = new IntersectionObserver(([e]) => this.visible.set(e.isIntersecting));
       observador.observe(seccion);
       destroyRef.onDestroy(() => observador.disconnect());
-
-      // El brillo sigue al mouse, una vez por cuadro.
-      if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      let pendiente = 0;
-      let x = 0;
-      let y = 0;
-      const mover = (e: PointerEvent) => {
-        const caja = seccion.getBoundingClientRect();
-        x = e.clientX - caja.left;
-        y = e.clientY - caja.top;
-        if (pendiente) return;
-        pendiente = requestAnimationFrame(() => {
-          pendiente = 0;
-          host.style.setProperty('--x', `${x}px`);
-          host.style.setProperty('--y', `${y}px`);
-        });
-      };
-      const entrar = () => host.classList.add('con-mouse');
-      const salir = () => host.classList.remove('con-mouse');
-      seccion.addEventListener('pointermove', mover, { passive: true });
-      seccion.addEventListener('pointerenter', entrar);
-      seccion.addEventListener('pointerleave', salir);
-      destroyRef.onDestroy(() => {
-        cancelAnimationFrame(pendiente);
-        seccion.removeEventListener('pointermove', mover);
-        seccion.removeEventListener('pointerenter', entrar);
-        seccion.removeEventListener('pointerleave', salir);
-      });
     });
   }
 }
