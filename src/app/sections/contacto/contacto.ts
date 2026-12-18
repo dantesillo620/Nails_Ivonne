@@ -8,10 +8,11 @@ import {
 } from '../../core/contacto';
 import { SITE } from '../../core/site.config';
 import { Reveal } from '../../shared/reveal';
+import { Fondo } from '../../shared/fondo';
 
 @Component({
   selector: 'app-contacto',
-  imports: [RouterLink, Reveal],
+  imports: [RouterLink, Reveal, Fondo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './contacto.html',
   styleUrl: './contacto.scss',

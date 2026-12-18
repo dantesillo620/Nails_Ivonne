@@ -31,6 +31,7 @@ import { Trabajo } from '../../data/trabajos';
 import { leerParaAgenda, type ParaAgenda } from '../../pages/probador/opciones';
 import { Reveal } from '../../shared/reveal';
 import { FotosCita } from './fotos-cita/fotos-cita';
+import { Fondo } from '../../shared/fondo';
 
 const fmtSemana = new Intl.DateTimeFormat('es-MX', { weekday: 'short' });
 const fmtMes = new Intl.DateTimeFormat('es-MX', { month: 'short' });
@@ -63,7 +64,7 @@ interface Apartada {
  */
 @Component({
   selector: 'app-agenda',
-  imports: [RouterLink, Reveal, FotosCita],
+  imports: [RouterLink, Reveal, FotosCita, Fondo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agenda.html',
   styleUrl: './agenda.scss',

@@ -450,3 +450,9 @@ app-site-header {
     animation: none;
   }
 }
+
+/* Secciones con fondo animado (app-fondo): la capa queda detrás del contenido. */
+section:has(> app-fondo) {
+  position: relative;
+  isolation: isolate;
+}

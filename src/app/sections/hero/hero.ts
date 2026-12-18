@@ -4,10 +4,11 @@ import { CatalogoService } from '../../core/catalogo.service';
 import { whatsappNumero } from '../../core/contacto';
 import { SITE } from '../../core/site.config';
 import { Foto } from '../../shared/foto';
+import { Fondo } from '../../shared/fondo';
 
 @Component({
   selector: 'app-hero',
-  imports: [RouterLink, Foto],
+  imports: [RouterLink, Foto, Fondo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hero.html',
   styleUrl: './hero.scss',

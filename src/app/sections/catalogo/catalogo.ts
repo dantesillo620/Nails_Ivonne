@@ -19,6 +19,7 @@ import { Elegir } from '../../shared/elegir/elegir';
 import { Foto } from '../../shared/foto';
 import { CLAVE_VOLVER_A, LightboxService } from '../../shared/lightbox/lightbox.service';
 import { Reveal } from '../../shared/reveal';
+import { Fondo } from '../../shared/fondo';
 
 type Filtro = CategoriaId | 'todos';
 
@@ -27,7 +28,7 @@ const PASO = 12;
 
 @Component({
   selector: 'app-catalogo',
-  imports: [Foto, Reveal, Elegir],
+  imports: [Foto, Reveal, Elegir, Fondo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './catalogo.html',
   styleUrl: './catalogo.scss',
