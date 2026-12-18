@@ -348,3 +348,22 @@ button {
 html:has(dialog.chat[open]) {
   overflow: hidden;
 }
+
+/* Cambio entre páginas (View Transitions): el encabezado se queda; el resto se funde. */
+app-site-header {
+  view-transition-name: encabezado;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 280ms;
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

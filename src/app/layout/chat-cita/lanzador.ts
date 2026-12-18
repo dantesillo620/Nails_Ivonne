@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -16,14 +24,21 @@ import { ChatCita } from './chat-cita';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (visible()) {
-      <button type="button" class="lanzador" (click)="chat.abrir()" aria-haspopup="dialog">
+      <button
+        type="button"
+        class="lanzador"
+        [class.compacto]="compacto()"
+        (click)="chat.abrir()"
+        aria-haspopup="dialog"
+        aria-label="Agendar por chat"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
             d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"
           />
           <path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" class="puntos" />
         </svg>
-        <span>Agendar por chat</span>
+        <span class="texto" aria-hidden="true"><span>Agendar por chat</span></span>
       </button>
     }
     @defer (when chat.usado(); prefetch on idle) {
@@ -39,8 +54,8 @@ import { ChatCita } from './chat-cita';
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      min-height: 52px;
-      padding: 0 1.15rem 0 0.95rem;
+      min-height: 54px;
+      padding: 0 1.2rem 0 0.95rem;
       border: 0;
       border-radius: 999px;
       background: var(--vino);
@@ -48,14 +63,17 @@ import { ChatCita } from './chat-cita';
       font: inherit;
       font-size: 0.95rem;
       font-weight: 500;
+      /* El anillo claro lo separa de las secciones oscuras. */
       box-shadow:
         0 10px 28px rgb(44 12 25 / 0.3),
-        0 0 0 1px rgb(255 255 255 / 0.06) inset;
+        0 0 0 1px rgb(233 201 195 / 0.45);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition:
         transform 200ms var(--ease-out),
-        background-color 160ms ease;
+        background-color 160ms ease,
+        padding 300ms var(--ease-out),
+        gap 300ms var(--ease-out);
 
       @starting-style {
         opacity: 0;
@@ -80,6 +98,30 @@ import { ChatCita } from './chat-cita';
         stroke-linejoin: round;
       }
 
+      /* Al bajar se encoge a un círculo para no tapar las fotos; al subir vuelve el texto. */
+      .texto {
+        display: grid;
+        grid-template-columns: 1fr;
+        transition:
+          grid-template-columns 300ms var(--ease-out),
+          opacity 200ms ease;
+
+        > span {
+          overflow: hidden;
+          white-space: nowrap;
+        }
+      }
+
+      &.compacto {
+        gap: 0;
+        padding: 0 15px;
+
+        .texto {
+          grid-template-columns: 0fr;
+          opacity: 0;
+        }
+      }
+
       .puntos {
         stroke-width: 2.6;
         stroke-linecap: round;
@@ -94,7 +136,8 @@ import { ChatCita } from './chat-cita';
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .lanzador {
+      .lanzador,
+      .lanzador .texto {
         transition: none;
       }
     }
@@ -102,6 +145,7 @@ import { ChatCita } from './chat-cita';
 })
 export class ChatLanzador {
   protected readonly chat = inject(ChatService);
+  protected readonly compacto = signal(false);
   private readonly seleccion = inject(SeleccionService);
   private readonly router = inject(Router);
 
@@ -125,4 +169,19 @@ export class ChatLanzador {
       this.seleccion.cantidad() === 0 &&
       !this.url().startsWith('/disena'),
   );
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      let antes = window.scrollY;
+      const alDesplazar = () => {
+        const y = window.scrollY;
+        if (Math.abs(y - antes) < 8) return;
+        this.compacto.set(y > antes && y > 240);
+        antes = y;
+      };
+      window.addEventListener('scroll', alDesplazar, { passive: true });
+      destroyRef.onDestroy(() => window.removeEventListener('scroll', alDesplazar));
+    });
+  }
 }

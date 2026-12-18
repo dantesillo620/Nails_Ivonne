@@ -1,0 +1,102 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+
+/** Palabras de la cinta: lo que se ve en los trabajos de Ivonne. */
+const PALABRAS = [
+  'Nude',
+  'Francés',
+  'Dorado',
+  'Pedrería',
+  'Arte a mano',
+  'Brillo',
+  'Hecho a tu medida',
+];
+
+/**
+ * Cinta decorativa entre la portada y el catálogo: palabras que avanzan despacio,
+ * separadas por destellos dorados. Es solo adorno (los lectores de pantalla la saltan);
+ * con "reducir movimiento" se queda quieta.
+ */
+@Component({
+  selector: 'app-cinta',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <div class="cinta" aria-hidden="true">
+      @for (copia of [0, 1]; track copia) {
+        <ul class="tira">
+          @for (p of palabras; track p) {
+            <li>
+              <span>{{ p }}</span>
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z"
+                />
+              </svg>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  `,
+  styles: `
+    :host {
+      display: block;
+      border-block: 1px solid var(--linea);
+      background: var(--marfil-2);
+      overflow: hidden;
+    }
+
+    .cinta {
+      display: flex;
+      width: max-content;
+      animation: avanzar 48s linear infinite;
+    }
+
+    .tira {
+      display: flex;
+      flex: none;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      gap: clamp(1.25rem, 3vw, 2.25rem);
+      padding: clamp(0.9rem, 2vw, 1.25rem) 0 clamp(0.9rem, 2vw, 1.25rem)
+        clamp(1.25rem, 3vw, 2.25rem);
+      font-family: var(--font-display);
+      font-size: clamp(1.35rem, 2.6vw, 2rem);
+      font-style: italic;
+      color: var(--vino);
+      white-space: nowrap;
+    }
+
+    svg {
+      width: 0.7em;
+      height: 0.7em;
+      fill: var(--dorado);
+    }
+
+    @keyframes avanzar {
+      to {
+        transform: translateX(-50%);
+      }
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .cinta:hover {
+        animation-play-state: paused;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cinta {
+        animation: none;
+      }
+    }
+  `,
+})
+export class Cinta {
+  protected readonly palabras = PALABRAS;
+}

@@ -14,6 +14,7 @@ import {
   withComponentInputBinding,
   withInMemoryScrolling,
   withRouterConfig,
+  withViewTransitions,
 } from '@angular/router';
 import { provideServiceWorker } from '@angular/service-worker';
 import { panelInterceptor } from './admin/sesion.service';
@@ -35,6 +36,16 @@ export const appConfig: ApplicationConfig = {
       // Volver a pulsar el mismo enlace de sección vuelve a desplazarse hasta ella.
       withRouterConfig({ onSameUrlNavigation: 'reload' }),
       withComponentInputBinding(),
+      // Cambio suave entre páginas. Dentro de la misma página (ir a #catalogo) no hace falta.
+      withViewTransitions({
+        skipInitialTransition: true,
+        onViewTransitionCreated: ({ transition, from, to }) => {
+          const ruta = (r: typeof to) =>
+            '/' + r.pathFromRoot.flatMap((x) => x.url.map((u) => u.path)).join('/');
+          // (En desarrollo Angular anota en la consola cada transición saltada; en producción no.)
+          if (ruta(from) === ruta(to)) transition.skipTransition();
+        },
+      }),
     ),
     // En el probador, la barra de regreso también tapa la parte de arriba.
     provideAppInitializer(() =>
