@@ -9,15 +9,27 @@ import {
   signal,
 } from '@angular/core';
 
-/** Destellos flotantes: posición (%), tamaño (px) y retraso (s), fijos para que no salten. */
+/**
+ * Destellos flotantes: posición (%), tamaño (px), retraso (s) y duración (s). Fijos para que
+ * no salten entre el HTML prerenderizado y la app.
+ */
 const DESTELLOS = [
-  { x: 8, y: 22, t: 16, d: 0 },
-  { x: 22, y: 78, t: 11, d: -3 },
-  { x: 38, y: 12, t: 10, d: -7 },
-  { x: 57, y: 64, t: 14, d: -1.5 },
-  { x: 71, y: 28, t: 10, d: -5 },
-  { x: 86, y: 82, t: 13, d: -9 },
-  { x: 93, y: 40, t: 9, d: -4 },
+  { x: 4, y: 48, t: 9, d: -6, v: 11 },
+  { x: 8, y: 22, t: 16, d: 0, v: 9 },
+  { x: 14, y: 90, t: 10, d: -2, v: 12 },
+  { x: 22, y: 78, t: 11, d: -3, v: 9 },
+  { x: 28, y: 36, t: 8, d: -8, v: 10 },
+  { x: 38, y: 12, t: 10, d: -7, v: 9 },
+  { x: 46, y: 88, t: 13, d: -4.5, v: 11 },
+  { x: 50, y: 44, t: 7, d: -10, v: 13 },
+  { x: 57, y: 64, t: 14, d: -1.5, v: 9 },
+  { x: 64, y: 8, t: 9, d: -5.5, v: 12 },
+  { x: 71, y: 28, t: 10, d: -5, v: 9 },
+  { x: 78, y: 54, t: 12, d: -9.5, v: 10 },
+  { x: 86, y: 82, t: 13, d: -9, v: 9 },
+  { x: 90, y: 14, t: 11, d: -2.5, v: 11 },
+  { x: 93, y: 40, t: 9, d: -4, v: 9 },
+  { x: 97, y: 66, t: 8, d: -7.5, v: 12 },
 ];
 
 /**
@@ -49,6 +61,7 @@ const DESTELLOS = [
         [style.width.px]="d.t"
         [style.height.px]="d.t"
         [style.animation-delay.s]="d.d"
+        [style.animation-duration.s]="d.v"
       >
         <path
           d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z"

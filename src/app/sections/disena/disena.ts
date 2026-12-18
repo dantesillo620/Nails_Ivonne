@@ -10,6 +10,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { INSPIRACIONES } from '../../pages/probador/opciones';
 import { Reveal } from '../../shared/reveal';
+import { Fondo } from '../../shared/fondo';
 
 /** Diseños del catálogo que se van turnando en el abanico. */
 const MUESTRAS = ['NI-10', 'NI-02', 'NI-18', 'NI-21', 'NI-34', 'NI-36', 'NI-22']
@@ -24,7 +25,7 @@ const MUESTRAS = ['NI-10', 'NI-02', 'NI-18', 'NI-21', 'NI-34', 'NI-36', 'NI-22']
  */
 @Component({
   selector: 'app-disena',
-  imports: [RouterLink, Reveal],
+  imports: [RouterLink, Reveal, Fondo],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './disena.html',
   styleUrl: './disena.scss',
