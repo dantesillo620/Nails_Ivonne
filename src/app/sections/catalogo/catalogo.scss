@@ -214,3 +214,35 @@ app-elegir {
     }
   }
 }
+
+/* Al bajar, cada foto se descubre desde abajo y se acomoda (solo navegadores que lo soportan). */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .marco {
+      animation: marco-entra linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+
+    .marco app-foto {
+      animation: foto-entra linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+
+@keyframes marco-entra {
+  from {
+    clip-path: inset(16% 6% 0 6% round var(--radio));
+  }
+  to {
+    clip-path: inset(0 round var(--radio));
+  }
+}
+
+@keyframes foto-entra {
+  from {
+    transform: scale(1.16);
+  }
+}

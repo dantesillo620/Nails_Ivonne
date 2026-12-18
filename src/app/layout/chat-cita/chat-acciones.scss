@@ -1,0 +1,334 @@
+/* Opciones, días, diseños, fotos y campo de texto del chat (parte de chat-cita). */
+
+/* ---------- Opciones ---------- */
+
+.acciones {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem max(0.9rem, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--linea);
+  background: var(--marfil);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Las opciones nuevas entran una tras otra. */
+.opciones > *,
+.dias > button,
+.disenos > li,
+.escribir {
+  animation: opcion 360ms var(--ease-out) both;
+}
+
+@for $n from 1 through 9 {
+  .opciones > :nth-child(#{$n}),
+  .dias > button:nth-child(#{$n}),
+  .disenos > li:nth-child(#{$n}) {
+    animation-delay: #{($n - 1) * 45}ms;
+  }
+}
+
+@keyframes opcion {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+.opciones button,
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--vino);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--vino);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 160ms ease,
+    transform 160ms var(--ease-out);
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible,
+  &:has(:focus-visible) {
+    outline: 2px solid var(--vino);
+    outline-offset: 2px;
+  }
+
+  &.principal {
+    background: var(--vino);
+    color: var(--marfil);
+  }
+
+  &.enlace {
+    border-color: transparent;
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .opciones button:not(.principal, .enlace):hover,
+  .boton:not(.principal):hover {
+    background: var(--rosa-claro);
+  }
+
+  .opciones button.principal:hover,
+  .boton.principal:hover {
+    background: var(--vino-hover);
+  }
+}
+
+.dias {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-height: 11.5rem;
+  overflow-y: auto;
+
+  button {
+    display: grid;
+    place-items: center;
+    gap: 0.1rem;
+    min-height: 54px;
+    padding: 0.4rem;
+    border: 1px solid var(--linea);
+    border-radius: 14px;
+    background: #fff;
+    color: var(--tinta);
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      border-color 160ms ease,
+      transform 160ms var(--ease-out);
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--vino);
+      outline-offset: 2px;
+    }
+
+    span {
+      font-weight: 500;
+    }
+
+    small {
+      color: var(--tinta-suave);
+      font-size: 0.8rem;
+    }
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dias button:hover {
+    border-color: var(--vino);
+  }
+}
+
+.disenos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.4rem;
+  max-height: min(16rem, 34svh);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  button {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: var(--marfil-2);
+    cursor: pointer;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 3px solid transparent;
+      border-radius: inherit;
+      transition: border-color 160ms ease;
+    }
+
+    &[aria-pressed='true']::after {
+      border-color: var(--vino);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--vino);
+      outline-offset: 2px;
+    }
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .marca {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--vino);
+    opacity: 0;
+    transform: scale(0.6);
+    transition:
+      opacity 160ms ease,
+      transform 200ms var(--ease-out);
+
+    svg {
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: var(--marfil);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  [aria-pressed='true'] .marca {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.fotos {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    position: relative;
+  }
+
+  img {
+    width: 64px;
+    height: 64px;
+    border-radius: 12px;
+    object-fit: cover;
+  }
+
+  button {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--marfil);
+    border-radius: 50%;
+    background: var(--ciruela);
+    cursor: pointer;
+
+    svg {
+      width: 14px;
+      height: 14px;
+      fill: none;
+      stroke: var(--marfil);
+      stroke-width: 2.4;
+      stroke-linecap: round;
+    }
+  }
+}
+
+.escribir {
+  display: flex;
+  gap: 0.5rem;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    padding: 0 1rem;
+    border: 1px solid var(--linea);
+    border-radius: 999px;
+    background: #fff;
+    color: var(--tinta);
+    /* 16px: así iOS no hace zoom al escribir. */
+    font: inherit;
+    font-size: 1rem;
+
+    &:focus {
+      border-color: var(--vino);
+      outline: none;
+      box-shadow: 0 0 0 1px var(--vino);
+    }
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--vino);
+    color: var(--marfil);
+    cursor: pointer;
+
+    svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--vino);
+      outline-offset: 2px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opciones > *,
+  .dias > button,
+  .disenos > li,
+  .escribir {
+    animation: none;
+  }
+}

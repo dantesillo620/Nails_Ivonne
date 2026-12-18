@@ -206,3 +206,49 @@ figure {
     stroke-dashoffset: 0;
   }
 }
+
+/* ---------- Paralaje al bajar (solo navegadores que lo soportan) ---------- */
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .principal app-foto {
+      animation: paralaje-foto linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+
+    .silueta {
+      animation: paralaje-silueta linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+
+    .firma {
+      animation:
+        hero-fade 700ms ease 900ms both,
+        paralaje-firma linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range:
+        normal,
+        0 100vh;
+    }
+  }
+}
+
+@keyframes paralaje-foto {
+  to {
+    transform: translateY(5%) scale(1.12);
+  }
+}
+
+@keyframes paralaje-silueta {
+  to {
+    transform: translateY(70px) rotate(-14deg);
+  }
+}
+
+@keyframes paralaje-firma {
+  to {
+    translate: 0 -28px;
+  }
+}

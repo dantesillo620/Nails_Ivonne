@@ -64,6 +64,8 @@ interface Mensaje {
   /** Resumen de la cita antes de apartarla. */
   resumen?: readonly { etiqueta: string; valor: string }[];
   error?: boolean;
+  /** La cita quedó apartada: se celebra con destellos. */
+  exito?: boolean;
 }
 
 const fmtSemana = new Intl.DateTimeFormat('es-MX', { weekday: 'short' });
@@ -81,7 +83,7 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
   selector: 'app-chat-cita',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chat-cita.html',
-  styleUrl: './chat-cita.scss',
+  styleUrls: ['./chat-cita.scss', './chat-acciones.scss'],
 })
 export class ChatCita {
   protected readonly chat = inject(ChatService);
@@ -98,6 +100,9 @@ export class ChatCita {
   private readonly campo = viewChild<ElementRef<HTMLInputElement>>('campo');
 
   protected readonly formatoHora = formatoHora;
+  /** Destello de cuatro puntas de la marca. */
+  protected readonly destello =
+    'M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z';
   protected readonly maxFotos = MAX_FOTOS_CITA;
 
   protected readonly mensajes = signal<readonly Mensaje[]>([]);
@@ -470,6 +475,7 @@ export class ChatCita {
       const primer = this.nombre().trim().split(/\s+/)[0];
       await this.bot(
         `¡Listo, ${primer}! Tu cita quedó apartada para el ${formatoDia(fechaDeClave(cita.fecha))} a las ${conPunto(formatoHora(cita.hora))} Ivonne te confirma por WhatsApp.`,
+        { exito: true },
       );
       if (fotosFallidas > 0) {
         await this.bot(
@@ -541,6 +547,12 @@ export class ChatCita {
       arriba: capitalizar(fmtSemana.format(d.fecha).replace('.', '')),
       abajo: `${dia} ${mes}`,
     };
+  }
+
+  /** El isotipo va junto al último mensaje de cada grupo del chat, como en WhatsApp. */
+  protected conAvatar(i: number): boolean {
+    const lista = this.mensajes();
+    return lista[i]?.de === 'bot' && (lista[i + 1]?.de ?? 'yo') !== 'bot';
   }
 
   protected miniatura(t: Trabajo): string {

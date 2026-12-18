@@ -1,5 +1,7 @@
 .experiencia {
   background: var(--marfil-2);
+  /* El sello gira al bajar y no debe ensanchar la página en el teléfono. */
+  overflow-x: clip;
 }
 
 .rejilla {
@@ -84,4 +86,38 @@
   font-size: 0.8rem;
   letter-spacing: 0.16em;
   color: var(--vino);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .foto app-foto {
+      animation: experiencia-foto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 60%;
+    }
+
+    .sello {
+      animation: experiencia-sello linear both;
+      animation-timeline: view();
+      animation-range: entry 0% exit 100%;
+    }
+  }
+}
+
+@keyframes experiencia-foto {
+  from {
+    clip-path: inset(30% 0 0 0 round var(--radio) var(--radio) 999px 999px);
+  }
+  to {
+    clip-path: inset(0 round var(--radio) var(--radio) 999px 999px);
+  }
+}
+
+@keyframes experiencia-sello {
+  from {
+    transform: rotate(-35deg) translateY(30px);
+  }
+  to {
+    transform: rotate(20deg) translateY(-30px);
+  }
 }

@@ -9,19 +9,48 @@
 >
   <div class="ventana">
     <header class="cabeza">
-      <span class="avatar" aria-hidden="true">NI</span>
-      <div>
-        <h2 id="chat-titulo">Agenda tu cita</h2>
-        <p>Nails Ivonne · responde al instante</p>
+      <span class="avatar" aria-hidden="true">
+        <img src="/brand/isotipo-nails-ivonne-claro.svg" alt="" width="30" height="40" />
+      </span>
+      <div class="marca">
+        <p class="sobre" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path [attr.d]="destello" /></svg>
+          Nails
+        </p>
+        <h2 id="chat-titulo">Agenda con <em>Ivonne</em></h2>
+        <p class="estado"><span class="punto" aria-hidden="true"></span> Responde al instante</p>
       </div>
+      <svg class="filete" viewBox="0 0 100 132" aria-hidden="true">
+        <path
+          d="M50 4C63.44 8.96 92 36.24 92 68.48L92 86C92 112.88 75.2 128 50 128C24.8 128 8 112.88 8 86L8 68.48C8 36.24 36.56 8.96 50 4Z"
+        />
+      </svg>
       <button type="button" class="cerrar" (click)="cerrar()" aria-label="Cerrar el chat">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
     </header>
 
     <div #lista class="mensajes" role="log" aria-live="polite" aria-relevant="additions">
-      @for (m of mensajes(); track m.id) {
-        <div class="mensaje" [class.yo]="m.de === 'yo'" [class.error]="m.error">
+      @for (m of mensajes(); track m.id; let i = $index) {
+        <div
+          class="mensaje"
+          [class.yo]="m.de === 'yo'"
+          [class.error]="m.error"
+          [class.exito]="m.exito"
+          [class.con-avatar]="conAvatar(i)"
+        >
+          @if (conAvatar(i)) {
+            <span class="mini" aria-hidden="true">
+              <img src="/brand/isotipo-nails-ivonne-claro.svg" alt="" width="14" height="19" />
+            </span>
+          }
+          @if (m.exito) {
+            <span class="destellos" aria-hidden="true">
+              @for (d of [0, 1, 2, 3, 4, 5, 6, 7]; track d) {
+                <svg [style.--k]="d" viewBox="0 0 24 24"><path [attr.d]="destello" /></svg>
+              }
+            </span>
+          }
           @if (m.imagenes?.length) {
             <div class="imagenes">
               @for (src of m.imagenes; track $index) {

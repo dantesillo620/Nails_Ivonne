@@ -367,3 +367,86 @@ app-site-header {
     animation: none !important;
   }
 }
+
+/* Contenedores .escalonado: en vez de aparecer de golpe, sus partes entran una tras otra. */
+[data-reveal].escalonado {
+  opacity: 1;
+  transform: none;
+}
+
+[data-reveal='oculto'].escalonado > * {
+  opacity: 0;
+}
+
+[data-reveal='visible'].escalonado > * {
+  animation: entrar-escalonado 800ms var(--ease-out) backwards;
+}
+
+@for $n from 1 through 8 {
+  [data-reveal='visible'].escalonado > :nth-child(#{$n}) {
+    animation-delay: #{($n - 1) * 90}ms;
+  }
+}
+
+@keyframes entrar-escalonado {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+/* El filete dorado de las etiquetas se dibuja al aparecer. */
+[data-reveal='visible'] .etiqueta::before,
+[data-reveal='visible'] .etiqueta::after {
+  animation: dibujar-filete 900ms var(--ease-out) 250ms backwards;
+}
+
+@keyframes dibujar-filete {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.etiqueta::before {
+  transform-origin: right;
+}
+
+.etiqueta::after {
+  transform-origin: left;
+}
+
+/* Brillo que cruza los botones principales al pasar el mouse. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .btn-primario {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(
+        110deg,
+        transparent 30%,
+        rgb(255 255 255 / 0.22) 50%,
+        transparent 70%
+      );
+      transform: translateX(-120%);
+    }
+
+    &:hover::after {
+      transform: translateX(120%);
+      transition: transform 800ms var(--ease-out);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal='visible'].escalonado > *,
+  [data-reveal='visible'] .etiqueta::before,
+  [data-reveal='visible'] .etiqueta::after {
+    animation: none;
+  }
+}

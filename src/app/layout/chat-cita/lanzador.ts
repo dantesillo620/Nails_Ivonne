@@ -38,6 +38,11 @@ import { ChatCita } from './chat-cita';
           />
           <path d="M8.5 9.5h.01M12 9.5h.01M15.5 9.5h.01" class="puntos" />
         </svg>
+        <svg class="destello" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 2c.6 5.4 4.6 9.4 10 10-5.4.6-9.4 4.6-10 10-.6-5.4-4.6-9.4-10-10 5.4-.6 9.4-4.6 10-10z"
+          />
+        </svg>
         <span class="texto" aria-hidden="true"><span>Agendar por chat</span></span>
       </button>
     }
@@ -122,9 +127,34 @@ import { ChatCita } from './chat-cita';
         }
       }
 
+      /* Destello dorado de la marca que brilla de vez en cuando. */
+      .destello {
+        position: absolute;
+        top: 7px;
+        left: 30px;
+        width: 11px;
+        height: 11px;
+        fill: var(--dorado-claro);
+        stroke: none;
+        animation: brillar 4.5s ease-in-out infinite;
+      }
+
       .puntos {
         stroke-width: 2.6;
         stroke-linecap: round;
+      }
+    }
+
+    @keyframes brillar {
+      0%,
+      70%,
+      100% {
+        opacity: 0.35;
+        transform: scale(0.6) rotate(0deg);
+      }
+      80% {
+        opacity: 1;
+        transform: scale(1.15) rotate(45deg);
       }
     }
 
@@ -139,6 +169,11 @@ import { ChatCita } from './chat-cita';
       .lanzador,
       .lanzador .texto {
         transition: none;
+      }
+
+      .lanzador .destello {
+        animation: none;
+        opacity: 0.8;
       }
     }
   `,

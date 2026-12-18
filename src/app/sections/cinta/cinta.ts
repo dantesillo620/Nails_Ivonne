@@ -76,6 +76,27 @@ const PALABRAS = [
       width: 0.7em;
       height: 0.7em;
       fill: var(--dorado);
+      animation: titilar 3.2s ease-in-out infinite;
+    }
+
+    li:nth-child(3n + 2) svg {
+      animation-delay: -1.1s;
+    }
+
+    li:nth-child(3n) svg {
+      animation-delay: -2.2s;
+    }
+
+    @keyframes titilar {
+      0%,
+      100% {
+        transform: scale(0.75) rotate(0deg);
+        opacity: 0.7;
+      }
+      50% {
+        transform: scale(1.1) rotate(45deg);
+        opacity: 1;
+      }
     }
 
     @keyframes avanzar {
@@ -91,7 +112,8 @@ const PALABRAS = [
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .cinta {
+      .cinta,
+      svg {
         animation: none;
       }
     }
