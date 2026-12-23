@@ -184,7 +184,9 @@ export default class Semana implements OnInit {
       url: whatsappRecordatorio(c, c.fecha === manana),
     }));
   });
-  protected readonly faltaRecordar = computed(() => this.recordar().some((c) => !c.avisada));
+  protected readonly faltaRecordar = computed(() =>
+    this.recordar().some((c) => !c.avisada && !c.automatico),
+  );
 
   protected readonly citasSemana = computed(() => {
     const citas = this.agenda.semana()?.citas ?? [];

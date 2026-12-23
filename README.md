@@ -142,9 +142,15 @@ El sitio compilado es una **PWA** (service worker de Angular, `ngsw-config.json`
   Los dos últimos los corre **Vercel Schedules** (`schedules` en `vercel.json`, funciones de
   `api/cron/`). En el plan gratis la tarea corre cada 15 minutos con hasta 15 de retraso, así que
   el recordatorio llega entre la anticipación elegida y media hora antes (dice cuánto falta). A las
-  clientas no se les manda nada automático: Ivonne les escribe por WhatsApp desde el panel. Se activan
+  clientas que lo piden también les llegan (ver abajo); a las demás Ivonne les escribe por WhatsApp
+  desde el panel. Se activan
   en cada dispositivo. **En iPhone y iPad solo funcionan con el panel instalado en la pantalla de
   inicio** (iOS 16.4 o más reciente): es una regla de Apple. El panel lo explica paso a paso.
+- **Avisos a las clientas.** Al apartar pueden tocar **Recibir avisos de mi cita**: les llega una
+  notificación cuando Ivonne la confirma, la cambia o la cancela, un día antes y dos horas antes
+  (tabla `avisos_clientas`; los recordatorios, solo si está confirmada). Funciona en Android y en
+  computadora. En iPhone el botón solo sale si abrió la página desde la pantalla de inicio; para las
+  demás está el calendario, que trae sus propios avisos.
 - Íconos en `public/brand/app/`: el dibujo de los *maskable* va más chico porque Android lo
   recorta. Se generan con `npm run iconos`.
 

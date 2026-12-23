@@ -40,6 +40,18 @@ function iguales(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
+/**
+ * Firma que recibe la clienta al apartar: con ella puede pedir los avisos de esa cita y de
+ * ninguna otra (los números de cita son consecutivos y se adivinan).
+ */
+export function firmaCita(id: number): string {
+  return firmar(`avisos-cita:${id}`);
+}
+
+export function firmaCitaValida(id: number, firma: string): boolean {
+  return iguales(firma, firmaCita(id));
+}
+
 interface Contenido {
   /** Id del usuario. */
   u: number;

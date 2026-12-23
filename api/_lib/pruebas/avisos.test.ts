@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { mandarRecordatorios, mandarResumen } from '../avisos';
+import { mandarRecordatorios, mandarRecordatoriosClientas, mandarResumen } from '../avisos';
 import { Agenda, AGENDA_INICIAL } from '../agenda';
 import { citasPorRecordar } from '../citas';
 import type { Db } from '../db';
@@ -115,5 +115,62 @@ describe('citas por recordar a las clientas', () => {
     await db.query("insert into bloqueos (fecha) values ('2026-11-06')");
     expect(await nombres('2026-11-05T14:00:00Z')).toEqual(['Viernes', 'Sábado']);
     await db.query('delete from bloqueos');
+  });
+});
+
+describe('recordatorios a las clientas', () => {
+  const conAvisos = async (nombre: string, endpoint = `https://push.test/${nombre}`) =>
+    db.query(
+      `insert into avisos_clientas (cita_id, endpoint, p256dh, auth) select id, $2, 'k', 'a' from citas where nombre = $1`,
+      [nombre, endpoint],
+    );
+  const correr = async (ahora: string) => {
+    enviados.length = 0;
+    await mandarRecordatoriosClientas(db, new Date(ahora));
+    return enviados.map((e) => `${e.title}: ${e.body}`);
+  };
+
+  it('un día antes y dos horas antes, una sola vez y solo si está confirmada', async () => {
+    await cita('Ana', '2026-11-06', '16:00');
+    await cita('Bety', '2026-11-06', '18:00', 'pendiente');
+    await cita('Caro', '2026-11-06', '14:00');
+    await conAvisos('Ana');
+    await conAvisos('Bety');
+    // Jueves 3:30 p. m.: todavía falta más de un día.
+    expect(await correr('2026-11-05T21:30:00Z')).toEqual([]);
+    const dia = 'Mañana es tu cita con Ivonne: 4:00 p. m. Si no puedes venir, avísale por WhatsApp.';
+    expect(await correr('2026-11-05T21:50:00Z')).toEqual([dia]);
+    expect(await correr('2026-11-05T22:05:00Z')).toEqual([]);
+    // Viernes 1:50 p. m.
+    const horas = 'Hoy es tu cita con Ivonne: 4:00 p. m. Si no puedes venir, avísale por WhatsApp.';
+    expect(await correr('2026-11-06T19:50:00Z')).toEqual([horas]);
+    expect(await correr('2026-11-06T20:05:00Z')).toEqual([]);
+  });
+
+  it('si la apartó con poca anticipación, solo llega el de dos horas antes', async () => {
+    await cita('Ana', '2026-11-06', '09:00');
+    await conAvisos('Ana');
+    expect(await correr('2026-11-05T23:00:00Z')).toEqual([]);
+    expect(await correr('2026-11-06T13:05:00Z')).toHaveLength(1);
+  });
+
+  it('un teléfono que ya no existe se borra, pero no uno recién registrado', async () => {
+    await cita('Ana', '2026-11-06', '16:00');
+    await conAvisos('Ana');
+    usarEnvio(async () => 410);
+    // Google puede responder 410 justo después de registrarlo.
+    await correr('2026-11-05T21:50:00Z');
+    expect(await db.query('select 1 from avisos_clientas')).toHaveLength(1);
+    await db.query("update avisos_clientas set created = now() - interval '1 hour'");
+    await correr('2026-11-06T19:50:00Z');
+    expect(await db.query('select 1 from avisos_clientas')).toHaveLength(0);
+  });
+
+  it('a quien le llega sola, Ivonne no tiene que recordarle', async () => {
+    await cita('Ana', '2026-11-06', '16:00');
+    await cita('Bety', '2026-11-06', '18:00');
+    await conAvisos('Ana');
+    await mandarResumen(db, MANANA);
+    expect(enviados[0]!.body).toBe('1 recordatorio por mandar');
   });
 });

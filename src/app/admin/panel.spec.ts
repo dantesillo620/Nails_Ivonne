@@ -120,7 +120,9 @@ describe('Panel', () => {
 
   it('arma el WhatsApp para recordar una cita', () => {
     const texto = (manana: boolean) =>
-      new URL(whatsappRecordatorio({ ...cita, avisada: null }, manana)).searchParams.get('text');
+      new URL(
+        whatsappRecordatorio({ ...cita, avisada: null, automatico: false }, manana),
+      ).searchParams.get('text');
     expect(texto(true)).toBe(
       'Hola, Ana. Te recuerdo tu cita de uñas: es mañana, sábado 26 de diciembre, a la 1:00 p. m. ¿Me confirmas que vienes? — Ivonne, Nails Ivonne',
     );

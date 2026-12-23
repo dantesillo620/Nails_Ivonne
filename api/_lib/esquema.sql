@@ -96,6 +96,20 @@ create table if not exists push_suscripciones (
 );
 create index if not exists push_suscripciones_usuario on push_suscripciones (usuario_id);
 
+-- Teléfonos de clientas que pidieron avisos de su cita (Web Push), y qué recordatorios ya salieron.
+create table if not exists avisos_clientas (
+  id serial primary key,
+  cita_id integer not null references citas (id) on delete cascade,
+  endpoint varchar(500) not null,
+  p256dh varchar(255) not null,
+  auth varchar(255) not null,
+  dia_antes timestamptz,
+  horas_antes timestamptz,
+  created timestamptz not null default now(),
+  unique (cita_id, endpoint)
+);
+create index if not exists avisos_clientas_endpoint on avisos_clientas (endpoint);
+
 -- Contadores con vencimiento: intentos de entrar al panel y solicitudes de cita por IP.
 create table if not exists limites (
   clave varchar(80) primary key,

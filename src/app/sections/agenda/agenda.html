@@ -42,6 +42,45 @@
             <span class="sr-only">(abre WhatsApp)</span>
           </a>
         }
+        @switch (avisos.estado()) {
+          @case ('activo') {
+            <p class="confirmacion-texto" role="status">
+              <strong>Avisos activados.</strong> Te llegan a este teléfono cuando Ivonne confirme o
+              cambie tu cita, un día antes y dos horas antes.
+            </p>
+          }
+          @case ('bloqueado') {
+            <p class="confirmacion-texto" role="status">
+              Tu navegador bloqueó los avisos. Puedes agregar la cita a tu calendario.
+            </p>
+          }
+          @case ('oculto') {}
+          @default {
+            @if (avisos.estado() === 'error') {
+              <p class="confirmacion-texto" role="alert">
+                No se pudieron activar los avisos. Intenta de nuevo.
+              </p>
+            }
+            <button
+              type="button"
+              class="btn btn-contorno"
+              (click)="avisos.activar()"
+              [disabled]="avisos.estado() === 'activando'"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0" />
+              </svg>
+              {{ avisos.estado() === 'activando' ? 'Activando…' : 'Recibir avisos de mi cita' }}
+            </button>
+          }
+        }
         @if (calendario(); as c) {
           <a
             class="btn btn-contorno"

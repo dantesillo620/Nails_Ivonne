@@ -1,3 +1,4 @@
+import { avisarCambio } from '../avisos';
 import type { Db } from '../db';
 import { esDuplicado } from '../db';
 import { Agenda, diaIso, formatoHora, sumarDias } from '../agenda';
@@ -140,12 +141,14 @@ async function enTurno<R>(db: Db, fn: (tx: Db) => Promise<R>): Promise<R> {
  * - {estado}: confirmar, cancelar o regresar a pendiente.
  * - {fecha, hora}: cambiarla de día u hora. Conserva los diseños, las fotos y los comentarios;
  *   si estaba cancelada, queda confirmada. Los recordatorios empiezan de cero.
+ *
+ * Si la clienta pidió avisos en su teléfono, le llega uno con el cambio.
  */
 export async function cambiarCita(db: Db, p: Peticion, id: number): Promise<Response> {
   const d = await p.cuerpo();
   const agenda = await Agenda.desdeDb(db);
   const encimar = booleano(d['encimar']);
-  await enTurno(db, async (tx) => {
+  const cambio = await enTurno(db, async (tx) => {
     const [cita] = await tx.query<{ estado: Estado; fecha: string; hora: string }>(
       `select estado, to_char(fecha, 'YYYY-MM-DD') as fecha, to_char(hora, 'HH24:MI') as hora from citas where id = $1`,
       [id],
@@ -161,7 +164,8 @@ export async function cambiarCita(db: Db, p: Peticion, id: number): Promise<Resp
          where id = $1`,
         [id, fecha, h],
       );
-      return;
+      await tx.query('update avisos_clientas set dia_antes = null, horas_antes = null where cita_id = $1', [id]);
+      return fecha === cita.fecha && h === cita.hora && cita.estado !== 'cancelada' ? null : ('movida' as const);
     }
 
     const estado = String(d['estado'] ?? '');
@@ -171,8 +175,11 @@ export async function cambiarCita(db: Db, p: Peticion, id: number): Promise<Resp
       await revisarHorario(tx, agenda, cita.fecha, cita.hora, encimar, id);
     }
     await tx.query('update citas set estado = $2, modified = now() where id = $1', [id, estado]);
+    return estado !== cita.estado && estado !== 'pendiente' ? (estado as 'confirmada' | 'cancelada') : null;
   });
-  return json({ cita: await citaPanelPorId(db, id) });
+  const cita = await citaPanelPorId(db, id);
+  if (cambio && cita) await avisarCambio(db, agenda, cita, cambio);
+  return json({ cita });
 }
 
 /**

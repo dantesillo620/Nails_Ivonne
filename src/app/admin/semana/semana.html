@@ -33,7 +33,7 @@
         {{
           faltaRecordar()
             ? 'Se abre WhatsApp con el mensaje listo; solo falta enviarlo.'
-            : 'Ya les escribiste a todas.'
+            : 'No falta nadie por recordar.'
         }}
       </p>
       <ul>
@@ -44,11 +44,14 @@
                 >{{ c.nombre }}<span class="sr-only"> (ver la cita)</span></a
               >
               <span class="cuando">{{ c.cuando }}</span>
+              @if (c.automatico) {
+                <span class="automatico">Le llega aviso a su teléfono</span>
+              }
             </p>
             <a
               class="btn chico"
-              [class.btn-primario]="!c.avisada"
-              [class.btn-secundario]="c.avisada"
+              [class.btn-primario]="!c.avisada && !c.automatico"
+              [class.btn-secundario]="c.avisada || c.automatico"
               [href]="c.url"
               target="_blank"
               rel="noopener"

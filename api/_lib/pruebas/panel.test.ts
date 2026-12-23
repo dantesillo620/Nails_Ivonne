@@ -261,7 +261,7 @@ describe('agenda en el panel', () => {
       const id = creada.datos['cita'].id;
       const recordar = async () => (await n.json('GET', '/admin/agenda')).datos['recordar'];
       expect(await recordar()).toEqual([
-        { id, nombre: 'Bety', telefono: '523399998888', fecha: manana, hora: '14:00', avisada: null },
+        { id, nombre: 'Bety', telefono: '523399998888', fecha: manana, hora: '14:00', avisada: null, automatico: false },
       ]);
       expect((await n.json('POST', `/admin/citas/${id}/recordatorio`)).status).toBe(200);
       expect((await recordar())[0].avisada).toEqual(expect.any(String));

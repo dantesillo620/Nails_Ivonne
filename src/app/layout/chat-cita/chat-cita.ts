@@ -25,6 +25,7 @@ import {
   relojEstudio,
 } from '../../core/agenda';
 import { AgendaService } from '../../core/agenda.service';
+import { AvisosCita } from '../../core/avisos-cita';
 import { enlaceCalendario, type EnlaceCalendario } from '../../core/calendario';
 import { CatalogoService } from '../../core/catalogo.service';
 import { ChatService } from '../../core/chat.service';
@@ -83,6 +84,7 @@ const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 @Component({
   selector: 'app-chat-cita',
+  providers: [AvisosCita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './chat-cita.html',
   styleUrls: ['./chat-cita.scss', './chat-acciones.scss'],
@@ -118,6 +120,7 @@ export class ChatCita {
   protected readonly telefono = signal('');
   protected readonly fotos = this.fotosCita.fotos;
   protected readonly probador = signal<ParaAgenda | null>(null);
+  protected readonly avisos = inject(AvisosCita);
   protected readonly urlAviso = signal<string | null>(null);
   protected readonly calendario = signal<EnlaceCalendario | null>(null);
   protected readonly urlWhatsapp = whatsappUrl();
@@ -444,7 +447,11 @@ export class ChatCita {
     const fotos = this.fotos();
     const probador = this.probador();
     try {
-      const { cita, fotosFallidas = 0 } = await this.agenda.apartar({
+      const {
+        cita,
+        fotosFallidas = 0,
+        avisos,
+      } = await this.agenda.apartar({
         nombre: this.nombre().trim(),
         telefono: this.telefono().trim(),
         fecha: d.clave,
@@ -470,6 +477,7 @@ export class ChatCita {
           }),
         ),
       );
+      this.avisos.preparar(cita.id, avisos);
       this.calendario.set(enlaceCalendario(cita.fecha, cita.hora));
       this.seleccion.vaciar();
       this.fotosCita.vaciar();
@@ -534,6 +542,20 @@ export class ChatCita {
       { error: true },
     );
     this.mostrar('confirmar');
+  }
+
+  protected async activarAvisos(): Promise<void> {
+    await this.avisos.activar();
+    const estado = this.avisos.estado();
+    if (estado === 'activo') {
+      await this.bot(
+        'Avisos activados. Te llegan a este teléfono cuando Ivonne confirme o cambie tu cita, un día antes y dos horas antes.',
+      );
+    } else if (estado === 'bloqueado') {
+      await this.bot('Tu navegador bloqueó los avisos. Puedes agregar la cita a tu calendario.');
+    } else if (estado === 'error') {
+      await this.bot('No se pudieron activar los avisos. Intenta de nuevo.', { error: true });
+    }
   }
 
   protected async otraCita(): Promise<void> {

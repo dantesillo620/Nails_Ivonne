@@ -8,13 +8,16 @@ import { guardarReferencia, MAX_REFERENCIAS, type Referencia } from '../fotos';
 import { ErrorHttp, esFecha, hora, json, noEncontrado, type Peticion } from '../http';
 import { claveLimite, cuenta, sumar } from '../limites';
 import { conMetas, leerShell } from '../pagina';
-import { avisarATodos, notificacion } from '../push';
+import { avisarATodos, clavesPush, leerSuscripcion, notificacion } from '../push';
+import { firmaCita, firmaCitaValida } from '../sesion';
 
 const NOMBRE_SITIO = 'Nails Ivonne';
 /** Solicitudes de cita por IP cada hora. */
 export const MAX_CITAS_POR_HORA = 5;
 /** Citas por venir que puede tener un mismo WhatsApp (la suya y la de alguien más, por ejemplo). */
 export const MAX_CITAS_POR_WHATSAPP = 2;
+/** Teléfonos que pueden recibir avisos de una misma cita. */
+const MAX_TELEFONOS_POR_CITA = 5;
 /** Diseños que se pueden adjuntar a una cita. */
 export const MAX_DISENOS = 10;
 
@@ -166,7 +169,7 @@ export async function calendario(db: Db, p: Peticion): Promise<Response> {
  * (el diseño armado en /disena y las fotos del diseño que ya trae pensado).
  * La cita queda pendiente hasta que Ivonne la confirme.
  *
- * Responde 201 con {cita, fotosFallidas}, o 422 con {message, errores, ocupado}: `ocupado` indica que
+ * Responde 201 con {cita, fotosFallidas, avisos} (`avisos`: lo que necesita pedirAvisos), o 422 con {message, errores, ocupado}: `ocupado` indica que
  * alguien más apartó ese horario y conviene volver a pedir la disponibilidad.
  *
  * No pide token CSRF: no hay sesión que proteger y cualquiera puede pedir una cita. Para
@@ -230,7 +233,40 @@ export async function crearCita(db: Db, p: Peticion): Promise<Response> {
   await sumar(db, clave, 60 * 60);
   const { guardadas, fallidas } = await guardarFotos(db, cita.id, d['fotos']);
   await avisarAIvonne(db, cita.id, datos.nombre, cita.fecha, cita.hora, ids.length, !!probador, guardadas);
-  return json({ cita: citaPublica(cita), fotosFallidas: fallidas }, 201);
+  const clavePublica = clavesPush()?.publica;
+  return json(
+    {
+      cita: citaPublica(cita),
+      fotosFallidas: fallidas,
+      avisos: clavePublica ? { clavePublica, firma: firmaCita(cita.id) } : null,
+    },
+    201,
+  );
+}
+
+/**
+ * POST /agenda/citas/{id}/avisos con {firma, endpoint, keys}: la clienta quiere avisos de su cita en
+ * este teléfono (cuando Ivonne la confirme, la cambie o la cancele, un día antes y dos horas antes).
+ * La firma la recibió al apartar.
+ */
+export async function pedirAvisos(db: Db, p: Peticion, id: number): Promise<Response> {
+  const d = await p.cuerpo();
+  if (!firmaCitaValida(id, String(d['firma'] ?? ''))) throw noEncontrado();
+  const s = leerSuscripcion(d);
+  if (!s) throw new ErrorHttp(422, 'Este navegador no puede recibir avisos.');
+  const [cita] = await db.query<{ telefonos: number }>(
+    `select (select count(*)::int from avisos_clientas a where a.cita_id = c.id and a.endpoint <> $2) as telefonos
+     from citas c where c.id = $1 and c.estado <> 'cancelada'`,
+    [id, s.endpoint],
+  );
+  if (!cita) throw noEncontrado();
+  if (cita.telefonos >= MAX_TELEFONOS_POR_CITA) throw new ErrorHttp(422, 'Esa cita ya tiene avisos en otros teléfonos.');
+  await db.query(
+    `insert into avisos_clientas (cita_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)
+     on conflict (cita_id, endpoint) do update set p256dh = excluded.p256dh, auth = excluded.auth, created = now()`,
+    [id, s.endpoint, s.p256dh, s.auth],
+  );
+  return json({ ok: true }, 201);
 }
 
 /**

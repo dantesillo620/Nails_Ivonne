@@ -246,6 +246,15 @@
                 Avisarle por WhatsApp
               </a>
             }
+            @if (['ofrecer', 'activando', 'error'].includes(avisos.estado())) {
+              <button
+                type="button"
+                (click)="activarAvisos()"
+                [disabled]="avisos.estado() === 'activando'"
+              >
+                {{ avisos.estado() === 'activando' ? 'Activando…' : 'Recibir avisos de mi cita' }}
+              </button>
+            }
             @if (calendario(); as c) {
               <a
                 class="boton"

@@ -53,6 +53,7 @@ ruta('GET', '/sitemap\\.xml', (c) => publico.sitemap(c.db, c.p));
 ruta('GET', '/agenda/disponibilidad', (c) => publico.disponibilidad(c.db));
 ruta('GET', '/agenda/cita\\.ics', (c) => publico.calendario(c.db, c.p));
 ruta('POST', '/agenda/citas', (c) => publico.crearCita(c.db, c.p), { csrf: false });
+ruta('POST', `/agenda/citas/${ID}/avisos`, (c) => publico.pedirAvisos(c.db, c.p, n(c)), { csrf: false });
 // Sesión del panel.
 ruta('GET', '/auth/sesion', (c) => auth.sesion(c.db, c.p));
 ruta('POST', '/auth/login', (c) => auth.login(c.db, c.p));

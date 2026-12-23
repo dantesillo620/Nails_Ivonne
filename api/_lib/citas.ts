@@ -113,6 +113,8 @@ export interface CitaPorRecordar {
   hora: string;
   /** Cuándo le escribió Ivonne, o null si falta. */
   avisada: string | null;
+  /** Pidió avisos en su teléfono: el recordatorio le llega solo. */
+  automatico: boolean;
 }
 
 /**
@@ -135,7 +137,8 @@ export async function citasPorRecordar(db: Db, agenda: Agenda): Promise<CitaPorR
 
   const filas = await db.query<Omit<CitaPorRecordar, 'avisada'> & { avisada: unknown }>(
     `select id, nombre, telefono, to_char(fecha, 'YYYY-MM-DD') as fecha, to_char(hora, 'HH24:MI') as hora,
-            clienta_avisada as avisada
+            clienta_avisada as avisada,
+            exists (select 1 from avisos_clientas a where a.cita_id = citas.id) as automatico
      from citas where estado = 'confirmada' and fecha between $1 and $2 order by citas.fecha, citas.hora, id`,
     [manana, hasta],
   );

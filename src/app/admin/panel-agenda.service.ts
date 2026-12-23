@@ -43,6 +43,8 @@ export interface CitaPorRecordar {
   hora: string;
   /** Cuándo le escribió Ivonne, o null si falta. */
   avisada: string | null;
+  /** Pidió avisos en su teléfono: el recordatorio le llega solo. */
+  automatico: boolean;
 }
 
 export interface SemanaPanel {

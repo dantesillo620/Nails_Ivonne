@@ -2,10 +2,11 @@ import webpush from 'web-push';
 import type { Db } from './db';
 
 /**
- * Manda notificaciones (Web Push) a los dispositivos donde Ivonne activó los avisos.
+ * Manda notificaciones (Web Push) a los dispositivos donde Ivonne activó los avisos y a los de
+ * las clientas que los pidieron para su cita.
  *
  * El contenido usa el formato que entiende el service worker de Angular (ngsw): al tocar
- * la notificación abre (o enfoca) el panel en la URL indicada.
+ * la notificación abre (o enfoca) el sitio en la URL indicada.
  *
  * Nunca lanza excepciones: un aviso que no sale no debe impedir, por ejemplo, que una
  * clienta aparte su cita. Los errores quedan en el log.
@@ -29,11 +30,31 @@ export interface Resultado {
   borradas: number;
 }
 
-interface Suscripcion {
+export interface Suscripcion {
   endpoint: string;
   p256dh: string;
   auth: string;
 }
+
+/**
+ * Suscripción que entrega el navegador: {endpoint, keys: {p256dh, auth}}. Solo se aceptan los
+ * servicios de push de los navegadores; si no, cualquiera podría hacer que el servidor le mande
+ * peticiones a la dirección que quiera.
+ */
+export function leerSuscripcion(d: Record<string, unknown>): Suscripcion | null {
+  const keys = (d['keys'] && typeof d['keys'] === 'object' ? d['keys'] : {}) as Record<string, unknown>;
+  const { p256dh, auth } = keys;
+  const endpoint = d['endpoint'];
+  if (typeof endpoint !== 'string' || endpoint.length > 500 || !URL.canParse(endpoint)) return null;
+  const { protocol, hostname, port } = new URL(endpoint);
+  if (protocol !== 'https:' || port !== '' || !SERVICIOS_PUSH.test(hostname)) return null;
+  const clave = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{10,255}={0,2}$/.test(v);
+  return clave(p256dh) && clave(auth) ? { endpoint, p256dh, auth } : null;
+}
+
+/** Chrome y Android, Firefox, Safari y Edge. */
+const SERVICIOS_PUSH =
+  /^(fcm\.googleapis\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*notify\.windows\.com)$/;
 
 /** Envía un aviso; responde el código HTTP del servicio de push. Se reemplaza en las pruebas. */
 export type Enviar = (s: Suscripcion, payload: string) => Promise<number>;
@@ -91,6 +112,22 @@ export function notificacion(titulo: string, cuerpo: string, url: string, etique
   };
 }
 
+/** Como notificacion(), con el ícono del sitio. Al tocarla se abre Contacto, con el WhatsApp de Ivonne. */
+export function notificacionClienta(titulo: string, cuerpo: string, citaId: number): Notificacion {
+  const n = notificacion(titulo, cuerpo, '/#contacto', `mi-cita-${citaId}`);
+  n.notification.icon = '/brand/app/icono-192.png';
+  return n;
+}
+
+/** A los teléfonos que pidieron avisos de esa cita. */
+export async function avisarAClienta(db: Db, citaId: number, n: Notificacion): Promise<Resultado> {
+  return mandar(
+    db,
+    await db.query<Suscripcion>('select endpoint, p256dh, auth from avisos_clientas where cita_id = $1', [citaId]),
+    n,
+  );
+}
+
 /** A todos los dispositivos de todas las cuentas del panel. */
 export async function avisarATodos(db: Db, n: Notificacion): Promise<Resultado> {
   return mandar(db, await db.query<Suscripcion>('select endpoint, p256dh, auth from push_suscripciones'), n);
@@ -110,7 +147,7 @@ export async function avisarAUsuario(db: Db, usuarioId: number, n: Notificacion)
  * Los dispositivos que el servicio de push da por perdidos (404/410: desinstalaron la app,
  * quitaron el permiso) se borran para no seguir intentando.
  */
-async function mandar(db: Db, destinos: Suscripcion[], n: Notificacion): Promise<Resultado> {
+export async function mandar(db: Db, destinos: Suscripcion[], n: Notificacion): Promise<Resultado> {
   const r: Resultado = { enviadas: 0, fallidas: 0, borradas: 0 };
   if (!pushConfigurado() || destinos.length === 0) return r;
   const payload = JSON.stringify(n);
@@ -128,7 +165,12 @@ async function mandar(db: Db, destinos: Suscripcion[], n: Notificacion): Promise
           const borradas = await db.query('delete from push_suscripciones where endpoint = $1 returning id', [
             s.endpoint,
           ]);
-          r.borradas += borradas.length;
+          // Recién registrado, el servicio de Google a veces responde 410 aunque el teléfono sí exista.
+          const deClientas = await db.query(
+            `delete from avisos_clientas where endpoint = $1 and created < now() - interval '10 minutes' returning id`,
+            [s.endpoint],
+          );
+          r.borradas += borradas.length + deClientas.length;
         } else {
           console.warn(`Push: no se entregó un aviso (HTTP ${status}).`);
         }

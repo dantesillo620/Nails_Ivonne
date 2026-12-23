@@ -23,6 +23,7 @@ import {
   mensajeCita,
 } from '../../core/agenda';
 import { AgendaService } from '../../core/agenda.service';
+import { AvisosCita } from '../../core/avisos-cita';
 import { enlaceCalendario } from '../../core/calendario';
 import { guardarContacto, leerContacto } from '../../core/contacto-guardado';
 import { whatsappUrl } from '../../core/contacto';
@@ -67,6 +68,7 @@ interface Apartada {
 @Component({
   selector: 'app-agenda',
   imports: [RouterLink, Reveal, FotosCita, Fondo],
+  providers: [AvisosCita],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './agenda.html',
   styleUrl: './agenda.scss',
@@ -75,6 +77,7 @@ export class Agenda {
   protected readonly seleccion = inject(SeleccionService);
   private readonly agenda = inject(AgendaService);
   private readonly fotosCita = inject(FotosCitaService);
+  protected readonly avisos = inject(AvisosCita);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -233,7 +236,11 @@ export class Agenda {
     const disenos = this.seleccion.trabajos();
     const fotos = this.fotos();
     try {
-      const { cita, fotosFallidas = 0 } = await this.agenda.apartar({
+      const {
+        cita,
+        fotosFallidas = 0,
+        avisos,
+      } = await this.agenda.apartar({
         nombre: this.nombre().trim(),
         telefono: this.telefono().trim(),
         fecha: d.clave,
@@ -245,6 +252,7 @@ export class Agenda {
         sitio: this.sitio(),
       });
       this.guardarContacto();
+      this.avisos.preparar(cita.id, avisos);
       this.apartada.set({
         id: cita.id,
         nombre: this.nombre().trim(),

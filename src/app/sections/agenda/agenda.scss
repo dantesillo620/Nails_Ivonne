@@ -478,8 +478,14 @@
 }
 
 .btn-contorno {
+  background: transparent;
   border-color: color-mix(in srgb, var(--marfil) 45%, transparent);
   color: var(--marfil);
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
 }
 
 .otra {

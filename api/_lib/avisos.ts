@@ -1,16 +1,24 @@
 import type { Db } from './db';
-import { Agenda, formatoHora, instanteEn } from './agenda';
+import { Agenda, formatoDia, formatoHora, instanteEn, sumarDias } from './agenda';
 import { guardarAjuste, leerAjuste } from './ajustes';
 import { citasPorRecordar } from './citas';
 import { limpiarVencidos } from './limites';
-import { avisarATodos, notificacion, pushConfigurado } from './push';
+import {
+  avisarAClienta,
+  avisarATodos,
+  mandar,
+  notificacion,
+  notificacionClienta,
+  pushConfigurado,
+  type Suscripcion,
+} from './push';
 
 /**
- * Avisos de la agenda para Ivonne, como notificaciones. Los lanzan las funciones de
+ * Avisos de la agenda para Ivonne y para las clientas que los pidieron, como notificaciones. Los lanzan las funciones de
  * api/cron/ con Vercel Schedules (ver vercel.json):
  *
  *   resumen         resumen del día, cada mañana a las 8:00 de Guadalajara
- *   recordatorios   aviso antes de cada cita, cada 15 minutos
+ *   recordatorios   aviso antes de cada cita, a Ivonne y a la clienta, cada 15 minutos
  *
  * Usan la hora de Guadalajara, sin importar la zona horaria del servidor.
  */
@@ -91,7 +99,7 @@ export async function mandarResumen(db: Db, ahora = new Date()): Promise<string>
     `select count(*)::int as n from citas where estado = 'pendiente' and fecha >= $1`,
     [hoy],
   );
-  const porRecordar = (await citasPorRecordar(db, agenda)).filter((c) => !c.avisada).length;
+  const porRecordar = (await citasPorRecordar(db, agenda)).filter((c) => !c.avisada && !c.automatico).length;
   const resumen = textoResumen(deHoy, pendientes, porRecordar);
   if (!resumen) return `Hoy (${hoy}) no hay citas ni pendientes: no se manda aviso.`;
   if (!pushConfigurado()) return 'Faltan las claves de push (PUSH_PUBLIC_KEY y PUSH_PRIVATE_KEY).';
@@ -142,4 +150,70 @@ export async function mandarRecordatorios(db: Db, ahora = new Date()): Promise<s
     enviados.push(`${aviso.titulo} — ${aviso.cuerpo}`);
   }
   return enviados.length > 0 ? `Recordatorios enviados: ${enviados.join(' | ')}` : 'No hay citas por recordar.';
+}
+
+/** Ivonne confirmó, movió o canceló la cita: se le avisa a la clienta, si lo pidió. */
+export async function avisarCambio(
+  db: Db,
+  agenda: Agenda,
+  cita: { id: number; fecha: string; hora: string },
+  cambio: 'confirmada' | 'movida' | 'cancelada',
+): Promise<void> {
+  // De una cita que ya pasó no hay nada que avisar.
+  if (`${cita.fecha} ${cita.hora}` < `${agenda.hoy()} ${agenda.horaActual()}`) return;
+  const cuando = `${formatoDia(cita.fecha)}, ${formatoHora(cita.hora)}`;
+  const [titulo, cuerpo] = {
+    confirmada: ['Tu cita está confirmada', `Ivonne te espera el ${cuando}`],
+    movida: ['Tu cita cambió de horario', `Ahora es el ${cuando} Si no te queda, escríbele a Ivonne.`],
+    cancelada: ['Tu cita se canceló', `Era el ${cuando} Escríbele a Ivonne para buscar otro horario.`],
+  }[cambio] as [string, string];
+  await avisarAClienta(db, cita.id, notificacionClienta(titulo, cuerpo, cita.id));
+}
+
+const MINUTOS_DIA = 24 * 60;
+/** Antes de esto ya no se manda el "mañana es tu cita" (la apartó con poca anticipación). */
+const MINIMO_DIA = 22 * 60;
+const MINUTOS_HORAS = 2 * 60;
+/** La tarea corre cada 15 minutos: se manda desde un poco antes. */
+const MARGEN_CLIENTA = 15;
+
+/**
+ * Recordatorios a las clientas que pidieron avisos: un día antes y dos horas antes, una vez en
+ * cada teléfono. Solo de citas confirmadas: de las otras, Ivonne todavía no les asegura el lugar.
+ */
+export async function mandarRecordatoriosClientas(db: Db, ahora = new Date()): Promise<string> {
+  if (!pushConfigurado()) return 'Faltan las claves de push (PUSH_PUBLIC_KEY y PUSH_PRIVATE_KEY).';
+  const agenda = await Agenda.desdeDb(db, ahora);
+  const filas = await db.query<
+    Suscripcion & { id: number; cita: number; fecha: string; hora: string; dia_antes: unknown; horas_antes: unknown }
+  >(
+    `select a.id, a.endpoint, a.p256dh, a.auth, a.dia_antes, a.horas_antes, c.id as cita,
+            to_char(c.fecha, 'YYYY-MM-DD') as fecha, to_char(c.hora, 'HH24:MI') as hora
+     from avisos_clientas a join citas c on c.id = a.cita_id
+     where c.estado = 'confirmada' and c.fecha between $1 and $2 and (a.dia_antes is null or a.horas_antes is null)
+     order by c.fecha, c.hora, a.id`,
+    [agenda.hoy(), sumarDias(agenda.hoy(), 1)],
+  );
+
+  let enviados = 0;
+  for (const f of filas) {
+    const faltan = (instanteEn(f.fecha, f.hora, agenda.config.zonaHoraria).getTime() - ahora.getTime()) / 60_000;
+    const cual =
+      !f.dia_antes && faltan > MINIMO_DIA && faltan <= MINUTOS_DIA + MARGEN_CLIENTA
+        ? 'dia_antes'
+        : !f.horas_antes && faltan > 0 && faltan <= MINUTOS_HORAS + MARGEN_CLIENTA
+          ? 'horas_antes'
+          : null;
+    if (!cual) continue;
+    // Se marca antes de mandar: si la tarea corre dos veces a la vez, solo una avisa.
+    const marcada = await db.query(
+      `update avisos_clientas set ${cual} = now() where id = $1 and ${cual} is null returning id`,
+      [f.id],
+    );
+    if (marcada.length === 0) continue;
+    const titulo = `${cual === 'dia_antes' ? 'Mañana' : 'Hoy'} es tu cita con Ivonne`;
+    const cuerpo = `${formatoHora(f.hora)} Si no puedes venir, avísale por WhatsApp.`;
+    enviados += (await mandar(db, [f], notificacionClienta(titulo, cuerpo, f.cita))).enviadas;
+  }
+  return `Recordatorios a clientas: ${enviados}.`;
 }

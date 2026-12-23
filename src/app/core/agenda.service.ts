@@ -3,6 +3,7 @@ import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { ConfigAgenda, Ocupacion } from './agenda';
+import type { PermisoAvisos } from './avisos-cita';
 import { SITE } from './site.config';
 
 interface RespuestaDisponibilidad {
@@ -46,6 +47,8 @@ export interface RespuestaApartar {
   cita: CitaPublica;
   /** Fotos que no se pudieron guardar (la cita sí quedó apartada). */
   fotosFallidas?: number;
+  /** Para pedir avisos de esta cita en el teléfono; null si el servidor no los tiene activos. */
+  avisos?: PermisoAvisos | null;
 }
 
 /**

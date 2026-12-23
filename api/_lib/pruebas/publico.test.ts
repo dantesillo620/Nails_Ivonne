@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import type { Db } from '../db';
 import { almacenBlob, usarAlmacen } from '../fotos';
@@ -241,6 +241,74 @@ describe('agenda pública', () => {
     expect((await pedir(new Navegador(db))).status).toBe(201);
     await db.query("update citas set estado = 'cancelada'");
     expect((await pedir(new Navegador(db))).status).toBe(201);
+  });
+
+  describe('avisos en el teléfono de la clienta', () => {
+    const sub = (endpoint = 'https://fcm.googleapis.com/fcm/send/abc') => ({
+      endpoint,
+      keys: { p256dh: 'BNcRdreALRFXTkOOUHK1', auth: 'tBHItJI5svbpez7KI4CCXg' },
+    });
+    const titulos = () => enviados.map((e) => JSON.parse(e).notification.title);
+
+    beforeEach(() => {
+      process.env['PUSH_PUBLIC_KEY'] = 'publica';
+      process.env['PUSH_PRIVATE_KEY'] = 'privada';
+      usarEnvio(async (_s, payload) => {
+        enviados.push(payload);
+        return 201;
+      });
+    });
+    afterEach(() => {
+      delete process.env['PUSH_PUBLIC_KEY'];
+      delete process.env['PUSH_PRIVATE_KEY'];
+    });
+
+    it('le avisa cuando Ivonne confirma, cambia o cancela su cita', async () => {
+      const n = new Navegador(db);
+      const { datos } = await pedir(n);
+      const { id } = datos['cita'];
+      expect(datos['avisos'].clavePublica).toBe('publica');
+      const { firma } = datos['avisos'];
+      expect((await n.json('POST', `/agenda/citas/${id}/avisos`, { ...sub(), firma })).status).toBe(201);
+      expect((await n.json('POST', `/agenda/citas/${id}/avisos`, { ...sub(), firma })).status).toBe(201);
+
+      const panel = new Navegador(db);
+      await panel.entrar();
+      await panel.json('PATCH', `/admin/citas/${id}`, { estado: 'confirmada' });
+      // Repetir lo mismo no vuelve a avisar.
+      await panel.json('PATCH', `/admin/citas/${id}`, { estado: 'confirmada' });
+      await panel.json('PATCH', `/admin/citas/${id}`, { fecha: lunes, hora: '18:00' });
+      await panel.json('PATCH', `/admin/citas/${id}`, { estado: 'cancelada' });
+      expect(titulos()).toEqual(['Tu cita está confirmada', 'Tu cita cambió de horario', 'Tu cita se canceló']);
+      expect(JSON.parse(enviados[1]!).notification.body).toMatch(/^Ahora es el lunes .*, 6:00 p\. m\. Si no te queda/);
+    });
+
+    it('solo acepta la firma de esa cita y servicios de push de verdad', async () => {
+      const n = new Navegador(db);
+      const una = (await pedir(n)).datos;
+      const otra = (await pedir(n, { hora: '18:00' })).datos;
+      const ruta = `/agenda/citas/${una['cita'].id}/avisos`;
+      const { firma } = una['avisos'];
+      expect((await n.json('POST', ruta, { ...sub(), firma: otra['avisos'].firma })).status).toBe(404);
+      expect((await n.json('POST', ruta, sub())).status).toBe(404);
+      for (const malo of [
+        'https://ejemplo.com/x',
+        'http://fcm.googleapis.com/x',
+        'https://fcm.googleapis.com.ejemplo.com/x',
+        'https://fcm.googleapis.com:8443/x',
+        'https://169.254.169.254/x',
+      ]) {
+        expect((await n.json('POST', ruta, { ...sub(malo), firma })).status).toBe(422);
+      }
+      for (const bueno of ['https://web.push.apple.com/x', 'https://updates.push.services.mozilla.com/x']) {
+        expect((await n.json('POST', ruta, { ...sub(bueno), firma })).status).toBe(201);
+      }
+    });
+
+    it('sin claves de push no se ofrecen', async () => {
+      delete process.env['PUSH_PUBLIC_KEY'];
+      expect((await pedir(new Navegador(db))).datos['avisos']).toBeNull();
+    });
   });
 
   it('entrega el evento para el calendario, sin datos de nadie', async () => {
