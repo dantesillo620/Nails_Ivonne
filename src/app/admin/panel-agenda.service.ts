@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { ConfigAgenda, fechaDeClave, formatoDia, formatoHora } from '../core/agenda';
+import { ConfigAgenda, aLas, fechaDeClave, formatoDia, formatoHora } from '../core/agenda';
 import { SITE } from '../core/site.config';
 import { Imagen } from '../data/trabajos';
 
@@ -53,7 +53,12 @@ export interface NuevaCita {
   nota: string;
 }
 
-/** Agenda del panel. Después de cada cambio se vuelve a pedir la semana a la API. */
+/**
+ * Agenda del panel. Después de cada cambio se vuelve a pedir la semana a la API.
+ *
+ * Si una cita se encima con otra, o cae en algo que Ivonne bloqueó, se le pregunta antes de
+ * guardarla. Si dice que no, el método devuelve null y nada cambia.
+ */
 @Injectable({ providedIn: 'root' })
 export class PanelAgendaService {
   private readonly http = inject(HttpClient);
@@ -78,20 +83,24 @@ export class PanelAgendaService {
     return cita;
   }
 
-  async cambiarEstado(id: number, estado: EstadoCita): Promise<CitaPanel> {
-    const { cita } = await firstValueFrom(
-      this.http.patch<{ cita: CitaPanel }>(`${this.api}/citas/${id}`, { estado }),
+  /** La semana de esa fecha, sin cambiar la que se está viendo. */
+  verSemana(fecha: string): Promise<SemanaPanel> {
+    return firstValueFrom(
+      this.http.get<SemanaPanel>(`${this.api}/agenda`, { params: { semana: fecha } }),
     );
-    await this.recargar();
-    return cita;
   }
 
-  async crearCita(datos: NuevaCita): Promise<CitaPanel> {
-    const { cita } = await firstValueFrom(
-      this.http.post<{ cita: CitaPanel }>(`${this.api}/citas`, datos),
-    );
-    await this.recargar();
-    return cita;
+  cambiarEstado(id: number, estado: EstadoCita): Promise<CitaPanel | null> {
+    return this.guardar('patch', `/citas/${id}`, { estado });
+  }
+
+  /** Cambia la cita de día u hora; conserva sus diseños, fotos y comentarios. */
+  mover(id: number, fecha: string, hora: string): Promise<CitaPanel | null> {
+    return this.guardar('patch', `/citas/${id}`, { fecha, hora });
+  }
+
+  crearCita(datos: NuevaCita): Promise<CitaPanel | null> {
+    return this.guardar('post', '/citas', datos);
   }
 
   async bloquear(fecha: string, hora: string | null, motivo: string): Promise<void> {
@@ -106,9 +115,38 @@ export class PanelAgendaService {
     await this.recargar();
   }
 
+  private async guardar(
+    metodo: 'post' | 'patch',
+    ruta: string,
+    datos: object,
+  ): Promise<CitaPanel | null> {
+    const pedir = (cuerpo: object) =>
+      firstValueFrom(
+        this.http.request<{ cita: CitaPanel }>(metodo, this.api + ruta, { body: cuerpo }),
+      );
+    let r: { cita: CitaPanel };
+    try {
+      r = await pedir(datos);
+    } catch (e) {
+      const motivo = motivoEncimada(e);
+      if (!motivo) throw e;
+      if (!confirm(`${motivo}.\n\n¿Quieres agendarla de todos modos?`)) return null;
+      r = await pedir({ ...datos, encimar: true });
+    }
+    await this.recargar();
+    return r.cita;
+  }
+
   private recargar(): Promise<void> {
     return this.cargar(this.semana()?.desde);
   }
+}
+
+/** 'Se encima con la cita de Ana (2:00 p. m.)', si la API lo rechazó solo por eso. */
+function motivoEncimada(e: unknown): string | null {
+  if (!(e instanceof HttpErrorResponse) || e.status !== 422) return null;
+  const cuerpo = (e.error ?? {}) as { message?: string; encimada?: boolean };
+  return cuerpo.encimada ? (cuerpo.message ?? null) : null;
 }
 
 /** Enlace de WhatsApp a la clienta con un mensaje ya escrito. */
@@ -118,11 +156,7 @@ export function whatsappCliente(telefono: string, mensaje: string): string {
 
 /** WhatsApp a la clienta con el mensaje que toca según el estado de su cita. */
 export function whatsappCita(c: CitaPanel): string {
-  // La hora ya termina en punto ('4:00 p. m.'): no se le agrega otro.
-  const cuando = `el ${formatoDia(fechaDeClave(c.fecha))} a las ${formatoHora(c.hora)}`.replace(
-    /\.$/,
-    '',
-  );
+  const cuando = cuandoEs(c);
   const nombre = c.nombre.split(' ')[0];
   const texto =
     c.estado === 'confirmada'
@@ -131,6 +165,20 @@ export function whatsappCita(c: CitaPanel): string {
         ? `Hola, ${nombre}. Por un imprevisto no podré atenderte ${cuando}. ¿Te acomoda otro horario? — Ivonne, Nails Ivonne`
         : `Hola, ${nombre}. Recibí tu solicitud de cita para ${cuando}. En un momento te confirmo. — Ivonne, Nails Ivonne`;
   return whatsappCliente(c.telefono, texto);
+}
+
+/** WhatsApp a la clienta después de cambiar su cita de día u hora. */
+export function whatsappMovida(c: CitaPanel): string {
+  const nombre = c.nombre.split(' ')[0];
+  return whatsappCliente(
+    c.telefono,
+    `Hola, ${nombre}. Tu cita cambió de horario: ahora es ${cuandoEs(c)}. Si no te queda, avísame. — Ivonne, Nails Ivonne`,
+  );
+}
+
+/** 'el martes 29 de diciembre a las 4:00 p. m', sin el punto final: lo pone la frase. */
+function cuandoEs(c: CitaPanel): string {
+  return `el ${formatoDia(fechaDeClave(c.fecha))} ${aLas(c.hora)}`.replace(/\.$/, '');
 }
 
 /** Pregunta antes de cancelar; verdadero si se puede seguir con el cambio. */

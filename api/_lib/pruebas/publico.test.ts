@@ -264,13 +264,51 @@ describe('agenda pública', () => {
     const horas = ['14:00', '16:00', '18:00', '20:00'];
     for (let i = 0; i < 5; i++) {
       const fecha = i < 4 ? lunes : proximo(2);
-      expect((await pedir(n, { fecha, hora: horas[i % 4] })).status).toBe(201);
+      expect((await pedir(n, { fecha, hora: horas[i % 4], telefono: `331234567${i}` })).status).toBe(201);
     }
-    const sexta = await pedir(n, { fecha: proximo(2), hora: '16:00' });
+    const sexta = await pedir(n, { fecha: proximo(2), hora: '16:00', telefono: '3312345675' });
     expect(sexta.status).toBe(429);
     // Otra IP sí puede.
     const otra = new Navegador(db);
     otra.ip = '198.51.100.1';
-    expect((await pedir(otra, { fecha: proximo(2), hora: '16:00' })).status).toBe(201);
+    expect((await pedir(otra, { fecha: proximo(2), hora: '16:00', telefono: '3312345675' })).status).toBe(201);
+  });
+
+  it('una cita a otra hora también ocupa los horarios con los que se encima', async () => {
+    const panel = new Navegador(db);
+    await panel.entrar();
+    const cita = { nombre: 'Bety', telefono: '3399998888', fecha: lunes, hora: '15:00' };
+    expect((await panel.json('POST', '/admin/citas', cita)).status).toBe(201);
+
+    const { datos } = await new Navegador(db).json('GET', '/agenda/disponibilidad');
+    expect(datos['ocupados']).toEqual([`${lunes} 14:00`, `${lunes} 15:00`, `${lunes} 16:00`]);
+    for (const hora of ['14:00', '16:00']) {
+      const r = await pedir(new Navegador(db), { hora });
+      expect(r.status).toBe(422);
+      expect(r.datos).toMatchObject({ ocupado: true, errores: { hora: 'Ese horario ya está apartado.' } });
+    }
+    expect((await pedir(new Navegador(db), { hora: '18:00' })).status).toBe(201);
+  });
+
+  it('un mismo WhatsApp aparta hasta 2 citas por venir, desde cualquier conexión', async () => {
+    const desde = (ip: string) => {
+      const n = new Navegador(db);
+      n.ip = ip;
+      return n;
+    };
+    // Las que ya pasaron no cuentan.
+    await db.query(
+      "insert into citas (nombre, telefono, fecha, hora, estado) values ('Ana', '523312345678', '2026-01-05', '16:00', 'confirmada')",
+    );
+    expect((await pedir(desde('198.51.100.1'), { hora: '14:00' })).status).toBe(201);
+    expect((await pedir(desde('198.51.100.2'), { hora: '16:00' })).status).toBe(201);
+    const tercera = await pedir(desde('198.51.100.3'), { hora: '18:00', telefono: '+52 1 33 1234 5678' });
+    expect(tercera.status).toBe(429);
+    expect(tercera.datos['message']).toBe(
+      'Ya tienes 2 citas apartadas con este WhatsApp. Si necesitas otra, escríbele a Ivonne.',
+    );
+    // Al cancelar una se libera el lugar.
+    await db.query("update citas set estado = 'cancelada' where hora = '14:00'");
+    expect((await pedir(desde('198.51.100.3'), { hora: '18:00' })).status).toBe(201);
   });
 });

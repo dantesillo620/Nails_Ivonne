@@ -177,10 +177,25 @@ export async function ordenar(db: Db, p: Peticion): Promise<Response> {
   return catalogoPanel(db);
 }
 
-/** DELETE /admin/trabajos/{id}: borra el diseño y, si la foto se subió desde el panel, sus archivos. */
+/**
+ * DELETE /admin/trabajos/{id}: borra el diseño y, si la foto se subió desde el panel, sus archivos.
+ *
+ * Si alguna clienta lo eligió para su cita, solo se oculta del sitio: borrarlo lo quitaría también
+ * de la cita. Responde {ok, citas, trabajo?}: `citas` son las que lo tienen y `trabajo`, el diseño
+ * ya oculto.
+ */
 export async function borrarTrabajo(db: Db, id: number): Promise<Response> {
   const t = await porId(db, id);
-  await db.query('delete from trabajos where id = $1', [id]);
+  const citas = await db.transaction(async (tx) => {
+    // Mientras se decide, nadie puede agregarlo a una cita nueva.
+    await tx.query('select 1 from trabajos where id = $1 for update', [id]);
+    const [f] = await tx.query<{ n: number }>('select count(*)::int as n from citas_trabajos where trabajo_id = $1', [id]);
+    const n = f?.n ?? 0;
+    if (n > 0) await tx.query('update trabajos set visible = false, modified = now() where id = $1', [id]);
+    else await tx.query('delete from trabajos where id = $1', [id]);
+    return n;
+  });
+  if (citas > 0) return json({ ok: true, citas, trabajo: trabajoPanel(await porId(db, id)) });
   await borrarFoto(t).catch((e) => console.error('No se pudieron borrar las fotos:', e));
-  return json({ ok: true });
+  return json({ ok: true, citas });
 }

@@ -2,7 +2,7 @@ import type { Db } from '../db';
 import { esDuplicado } from '../db';
 import { Agenda, formatoDia, formatoHora } from '../agenda';
 import { catalogoPublico, imagenCompartir, ruta, trabajoPublico, trabajoPublico1, trabajosPublicos } from '../catalogo';
-import { citaPublica, validarCita, validarProbador } from '../citas';
+import { citaEncimada, citaPublica, citasPorVenir, esperarTurno, validarCita, validarProbador } from '../citas';
 import { guardarReferencia, MAX_REFERENCIAS, type Referencia } from '../fotos';
 import { ErrorHttp, json, noEncontrado, type Peticion } from '../http';
 import { claveLimite, cuenta, sumar } from '../limites';
@@ -12,6 +12,8 @@ import { avisarATodos, notificacion } from '../push';
 const NOMBRE_SITIO = 'Nails Ivonne';
 /** Solicitudes de cita por IP cada hora. */
 export const MAX_CITAS_POR_HORA = 5;
+/** Citas por venir que puede tener un mismo WhatsApp (la suya y la de alguien más, por ejemplo). */
+export const MAX_CITAS_POR_WHATSAPP = 2;
 /** Diseños que se pueden adjuntar a una cita. */
 export const MAX_DISENOS = 10;
 
@@ -97,7 +99,8 @@ export async function sitemap(db: Db, p: Peticion): Promise<Response> {
 
 /**
  * GET /agenda/disponibilidad: ajustes de la agenda y los horarios que ya no se ofrecen.
- * Solo dice qué fecha y hora están ocupadas, nunca de quién.
+ * Solo dice qué fecha y hora están ocupadas, nunca de quién. Una cita a otra hora (3:00) también
+ * ocupa las del horario con las que se encima (2:00 y 4:00).
  */
 export async function disponibilidad(db: Db): Promise<Response> {
   const agenda = await Agenda.desdeDb(db);
@@ -113,7 +116,7 @@ export async function disponibilidad(db: Db): Promise<Response> {
       [agenda.hoy(), agenda.ultimoDia()],
     ),
   ]);
-  const ocupados = new Set(citas.map((c) => `${c.fecha} ${c.hora}`));
+  const ocupados = new Set(citas.flatMap((c) => agenda.horasQueOcupa(c.fecha, c.hora).map((h) => `${c.fecha} ${h}`)));
   const diasBloqueados = new Set<string>();
   for (const b of bloqueos) {
     if (b.hora === null) diasBloqueados.add(b.fecha);
@@ -142,7 +145,8 @@ export async function disponibilidad(db: Db): Promise<Response> {
  * alguien más apartó ese horario y conviene volver a pedir la disponibilidad.
  *
  * No pide token CSRF: no hay sesión que proteger y cualquiera puede pedir una cita. Para
- * frenar abusos hay un límite por IP y un campo trampa que las personas no ven.
+ * frenar abusos hay un límite por IP, otro de citas por venir con el mismo WhatsApp y un campo
+ * trampa que las personas no ven.
  */
 export async function crearCita(db: Db, p: Peticion): Promise<Response> {
   const d = await p.cuerpo();
@@ -169,9 +173,18 @@ export async function crearCita(db: Db, p: Peticion): Promise<Response> {
 
   const ids = await idsDeDisenos(db, d['disenos']);
   const probador = validarProbador(d['probador']);
-  let cita: { id: number; fecha: string; hora: string; estado: 'pendiente' };
+  let cita: { id: number; fecha: string; hora: string; estado: 'pendiente' } | null;
   try {
     cita = await db.transaction(async (tx) => {
+      await esperarTurno(tx);
+      if (await citaEncimada(tx, datos.fecha, datos.hora, agenda.duracion())) return null;
+      const porVenir = await citasPorVenir(tx, datos.telefono, agenda.hoy(), agenda.horaActual());
+      if (porVenir >= MAX_CITAS_POR_WHATSAPP) {
+        throw new ErrorHttp(
+          429,
+          `Ya tienes ${porVenir} citas apartadas con este WhatsApp. Si necesitas otra, escríbele a Ivonne.`,
+        );
+      }
       const [nueva] = await tx.query<{ id: number }>(
         `insert into citas (nombre, telefono, fecha, hora, nota, probador, estado)
          values ($1, $2, $3, $4, $5, $6, 'pendiente') returning id`,
@@ -183,10 +196,11 @@ export async function crearCita(db: Db, p: Peticion): Promise<Response> {
       return { id: nueva!.id, fecha: datos.fecha, hora: datos.hora, estado: 'pendiente' as const };
     });
   } catch (e) {
-    // Dos personas apartaron el mismo horario al mismo tiempo: lo impidió el índice único.
-    if (esDuplicado(e)) return fallo({ hora: 'Ese horario ya está apartado.' });
-    throw e;
+    // La base tampoco deja dos citas activas a la misma hora (índice único).
+    if (esDuplicado(e)) cita = null;
+    else throw e;
   }
+  if (!cita) return fallo({ hora: 'Ese horario ya está apartado.' });
 
   await sumar(db, clave, 60 * 60);
   const { guardadas, fallidas } = await guardarFotos(db, cita.id, d['fotos']);

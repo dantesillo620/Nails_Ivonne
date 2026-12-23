@@ -10,7 +10,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { fechaDeClave, formatoDia, formatoHora, relojEstudio } from '../../core/agenda';
+import {
+  aLas,
+  fechaDeClave,
+  formatoDia,
+  formatoHora,
+  relojEstudio,
+  seEnciman,
+} from '../../core/agenda';
 import {
   BloqueoPanel,
   CitaPanel,
@@ -21,14 +28,17 @@ import {
   whatsappCita,
 } from '../panel-agenda.service';
 import { AvisosService } from '../avisos.service';
+import { Mover } from '../mover/mover';
 import { Visor, type QueVer } from '../visor/visor';
 import { explicarError } from '../sesion.service';
 
-/** Un horario del día: con cita, bloqueado o libre. */
+/** Un horario del día: con cita, bloqueado, ocupado por una cita a otra hora o libre. */
 interface Hueco {
   hora: string;
   cita?: CitaPanel;
   bloqueo?: BloqueoPanel;
+  /** Cita a otra hora que no deja lugar en este horario: la página tampoco lo ofrece. */
+  encimada?: CitaPanel;
   /** Ya pasó: no se puede agregar ni bloquear. */
   pasado: boolean;
 }
@@ -61,7 +71,7 @@ function sumarDias(clave: string, n: number): string {
 /** Agenda del panel: la semana de Ivonne, día por día. */
 @Component({
   selector: 'app-semana',
-  imports: [RouterLink, Visor],
+  imports: [RouterLink, Mover, Visor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './semana.html',
   styleUrl: './semana.scss',
@@ -81,12 +91,15 @@ export default class Semana implements OnInit {
   protected readonly dialogo = signal<Dialogo | null>(null);
   /** Diseños de una cita en grande (fotos del catálogo y el del probador en 3D). */
   protected readonly visor = signal<{ cita: CitaPanel; inicio: QueVer } | null>(null);
+  /** Cita que se está cambiando de día u hora. */
+  protected readonly moviendo = signal<CitaPanel | null>(null);
   protected readonly dNombre = signal('');
   protected readonly dTelefono = signal('');
   protected readonly dHora = signal('');
   protected readonly dNota = signal('');
   protected readonly dErrores = signal<Record<string, string>>({});
 
+  protected readonly aLas = aLas;
   protected readonly formatoHora = formatoHora;
   protected readonly telefonoLegible = telefonoLegible;
   protected readonly whatsapp = whatsappCita;
@@ -141,6 +154,7 @@ export default class Semana implements OnInit {
           hora,
           cita: activas.find((c) => c.hora === hora),
           bloqueo: bloqueos.find((b) => b.hora === hora),
+          encimada: activas.find((c) => seEnciman(c.hora, hora, s.agenda.duracionMinutos)),
           pasado: pasadoDia || (clave === s.hoy && hora < horaAhora),
         }))
         .filter((h) => !h.pasado || h.cita);
@@ -260,13 +274,15 @@ export default class Semana implements OnInit {
     this.ocupado.set(true);
     try {
       if (d.tipo === 'cita') {
-        await this.agenda.crearCita({
+        const cita = await this.agenda.crearCita({
           nombre: this.dNombre().trim(),
           telefono: this.dTelefono().trim(),
           fecha: d.fecha,
           hora: this.dHora(),
           nota: this.dNota().trim(),
         });
+        // Se encimaba y prefirió no agendarla: el formulario sigue abierto para cambiar la hora.
+        if (!cita) return;
         this.avisar(`Cita de ${this.dNombre().trim()} agregada.`, false);
       } else {
         await this.agenda.bloquear(d.fecha, d.hora, this.dNota().trim());
@@ -285,8 +301,8 @@ export default class Semana implements OnInit {
     if (this.ocupado()) return;
     this.ocupado.set(true);
     try {
-      await accion();
-      this.avisar(exito, false);
+      // null: se le preguntó algo y prefirió no hacer el cambio.
+      if ((await accion()) !== null) this.avisar(exito, false);
     } catch (e) {
       const { mensaje, campos } = explicarError(e);
       this.avisar(campos['hora'] ?? mensaje, true);

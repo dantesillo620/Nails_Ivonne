@@ -173,13 +173,16 @@ export default class Editor {
     const t = this.trabajo();
     if (!t || this.borrando()) return;
     const ok = confirm(
-      `¿Borrar ${t.codigo} "${t.titulo}"?\n\nSe quita del sitio para siempre. Si solo quieres que no se vea, mejor desactiva "En el sitio".`,
+      `¿Borrar ${t.codigo} "${t.titulo}"?\n\nSe quita del sitio para siempre. Si solo quieres que no se vea, mejor desactiva "En el sitio".\n\nSi alguna clienta lo eligió para su cita, no se borra: solo se oculta.`,
     );
     if (!ok) return;
     this.borrando.set(true);
     try {
-      await this.catalogo.borrar(t.id);
-      void this.router.navigate(['/admin/catalogo'], { state: { aviso: `${t.codigo} se borró.` } });
+      const citas = await this.catalogo.borrar(t.id);
+      const aviso = citas
+        ? `${t.codigo} está en ${citas === 1 ? 'una cita' : `${citas} citas`}: no se borró, solo se ocultó del sitio.`
+        : `${t.codigo} se borró.`;
+      void this.router.navigate(['/admin/catalogo'], { state: { aviso } });
     } catch (e) {
       this.error.set(explicarError(e).mensaje);
     } finally {

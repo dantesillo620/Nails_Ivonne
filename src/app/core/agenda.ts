@@ -63,6 +63,16 @@ export function formatoHora(hora: string): string {
   return `${h % 12 || 12}:${m} ${sufijo}`;
 }
 
+/** 'a las 4:00 p. m.', 'a la 1:00 p. m.' */
+export function aLas(hora: string): string {
+  return `${Math.floor(minutos(hora) / 60) % 12 === 1 ? 'a la' : 'a las'} ${formatoHora(hora)}`;
+}
+
+/** Dos citas del mismo día que empiezan a esas horas no caben sin encimarse. */
+export function seEnciman(a: string, b: string, duracionMinutos: number): boolean {
+  return Math.abs(minutos(a) - minutos(b)) < duracionMinutos;
+}
+
 /** 'martes 10 de noviembre' */
 export function formatoDia(fecha: Date): string {
   return fmtDiaLargo.format(fecha).replace(',', '');

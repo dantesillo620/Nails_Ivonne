@@ -70,6 +70,8 @@ export interface SiteConfig {
     semanas: number;
     /** Minutos mínimos de anticipación para ofrecer una hora del mismo día. */
     anticipacionMinutos: number;
+    /** Minutos que dura una cita: dos que empiezan con menos diferencia se enciman. */
+    duracionMinutos: number;
   };
   textos: {
     hero: { etiqueta: string; titulo: string; tituloEnfasis: string; texto: string };
@@ -147,6 +149,7 @@ export const SITE: SiteConfig = {
     },
     semanas: 2,
     anticipacionMinutos: 60,
+    duracionMinutos: 120,
   },
 
   textos: {

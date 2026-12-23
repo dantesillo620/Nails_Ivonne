@@ -3,6 +3,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import {
+  CitaPanel,
+  PanelAgendaService,
+  whatsappCita,
+  whatsappMovida,
+} from './panel-agenda.service';
 import { PanelCatalogoService, TrabajoPanel } from './panel-catalogo.service';
 import { SesionService, explicarError, panelConocido, panelInterceptor } from './sesion.service';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -34,13 +40,102 @@ function preparar() {
     http: TestBed.inject(HttpClient),
     backend: TestBed.inject(HttpTestingController),
     sesion: TestBed.inject(SesionService),
+    agenda: TestBed.inject(PanelAgendaService),
     catalogo: TestBed.inject(PanelCatalogoService),
     router: TestBed.inject(Router),
   };
 }
 
+const cita: CitaPanel = {
+  id: 3,
+  fecha: '2026-12-26',
+  hora: '13:00',
+  estado: 'confirmada',
+  nombre: 'Ana López',
+  telefono: '523312345678',
+  nota: null,
+  disenos: [],
+  probador: null,
+  referencias: [],
+  creada: null,
+};
+
+/** Deja que avancen las promesas pendientes. */
+const turno = () => new Promise((listo) => setTimeout(listo));
+
 describe('Panel', () => {
   beforeEach(() => localStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
+
+  it('si la cita se encima, pregunta y la guarda solo si Ivonne acepta', async () => {
+    const { backend, agenda } = preparar();
+    const preguntar = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const encimada = () =>
+      backend
+        .expectOne('/api/admin/citas/3')
+        .flush(
+          { message: 'Se encima con la cita de Caro (2:00 p. m.)', encimada: true },
+          { status: 422, statusText: 'No' },
+        );
+
+    const rechazada = agenda.mover(3, '2026-12-26', '13:00');
+    encimada();
+    expect(await rechazada).toBeNull();
+    expect(preguntar).toHaveBeenCalledWith(expect.stringContaining('la cita de Caro'));
+    backend.expectNone('/api/admin/citas/3');
+
+    preguntar.mockReturnValue(true);
+    const aceptada = agenda.mover(3, '2026-12-26', '13:00');
+    encimada();
+    await turno();
+    const otra = backend.expectOne('/api/admin/citas/3');
+    expect(otra.request.body).toEqual({ fecha: '2026-12-26', hora: '13:00', encimar: true });
+    otra.flush({ cita });
+    await turno();
+    backend.expectOne('/api/admin/agenda').flush({ pendientes: 0 });
+    expect(await aceptada).toEqual(cita);
+  });
+
+  it('otros errores no preguntan nada', async () => {
+    const { backend, agenda } = preparar();
+    const preguntar = vi.spyOn(window, 'confirm');
+    const cambio = agenda.mover(3, '2026-12-26', '13:00');
+    backend
+      .expectOne('/api/admin/citas/3')
+      .flush({ message: 'Revisa los datos marcados.' }, { status: 422, statusText: 'No' });
+    await expect(cambio).rejects.toBeInstanceOf(HttpErrorResponse);
+    expect(preguntar).not.toHaveBeenCalled();
+  });
+
+  it('arma el WhatsApp de una cita que cambió de horario', () => {
+    const texto = (url: string) => new URL(url).searchParams.get('text');
+    expect(texto(whatsappMovida(cita))).toBe(
+      'Hola, Ana. Tu cita cambió de horario: ahora es el sábado 26 de diciembre a la 1:00 p. m. Si no te queda, avísame. — Ivonne, Nails Ivonne',
+    );
+    expect(texto(whatsappCita(cita))).toContain(
+      'Te confirmo tu cita el sábado 26 de diciembre a la 1:00 p. m. ¡Te espero!',
+    );
+  });
+
+  it('un diseño que está en una cita se queda en el panel, oculto', async () => {
+    const { backend, catalogo } = preparar();
+    catalogo.trabajos.set([trabajo(1), trabajo(2)]);
+
+    const enCita = catalogo.borrar(1);
+    backend
+      .expectOne('/api/admin/trabajos/1')
+      .flush({ ok: true, citas: 2, trabajo: { ...trabajo(1), visible: false } });
+    expect(await enCita).toBe(2);
+    expect(catalogo.trabajos().map((t) => [t.id, t.visible])).toEqual([
+      [1, false],
+      [2, true],
+    ]);
+
+    const libre = catalogo.borrar(2);
+    backend.expectOne('/api/admin/trabajos/2').flush({ ok: true, citas: 0 });
+    expect(await libre).toBe(0);
+    expect(catalogo.trabajos().map((t) => t.id)).toEqual([1]);
+  });
 
   it('el sitio recuerda que aquí se entró al panel, hasta que se cierra la sesión', async () => {
     const { backend, sesion } = preparar();

@@ -177,9 +177,9 @@ describe('agenda en el panel', () => {
       hora: '14:00',
       disenos: ['NI-25'],
     });
-    const creada = await n.json('POST', '/admin/citas', { nombre: 'Bety', telefono: '+1 385 522 1123', fecha: lunes, hora: '15:30' });
+    const creada = await n.json('POST', '/admin/citas', { nombre: 'Bety', telefono: '+1 385 522 1123', fecha: lunes, hora: '16:30' });
     expect(creada.status).toBe(201);
-    expect(creada.datos['cita']).toMatchObject({ estado: 'confirmada', telefono: '13855221123', hora: '15:30' });
+    expect(creada.datos['cita']).toMatchObject({ estado: 'confirmada', telefono: '13855221123', hora: '16:30' });
     expect((await n.json('POST', '/admin/citas', { nombre: 'Caro', telefono: '3312345678', fecha: lunes, hora: '14:00' })).status).toBe(422);
 
     const bloqueo = await n.json('POST', '/admin/bloqueos', { fecha: lunes, hora: '', motivo: 'Curso' });
@@ -205,6 +205,117 @@ describe('agenda en el panel', () => {
     expect((await n.json('PATCH', `/admin/citas/${id}`, { estado: 'confirmada' })).datos['cita'].estado).toBe('confirmada');
     expect((await n.json('PATCH', `/admin/citas/${id}`, { estado: 'otra' })).status).toBe(422);
     expect((await n.json('DELETE', `/admin/bloqueos/${bloqueo.datos['bloqueo'].id}`)).status).toBe(200);
+  });
+
+  describe('cambios de horario', () => {
+    const lunes = proximo(1);
+    const martes = proximo(2);
+    let n: Navegador;
+
+    beforeEach(async () => {
+      await db.query('delete from citas');
+      await db.query('delete from bloqueos');
+      await db.query('delete from limites');
+      n = new Navegador(db);
+      await n.entrar();
+    });
+
+    /** Cita de Ana pedida en la página, con un diseño y un comentario. */
+    const citaDeAna = async (fecha = lunes, hora = '14:00'): Promise<number> => {
+      const r = await new Navegador(db).json('POST', '/agenda/citas', {
+        nombre: 'Ana',
+        telefono: '3312345678',
+        fecha,
+        hora,
+        nota: 'Cortas',
+        disenos: ['NI-25'],
+      });
+      expect(r.status).toBe(201);
+      return r.datos['cita'].id;
+    };
+    const agregar = (hora: string, extra: Record<string, unknown> = {}) =>
+      n.json('POST', '/admin/citas', { nombre: 'Bety', telefono: '3399998888', fecha: lunes, hora, ...extra });
+
+    it('cambia una cita de día y hora sin perder el diseño', async () => {
+      const id = await citaDeAna();
+      await db.query('update citas set recordada = now() where id = $1', [id]);
+      const r = await n.json('PATCH', `/admin/citas/${id}`, { fecha: martes, hora: '18:30' });
+      expect(r.status).toBe(200);
+      expect(r.datos['cita']).toMatchObject({
+        id,
+        fecha: martes,
+        hora: '18:30',
+        estado: 'pendiente',
+        nota: 'Cortas',
+        disenos: [{ codigo: 'NI-25' }],
+      });
+      // Se le vuelve a recordar a Ivonne y el horario de antes queda libre en la página.
+      expect(await db.query('select 1 from citas where recordada is null')).toHaveLength(1);
+      const { datos } = await n.json('GET', '/agenda/disponibilidad');
+      expect(datos['ocupados']).toEqual([`${martes} 18:00`, `${martes} 18:30`, `${martes} 20:00`]);
+    });
+
+    it('puede moverse un poco: no se encima consigo misma', async () => {
+      const id = await citaDeAna();
+      expect((await n.json('PATCH', `/admin/citas/${id}`, { fecha: lunes, hora: '14:30' })).status).toBe(200);
+    });
+
+    it('una cancelada que cambia de horario queda confirmada', async () => {
+      const id = await citaDeAna();
+      await n.json('PATCH', `/admin/citas/${id}`, { estado: 'cancelada' });
+      const r = await n.json('PATCH', `/admin/citas/${id}`, { fecha: martes, hora: '16:00' });
+      expect(r.datos['cita']).toMatchObject({ estado: 'confirmada', fecha: martes, hora: '16:00' });
+    });
+
+    it('avisa antes de encimar y solo lo hace si Ivonne lo pide', async () => {
+      await citaDeAna();
+      const encimada = await agregar('15:00');
+      expect(encimada.status).toBe(422);
+      expect(encimada.datos).toMatchObject({
+        encimada: true,
+        message: 'Se encima con la cita de Ana (2:00 p. m.)',
+      });
+      expect((await agregar('15:00', { encimar: true })).status).toBe(201);
+      // A la misma hora nunca, aunque lo pida.
+      const misma = await agregar('14:00', { encimar: true });
+      expect(misma.status).toBe(422);
+      expect(misma.datos['errores']).toEqual({ hora: 'Ese horario ya está apartado.' });
+      expect(misma.datos['encimada']).toBeUndefined();
+    });
+
+    it('avisa si el día o la hora están bloqueados', async () => {
+      const id = await citaDeAna();
+      await n.json('POST', '/admin/bloqueos', { fecha: martes, hora: '' });
+      const r = await n.json('PATCH', `/admin/citas/${id}`, { fecha: martes, hora: '16:00' });
+      expect(r.datos).toMatchObject({ encimada: true, message: 'Ese día lo tienes bloqueado' });
+      expect((await n.json('PATCH', `/admin/citas/${id}`, { fecha: martes, hora: '16:00', encimar: true })).status).toBe(200);
+    });
+
+    it('al reactivar una cancelada revisa que su horario siga libre', async () => {
+      const id = await citaDeAna();
+      await n.json('PATCH', `/admin/citas/${id}`, { estado: 'cancelada' });
+      expect((await agregar('15:00')).status).toBe(201);
+      const r = await n.json('PATCH', `/admin/citas/${id}`, { estado: 'confirmada' });
+      expect(r.datos).toMatchObject({ encimada: true, message: 'Se encima con la cita de Bety (3:00 p. m.)' });
+      expect((await n.json('PATCH', `/admin/citas/${id}`, { estado: 'confirmada', encimar: true })).status).toBe(200);
+    });
+
+    it('revisa el día y la hora nuevos', async () => {
+      const id = await citaDeAna();
+      const mal = await n.json('PATCH', `/admin/citas/${id}`, { fecha: '2026-01-05', hora: '' });
+      expect(mal.datos['errores']).toEqual({ fecha: 'Ese día ya pasó.', hora: 'Elige una hora.' });
+      expect((await n.json('PATCH', '/admin/citas/999999', { fecha: lunes, hora: '16:00' })).status).toBe(404);
+    });
+
+    it('un diseño que está en una cita se oculta en lugar de borrarse', async () => {
+      const id = await citaDeAna();
+      const [t] = await db.query<{ id: number }>("select id from trabajos where codigo = 'NI-25'");
+      const r = await n.json('DELETE', `/admin/trabajos/${t!.id}`);
+      expect(r.status).toBe(200);
+      expect(r.datos).toMatchObject({ citas: 1, trabajo: { codigo: 'NI-25', visible: false } });
+      expect((await n.json('GET', `/admin/citas/${id}`)).datos['cita'].disenos).toHaveLength(1);
+      expect((await n.json('GET', '/catalogo/ni-25')).status).toBe(404);
+    });
   });
 });
 

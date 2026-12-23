@@ -66,6 +66,43 @@ export function normalizarTelefono(telefono: string): string {
   return digitos.length === 10 ? `52${digitos}` : digitos;
 }
 
+/**
+ * Turno para cambiar la agenda, dentro de una transacción: quien llega después espera a que
+ * termine quien va primero. Así, lo que se revisa (que nadie se encime) sigue siendo cierto al guardar.
+ */
+export async function esperarTurno(tx: Db): Promise<void> {
+  await tx.query(`select pg_advisory_xact_lock(hashtext('agenda'))`);
+}
+
+/** La cita activa más cercana que se encima con ese horario, o null. `excepto`: la que se está cambiando. */
+export async function citaEncimada(
+  db: Db,
+  fecha: string,
+  hora: string,
+  duracion: number,
+  excepto: number | null = null,
+): Promise<{ nombre: string; hora: string } | null> {
+  const [c] = await db.query<{ nombre: string; hora: string }>(
+    `select nombre, to_char(hora, 'HH24:MI') as hora from citas
+     where estado <> 'cancelada' and fecha = $1 and id is distinct from $4::int
+       and abs(extract(epoch from (hora - $2::time))) < $3::int * 60
+     order by abs(extract(epoch from (hora - $2::time))) limit 1`,
+    [fecha, hora, duracion, excepto],
+  );
+  return c ?? null;
+}
+
+/** Citas activas que esa persona tiene por venir. Se compara por los últimos 10 dígitos (52…, 521…). */
+export async function citasPorVenir(db: Db, telefono: string, hoy: string, hora: string): Promise<number> {
+  const [f] = await db.query<{ n: number }>(
+    `select count(*)::int as n from citas
+     where estado <> 'cancelada' and right(telefono, 10) = right($1::text, 10)
+       and (fecha > $2::date or (fecha = $2::date and hora >= $3::time))`,
+    [telefono, hoy, hora],
+  );
+  return f?.n ?? 0;
+}
+
 export interface DatosCita {
   nombre: string;
   telefono: string;

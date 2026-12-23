@@ -1,0 +1,64 @@
+@use '../dialogo';
+
+.ayuda {
+  font-size: 0.9rem;
+  color: var(--tinta-suave);
+}
+
+.dia::first-letter {
+  text-transform: uppercase;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-weight: 500;
+}
+
+.horas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.hora {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 1px solid var(--linea);
+  border-radius: var(--radio);
+  background: #fff;
+  color: var(--tinta);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--vino);
+    background: var(--vino);
+    color: var(--marfil);
+  }
+
+  &:disabled {
+    background: none;
+    color: var(--tinta-suave);
+    text-decoration: line-through;
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.lista {
+  display: grid;
+  gap: 0.4rem;
+
+  .btn {
+    flex: 1 1 100%;
+  }
+}

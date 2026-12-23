@@ -17,6 +17,8 @@ export interface ConfigAgenda {
   horas: Record<string, string[]>;
   semanas: number;
   anticipacionMinutos: number;
+  /** Lo que dura una cita: dos que empiezan con menos diferencia se enciman. */
+  duracionMinutos: number;
 }
 
 /** Ajustes si no hay nada guardado (los mismos de SITE.agenda en el sitio). */
@@ -25,6 +27,7 @@ export const AGENDA_PREDETERMINADA: ConfigAgenda = {
   horas: {},
   semanas: 2,
   anticipacionMinutos: 60,
+  duracionMinutos: 120,
 };
 
 /** Horario real del estudio en Guadalajara: cada 2 horas desde que abre hasta el cierre. */
@@ -40,6 +43,7 @@ export const AGENDA_INICIAL: ConfigAgenda = {
   },
   semanas: 2,
   anticipacionMinutos: 60,
+  duracionMinutos: 120,
 };
 
 export class Agenda {
@@ -63,6 +67,7 @@ export class Agenda {
       horas: this.config.horas,
       semanas: Number(this.config.semanas),
       anticipacionMinutos: Number(this.config.anticipacionMinutos),
+      duracionMinutos: this.duracion(),
     };
   }
 
@@ -83,6 +88,17 @@ export class Agenda {
   ultimoDia(): string {
     const iso = diaIso(this.hoy()); // 1 lunes … 7 domingo
     return sumarDias(this.hoy(), 7 - iso + 7 * Number(this.config.semanas));
+  }
+
+  /** Minutos que dura una cita. */
+  duracion(): number {
+    return Number(this.config.duracionMinutos);
+  }
+
+  /** Horas del horario de ese día que una cita a esa hora deja sin lugar (la suya y las que se enciman). */
+  horasQueOcupa(fecha: string, hora: string): string[] {
+    const encimadas = this.horasDe(fecha).filter((h) => Math.abs(minutos(h) - minutos(hora)) < this.duracion());
+    return [...new Set([hora, ...encimadas])];
   }
 
   /** Horas del horario de ese día de la semana. */

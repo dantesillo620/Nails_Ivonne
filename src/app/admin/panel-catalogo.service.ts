@@ -95,9 +95,18 @@ export class PanelCatalogoService {
     }
   }
 
-  async borrar(id: number): Promise<void> {
-    await firstValueFrom(this.http.delete(`${this.api}/trabajos/${id}`));
-    this.trabajos.update((lista) => lista.filter((t) => t.id !== id));
+  /**
+   * Borra el diseño. Si está en alguna cita, la API solo lo oculta del sitio.
+   * @returns En cuántas citas está (0: se borró).
+   */
+  async borrar(id: number): Promise<number> {
+    const { citas, trabajo } = await firstValueFrom(
+      this.http.delete<{ citas: number; trabajo?: TrabajoPanel }>(`${this.api}/trabajos/${id}`),
+    );
+    this.trabajos.update((lista) =>
+      trabajo ? lista.map((t) => (t.id === id ? trabajo : t)) : lista.filter((t) => t.id !== id),
+    );
+    return citas;
   }
 
   private aplicar(r: RespuestaCatalogo): void {

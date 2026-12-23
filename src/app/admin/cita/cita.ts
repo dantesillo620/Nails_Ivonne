@@ -21,6 +21,7 @@ import {
   whatsappCita,
 } from '../panel-agenda.service';
 import { explicarError } from '../sesion.service';
+import { Mover } from '../mover/mover';
 import { Visor, type QueVer } from '../visor/visor';
 
 /**
@@ -29,7 +30,7 @@ import { Visor, type QueVer } from '../visor/visor';
  */
 @Component({
   selector: 'app-cita',
-  imports: [RouterLink, Visor],
+  imports: [RouterLink, Mover, Visor],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cita.html',
   styleUrl: './cita.scss',
@@ -45,6 +46,8 @@ export default class Cita {
   protected readonly aviso = signal<{ texto: string; error: boolean } | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly visor = signal<QueVer | null>(null);
+  /** Está abierta la ventana para cambiarla de día u hora. */
+  protected readonly moviendo = signal(false);
 
   protected readonly formatoHora = formatoHora;
   protected readonly telefonoLegible = telefonoLegible;
@@ -80,6 +83,7 @@ export default class Cita {
     this.error.set('');
     this.aviso.set(null);
     this.visor.set(null);
+    this.moviendo.set(false);
     this.cita.set(null);
     try {
       const cita = await this.agenda.cita(Number(id));
@@ -100,6 +104,7 @@ export default class Cita {
     this.aviso.set(null);
     try {
       const cita = await this.agenda.cambiarEstado(c.id, estado);
+      if (!cita) return;
       this.cita.set(cita);
       this.aviso.set({
         texto: `Cita ${cita.estado === 'cancelada' ? 'cancelada' : 'confirmada'}. Avísale por WhatsApp.`,
@@ -111,6 +116,12 @@ export default class Cita {
     } finally {
       this.ocupado.set(false);
     }
+  }
+
+  /** Cambió de día u hora: el aviso de antes (p. ej. "Cita cancelada") ya no aplica. */
+  protected alMover(cita: CitaPanel): void {
+    this.cita.set(cita);
+    this.aviso.set(null);
   }
 
   protected miniatura(d: CitaPanel['disenos'][number]): string {

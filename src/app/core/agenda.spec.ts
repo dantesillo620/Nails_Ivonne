@@ -1,5 +1,5 @@
 import { CATALOGO_COMPILADO } from './catalogo.service';
-import { formatoHora, generarSemanas, mensajeAvisoCita, mensajeCita } from './agenda';
+import { aLas, formatoHora, generarSemanas, mensajeAvisoCita, mensajeCita, seEnciman } from './agenda';
 import { SITE } from './site.config';
 
 const entreSemana = ['14:00', '16:00', '18:00', '20:00'];
@@ -9,6 +9,7 @@ const cfg = {
   horas: { 1: entreSemana, 2: entreSemana, 3: entreSemana, 4: entreSemana, 5: entreSemana, 6: sabado },
   semanas: 2,
   anticipacionMinutos: 60,
+  duracionMinutos: 120,
 };
 
 /** Instante a esa hora de Guadalajara (UTC−6 todo el año), sin importar la zona de la computadora. */
@@ -21,6 +22,18 @@ describe('agenda', () => {
     expect(formatoHora('16:00')).toBe('4:00 p. m.');
     expect(formatoHora('09:30')).toBe('9:30 a. m.');
     expect(formatoHora('12:00')).toBe('12:00 p. m.');
+  });
+
+  it('dice "a la 1:00" y "a las 2:00"', () => {
+    expect(aLas('13:00')).toBe('a la 1:00 p. m.');
+    expect(aLas('14:00')).toBe('a las 2:00 p. m.');
+    expect(aLas('11:30')).toBe('a las 11:30 a. m.');
+  });
+
+  it('dos citas se enciman si empiezan con menos de lo que dura una', () => {
+    expect(seEnciman('15:00', '14:00', 120)).toBe(true);
+    expect(seEnciman('14:00', '15:59', 120)).toBe(true);
+    expect(seEnciman('14:00', '16:00', 120)).toBe(false);
   });
 
   it('ofrece lunes a sábado y nunca domingo', () => {

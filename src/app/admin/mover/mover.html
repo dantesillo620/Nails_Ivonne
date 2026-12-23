@@ -1,0 +1,92 @@
+<dialog #ventana class="dialogo" (close)="cerrar.emit()" aria-labelledby="mover-titulo">
+  @if (lista(); as c) {
+    <div class="lista" role="status">
+      <h2 id="mover-titulo">Cita cambiada</h2>
+      <p>
+        {{ c.nombre }}: <strong>{{ cuando(c) }}</strong>
+      </p>
+      <p class="ayuda">Falta avisarle: mándale el cambio por WhatsApp.</p>
+      <div class="botones">
+        <a class="btn btn-primario" [href]="whatsapp(c)" target="_blank" rel="noopener">
+          Avisarle por WhatsApp
+        </a>
+        <button type="button" class="btn btn-secundario" (click)="salir()">Cerrar</button>
+      </div>
+    </div>
+  } @else {
+    <form (submit)="guardar($event)" novalidate>
+      <h2 id="mover-titulo">Cambiar la cita de {{ cita().nombre }}</h2>
+      <p class="ayuda">
+        {{ cita().estado === 'cancelada' ? 'Era' : 'Ahora es' }} el {{ cuando(cita()) }}
+      </p>
+
+      <label for="m-fecha">Día</label>
+      <input
+        id="m-fecha"
+        type="date"
+        [min]="hoy"
+        [value]="fecha()"
+        (change)="elegirDia($event)"
+        [attr.aria-invalid]="errores()['fecha'] ? true : null"
+        aria-describedby="m-dia"
+      />
+      <p id="m-dia" class="ayuda dia">{{ fecha() ? dia(fecha()) : '' }}</p>
+      @if (errores()['fecha']; as e) {
+        <p class="error-campo" role="alert">{{ e }}</p>
+      }
+
+      <fieldset>
+        <legend>Hora</legend>
+        @if (!fecha() || fecha() < hoy) {
+          <p class="ayuda">Primero elige el día.</p>
+        } @else if (horas(); as lista) {
+          @if (lista.length) {
+            <div class="horas">
+              @for (h of lista; track h.hora) {
+                <button
+                  type="button"
+                  class="hora"
+                  [disabled]="!h.libre"
+                  [attr.aria-pressed]="hora() === h.hora"
+                  (click)="elegirHora(h.hora)"
+                >
+                  {{ formatoHora(h.hora) }}
+                  @if (!h.libre) {
+                    <span class="sr-only">(no está libre)</span>
+                  }
+                </button>
+              }
+            </div>
+          } @else {
+            <p class="ayuda">Ese día no tiene horario. Escribe la hora si vas a atender.</p>
+          }
+        } @else if (!errores()['general']) {
+          <p class="ayuda">Buscando horarios libres…</p>
+        }
+      </fieldset>
+
+      <label for="m-hora" class="otra">Otra hora</label>
+      <input
+        id="m-hora"
+        type="time"
+        step="900"
+        [value]="hora()"
+        (input)="escribirHora($event)"
+        [attr.aria-invalid]="errores()['hora'] ? true : null"
+      />
+      @if (errores()['hora']; as e) {
+        <p class="error-campo" role="alert">{{ e }}</p>
+      }
+      @if (errores()['general']; as e) {
+        <p class="error-campo" role="alert">{{ e }}</p>
+      }
+
+      <div class="botones">
+        <button type="submit" class="btn btn-primario" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+        <button type="button" class="btn btn-secundario" (click)="salir()">Regresar</button>
+      </div>
+    </form>
+  }
+</dialog>

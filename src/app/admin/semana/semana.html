@@ -206,6 +206,9 @@
                         >
                           Cancelar
                         </button>
+                        <button type="button" class="accion-texto" (click)="moviendo.set(c)">
+                          Cambiar día u hora
+                        </button>
                         <a class="accion-texto" [href]="whatsapp(c)" target="_blank" rel="noopener">
                           {{ c.estado === 'pendiente' ? 'Escribirle' : 'Avisarle' }} por WhatsApp
                         </a>
@@ -228,6 +231,10 @@
                   </div>
                 } @else if (d.bloqueo || h.pasado) {
                   <div class="libre"><span class="estado-hueco">—</span></div>
+                } @else if (h.encimada; as c) {
+                  <div class="libre">
+                    <span class="estado-hueco">Ocupado: hay cita {{ aLas(c.hora) }}</span>
+                  </div>
                 } @else {
                   <div class="libre">
                     <span class="estado-hueco">Libre</span>
@@ -345,7 +352,8 @@
           <p class="error-campo">{{ e }}</p>
         }
         <p class="ayuda">
-          Queda confirmada. Puede ser a cualquier hora, mientras no se encime con otra cita.
+          Queda confirmada. Puede ser a cualquier hora; si se encima con otra cita, te preguntamos
+          antes de guardarla.
         </p>
       }
 
@@ -380,6 +388,10 @@
     </form>
   }
 </dialog>
+
+@if (moviendo(); as c) {
+  <app-mover [cita]="c" (cerrar)="moviendo.set(null)" />
+}
 
 @if (visor(); as v) {
   <app-visor [cita]="v.cita" [inicio]="v.inicio" (cerrar)="visor.set(null)" />

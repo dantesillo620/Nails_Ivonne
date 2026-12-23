@@ -57,6 +57,9 @@
         {{ c.estado === 'pendiente' ? 'Escribirle' : 'Avisarle' }} por WhatsApp
       </a>
       @if (!pasada()) {
+        <button type="button" class="btn btn-secundario" (click)="moviendo.set(true)">
+          Cambiar día u hora
+        </button>
         @if (c.estado === 'cancelada') {
           <button
             type="button"
@@ -129,6 +132,10 @@
       </section>
     }
   </article>
+
+  @if (moviendo()) {
+    <app-mover [cita]="c" (movida)="alMover($event)" (cerrar)="moviendo.set(false)" />
+  }
 
   @if (visor(); as v) {
     <app-visor [cita]="c" [inicio]="v" (cerrar)="visor.set(null)" />

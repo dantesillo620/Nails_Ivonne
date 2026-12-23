@@ -47,6 +47,10 @@ Todo está en **`src/app/core/site.config.ts`**:
   cita**. Lo elegido se guarda en el navegador de la clienta y aparece en la sección **Agenda**.
 - La agenda pide a la API los horarios libres (`/api/agenda/disponibilidad`): no ofrece las horas
   ya apartadas ni las que Ivonne bloqueó, y "hoy" se calcula con la hora de Guadalajara.
+- **Cada cita dura 2 horas** (`duracionMinutos`). Una cita a las 3:00 también quita de la página
+  las 2:00 y las 4:00, porque se encimarían.
+- **Un mismo WhatsApp puede tener hasta 2 citas por venir** (`MAX_CITAS_POR_WHATSAPP` en
+  `api/_lib/rutas/publico.ts`). Las que agrega Ivonne desde el panel no tienen ese límite.
 - La clienta elige día y hora, escribe su nombre y su WhatsApp y toca **Apartar mi cita**: la cita
   se guarda como *pendiente* y ese horario deja de ofrecerse. En la confirmación puede avisarle a
   Ivonne por WhatsApp con un mensaje ya armado (incluye el número de solicitud y los diseños).
@@ -91,13 +95,17 @@ Desde el celular o la computadora, Ivonne:
   WhatsApp de la clienta, los diseños que eligió y su comentario. La pestaña muestra cuántas hay
   por confirmar;
 - **confirma o cancela** cada cita y le avisa a la clienta por WhatsApp con el mensaje ya escrito;
+- **cambia una cita de día u hora** sin perder los diseños, las fotos ni los comentarios. Si
+  estaba cancelada, queda confirmada;
 - **agrega citas** que le llegaron por otro lado (a cualquier hora) y **bloquea** un día o una
-  hora: deja de ofrecerse en la página, sin cancelar lo que ya estaba;
+  hora: deja de ofrecerse en la página, sin cancelar lo que ya estaba. Si una cita se encima con
+  otra o cae en algo bloqueado, el panel pregunta antes de guardarla (a la misma hora nunca se puede);
 - **agrega diseños** con una foto de la galería o la cámara. El navegador la reduce antes de
   subirla y el servidor genera las WebP y la vista previa para WhatsApp. El diseño nuevo recibe
   el siguiente código (`NI-37`) y aparece primero;
 - **muestra u oculta** cada diseño, lo marca como **destacado** y **cambia el orden**;
-- **edita** título, descripción y categoría, o **borra** un diseño.
+- **edita** título, descripción y categoría, o **borra** un diseño. Si está en alguna cita no se
+  borra: solo se oculta del sitio, para no perder qué eligió la clienta.
 
 Los cambios se ven en el sitio al recargar, sin compilar.
 
