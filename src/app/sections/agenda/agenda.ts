@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import {
   DiaAgenda,
   SemanaAgenda,
+  claveFecha,
   fechaDeClave,
   formatoDia,
   formatoHora,
@@ -22,6 +23,7 @@ import {
   mensajeCita,
 } from '../../core/agenda';
 import { AgendaService } from '../../core/agenda.service';
+import { enlaceCalendario } from '../../core/calendario';
 import { guardarContacto, leerContacto } from '../../core/contacto-guardado';
 import { whatsappUrl } from '../../core/contacto';
 import { FotosCitaService } from '../../core/fotos-cita.service';
@@ -140,6 +142,12 @@ export class Agenda {
   protected readonly urlAviso = computed(() => {
     const a = this.apartada();
     return a ? whatsappUrl(mensajeAvisoCita(a)) : null;
+  });
+
+  /** Después de apartar: guardar la cita en el calendario de la clienta. */
+  protected readonly calendario = computed(() => {
+    const a = this.apartada();
+    return a ? enlaceCalendario(claveFecha(a.fecha), a.hora) : null;
   });
 
   constructor() {

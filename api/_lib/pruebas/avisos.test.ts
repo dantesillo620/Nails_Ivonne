@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { mandarRecordatorios, mandarResumen } from '../avisos';
+import { Agenda, AGENDA_INICIAL } from '../agenda';
+import { citasPorRecordar } from '../citas';
 import type { Db } from '../db';
 import { usarEnvio } from '../push';
 import { baseDePrueba } from './ayuda';
@@ -44,10 +46,22 @@ describe('resumen del día', () => {
 
     expect(await mandarResumen(db, MANANA)).toContain('Hoy tienes 2 citas');
     expect(enviados).toEqual([
-      expect.objectContaining({ title: 'Hoy tienes 2 citas', body: '4:00 p. m. Ana · 6:00 p. m. Bety (por confirmar) · 1 solicitud por confirmar' }),
+      expect.objectContaining({ title: 'Hoy tienes 2 citas', body: '4:00 p. m. Ana · 6:00 p. m. Bety (por confirmar) · 1 solicitud por confirmar · 1 recordatorio por mandar' }),
     ]);
     expect(await mandarResumen(db, MANANA)).toContain('ya se había mandado');
     expect(enviados).toHaveLength(1);
+  });
+
+  it('le recuerda a Ivonne escribirles a las clientas de mañana', async () => {
+    await cita('Dani', '2026-11-06', '14:00');
+    await cita('Eva', '2026-11-06', '16:00');
+    await cita('Fer', '2026-11-06', '18:00', 'pendiente');
+    await db.query("update citas set clienta_avisada = now() where nombre = 'Eva'");
+    await mandarResumen(db, new Date('2026-11-05T14:00:00Z'));
+    expect(enviados[0]).toMatchObject({
+      title: 'Hoy no tienes citas',
+      body: '1 solicitud por confirmar · 1 recordatorio por mandar',
+    });
   });
 
   it('sin citas no manda nada', async () => {
@@ -81,5 +95,25 @@ describe('recordatorios', () => {
     await db.query(`update ajustes set valor = '{"recordatorioMinutos": 30}' where clave = 'avisos'`);
     expect(await mandarRecordatorios(db, new Date('2026-11-05T20:30:00Z'))).toBe('No hay citas por recordar.');
     expect(await mandarRecordatorios(db, new Date('2026-11-05T21:30:00Z'))).toContain('En 30 min: Ana');
+  });
+});
+
+describe('citas por recordar a las clientas', () => {
+  const nombres = async (ahora: string) =>
+    (await citasPorRecordar(db, new Agenda(AGENDA_INICIAL, new Date(ahora)))).map((c) => c.nombre);
+
+  it('son las confirmadas de mañana; el sábado, las del lunes', async () => {
+    await cita('Hoy', '2026-11-05', '16:00');
+    await cita('Viernes', '2026-11-06', '14:00');
+    await cita('Pendiente', '2026-11-06', '16:00', 'pendiente');
+    await cita('Sábado', '2026-11-07', '09:00');
+    await cita('Lunes', '2026-11-09', '14:00');
+    await cita('Martes', '2026-11-10', '14:00');
+    expect(await nombres('2026-11-05T14:00:00Z')).toEqual(['Viernes']);
+    expect(await nombres('2026-11-07T14:00:00Z')).toEqual(['Lunes']);
+    // El viernes no se trabaja: el jueves salen las del sábado (y la que sí dejó el viernes).
+    await db.query("insert into bloqueos (fecha) values ('2026-11-06')");
+    expect(await nombres('2026-11-05T14:00:00Z')).toEqual(['Viernes', 'Sábado']);
+    await db.query('delete from bloqueos');
   });
 });

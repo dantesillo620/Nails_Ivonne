@@ -21,11 +21,13 @@ import {
 import {
   BloqueoPanel,
   CitaPanel,
+  CitaPorRecordar,
   EstadoCita,
   PanelAgendaService,
   confirmarCambio,
   telefonoLegible,
   whatsappCita,
+  whatsappRecordatorio,
 } from '../panel-agenda.service';
 import { AvisosService } from '../avisos.service';
 import { Mover } from '../mover/mover';
@@ -171,6 +173,19 @@ export default class Semana implements OnInit {
     return dias;
   });
 
+  /** Las citas de mañana que conviene recordar, con su WhatsApp ya escrito. */
+  protected readonly recordar = computed(() => {
+    const s = this.agenda.semana();
+    if (!s) return [];
+    const manana = sumarDias(s.hoy, 1);
+    return (s.recordar ?? []).map((c) => ({
+      ...c,
+      cuando: `${c.fecha === manana ? 'Mañana' : formatoDia(fechaDeClave(c.fecha))}, ${formatoHora(c.hora)}`,
+      url: whatsappRecordatorio(c, c.fecha === manana),
+    }));
+  });
+  protected readonly faltaRecordar = computed(() => this.recordar().some((c) => !c.avisada));
+
   protected readonly citasSemana = computed(() => {
     const citas = this.agenda.semana()?.citas ?? [];
     return {
@@ -200,6 +215,13 @@ export default class Semana implements OnInit {
     } catch (e) {
       this.error.set(explicarError(e).mensaje);
     }
+  }
+
+  /** Tocó "Recordarle": se abre WhatsApp (es un enlace) y aquí solo se anota. */
+  protected anotarRecordatorio(c: CitaPorRecordar): void {
+    this.agenda
+      .anotarRecordatorio(c.id)
+      .catch(() => this.avisar(`No se pudo anotar el recordatorio de ${c.nombre}.`, true));
   }
 
   protected abrirVisor(cita: CitaPanel, inicio: QueVer): void {

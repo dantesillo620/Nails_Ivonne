@@ -1,3 +1,4 @@
+import { sumarDias, type Agenda } from './agenda';
 import type { Db } from './db';
 import { anchos, type FilaTrabajo } from './catalogo';
 import type { Referencia } from './fotos';
@@ -101,6 +102,44 @@ export async function citasPorVenir(db: Db, telefono: string, hoy: string, hora:
     [telefono, hoy, hora],
   );
   return f?.n ?? 0;
+}
+
+/** Cita confirmada a la que toca recordarle a la clienta. */
+export interface CitaPorRecordar {
+  id: number;
+  nombre: string;
+  telefono: string;
+  fecha: string;
+  hora: string;
+  /** Cuándo le escribió Ivonne, o null si falta. */
+  avisada: string | null;
+}
+
+/**
+ * Las citas confirmadas de mañana, para recordárselas a las clientas. Si mañana no se atiende
+ * (domingo o día bloqueado), también las del siguiente día de trabajo: el sábado salen las del lunes.
+ */
+export async function citasPorRecordar(db: Db, agenda: Agenda): Promise<CitaPorRecordar[]> {
+  const manana = sumarDias(agenda.hoy(), 1);
+  const limite = sumarDias(agenda.hoy(), 7);
+  const bloqueados = new Set(
+    (
+      await db.query<{ fecha: string }>(
+        `select to_char(fecha, 'YYYY-MM-DD') as fecha from bloqueos where hora is null and fecha between $1 and $2`,
+        [manana, limite],
+      )
+    ).map((b) => b.fecha),
+  );
+  let hasta = manana;
+  while (hasta < limite && (agenda.horasDe(hasta).length === 0 || bloqueados.has(hasta))) hasta = sumarDias(hasta, 1);
+
+  const filas = await db.query<Omit<CitaPorRecordar, 'avisada'> & { avisada: unknown }>(
+    `select id, nombre, telefono, to_char(fecha, 'YYYY-MM-DD') as fecha, to_char(hora, 'HH24:MI') as hora,
+            clienta_avisada as avisada
+     from citas where estado = 'confirmada' and fecha between $1 and $2 order by citas.fecha, citas.hora, id`,
+    [manana, hasta],
+  );
+  return filas.map((f) => ({ ...f, avisada: iso(f.avisada) }));
 }
 
 export interface DatosCita {

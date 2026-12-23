@@ -5,6 +5,7 @@ import {
   citaEncimada,
   citaPanel,
   citaPanelPorId,
+  citasPorRecordar,
   disenosDe,
   esperarTurno,
   ESTADOS,
@@ -19,6 +20,7 @@ import {
   ErrorHttp,
   esFecha,
   hora,
+  iso,
   json,
   noEncontrado,
   texto,
@@ -53,7 +55,7 @@ export async function semana(db: Db, p: Peticion): Promise<Response> {
   const desde = sumarDias(base, 1 - diaIso(base));
   const hasta = sumarDias(desde, 6);
 
-  const [citas, bloqueos, [pendientes]] = await Promise.all([
+  const [citas, bloqueos, [pendientes], recordar] = await Promise.all([
     db.query<FilaCita>(`${SELECT_CITAS} where c.fecha between $1 and $2 order by c.fecha, c.hora, c.id`, [desde, hasta]),
     db.query<FilaBloqueo>(`${SELECT_BLOQUEOS} where fecha between $1 and $2 order by fecha, hora nulls first`, [
       desde,
@@ -63,6 +65,7 @@ export async function semana(db: Db, p: Peticion): Promise<Response> {
     db.query<{ n: number }>(`select count(*)::int as n from citas where estado = 'pendiente' and fecha >= $1`, [
       agenda.hoy(),
     ]),
+    citasPorRecordar(db, agenda),
   ]);
   const disenos = await disenosDe(
     db,
@@ -78,6 +81,7 @@ export async function semana(db: Db, p: Peticion): Promise<Response> {
       citas: citas.map((c) => citaPanel(c, disenos.get(c.id))),
       bloqueos,
       pendientes: pendientes?.n ?? 0,
+      recordar,
     },
     200,
     { 'Cache-Control': 'no-store' },
@@ -135,7 +139,7 @@ async function enTurno<R>(db: Db, fn: (tx: Db) => Promise<R>): Promise<R> {
  * PATCH /admin/citas/{id}:
  * - {estado}: confirmar, cancelar o regresar a pendiente.
  * - {fecha, hora}: cambiarla de día u hora. Conserva los diseños, las fotos y los comentarios;
- *   si estaba cancelada, queda confirmada. El recordatorio se vuelve a mandar.
+ *   si estaba cancelada, queda confirmada. Los recordatorios empiezan de cero.
  */
 export async function cambiarCita(db: Db, p: Peticion, id: number): Promise<Response> {
   const d = await p.cuerpo();
@@ -152,7 +156,7 @@ export async function cambiarCita(db: Db, p: Peticion, id: number): Promise<Resp
       const { fecha, h } = leerHorario(d, agenda);
       await revisarHorario(tx, agenda, fecha, h, encimar, id);
       await tx.query(
-        `update citas set fecha = $2, hora = $3, recordada = null, modified = now(),
+        `update citas set fecha = $2, hora = $3, recordada = null, clienta_avisada = null, modified = now(),
                 estado = case when estado = 'cancelada' then 'confirmada' else estado end
          where id = $1`,
         [id, fecha, h],
@@ -169,6 +173,19 @@ export async function cambiarCita(db: Db, p: Peticion, id: number): Promise<Resp
     await tx.query('update citas set estado = $2, modified = now() where id = $1', [id, estado]);
   });
   return json({ cita: await citaPanelPorId(db, id) });
+}
+
+/**
+ * POST /admin/citas/{id}/recordatorio: Ivonne abrió el WhatsApp para recordarle su cita a la
+ * clienta. Solo lo anota; el mensaje lo manda ella.
+ */
+export async function anotarRecordatorio(db: Db, id: number): Promise<Response> {
+  const [c] = await db.query<{ avisada: unknown }>(
+    `update citas set clienta_avisada = now() where id = $1 and estado = 'confirmada' returning clienta_avisada as avisada`,
+    [id],
+  );
+  if (!c) throw noEncontrado();
+  return json({ avisada: iso(c.avisada) });
 }
 
 /** El día y la hora nuevos de una cita: cualquiera que no haya pasado. */

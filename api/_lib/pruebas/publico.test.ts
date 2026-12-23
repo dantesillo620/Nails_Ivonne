@@ -243,6 +243,22 @@ describe('agenda pública', () => {
     expect((await pedir(new Navegador(db))).status).toBe(201);
   });
 
+  it('entrega el evento para el calendario, sin datos de nadie', async () => {
+    const n = new Navegador(db);
+    const r = await n.pedir('GET', '/agenda/cita.ics?fecha=2026-12-29&hora=20:00');
+    expect(r.status).toBe(200);
+    expect(r.headers.get('content-type')).toBe('text/calendar; charset=UTF-8');
+    const ics = await r.text();
+    // 8:00 p. m. de Guadalajara son las 2:00 UTC del día siguiente; dura 2 horas.
+    expect(ics).toContain('DTSTART:20261230T020000Z\r\nDTEND:20261230T040000Z\r\n');
+    expect(ics).toContain('SUMMARY:Cita de uñas con Ivonne\r\n');
+    expect(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75)).toBe(true);
+    // Sin los saltos de las líneas largas, el texto sigue completo.
+    expect(ics.replace(/\r\n /g, '')).toContain('Si necesitas cambiarla\\, escríbele.');
+    expect((await n.pedir('GET', '/agenda/cita.ics?fecha=2026-13-40&hora=20:00')).status).toBe(400);
+    expect((await n.pedir('GET', '/agenda/cita.ics?fecha=2026-12-29')).status).toBe(400);
+  });
+
   it('revisa los datos', async () => {
     const { status, datos } = await pedir(new Navegador(db), {
       nombre: ' ',

@@ -34,6 +34,17 @@ export interface BloqueoPanel {
   motivo: string | null;
 }
 
+/** Cita confirmada de mañana (o del siguiente día de trabajo), para recordársela a la clienta. */
+export interface CitaPorRecordar {
+  id: number;
+  nombre: string;
+  telefono: string;
+  fecha: string;
+  hora: string;
+  /** Cuándo le escribió Ivonne, o null si falta. */
+  avisada: string | null;
+}
+
 export interface SemanaPanel {
   desde: string;
   hasta: string;
@@ -43,6 +54,7 @@ export interface SemanaPanel {
   bloqueos: BloqueoPanel[];
   /** Citas por confirmar de hoy en adelante (en cualquier semana). */
   pendientes: number;
+  recordar: CitaPorRecordar[];
 }
 
 export interface NuevaCita {
@@ -115,6 +127,29 @@ export class PanelAgendaService {
     await this.recargar();
   }
 
+  /**
+   * Anota que Ivonne abrió el WhatsApp para recordarle su cita. Se ve al momento; `keepalive`
+   * porque el teléfono cambia a WhatsApp mientras se guarda.
+   */
+  async anotarRecordatorio(id: number): Promise<void> {
+    const antes = this.semana()?.recordar.find((c) => c.id === id)?.avisada ?? null;
+    this.marcarAvisada(id, new Date().toISOString());
+    try {
+      await firstValueFrom(
+        this.http.post(`${this.api}/citas/${id}/recordatorio`, {}, { keepalive: true }),
+      );
+    } catch (e) {
+      this.marcarAvisada(id, antes);
+      throw e;
+    }
+  }
+
+  private marcarAvisada(id: number, avisada: string | null): void {
+    this.semana.update(
+      (s) => s && { ...s, recordar: s.recordar.map((c) => (c.id === id ? { ...c, avisada } : c)) },
+    );
+  }
+
   private async guardar(
     metodo: 'post' | 'patch',
     ruta: string,
@@ -176,8 +211,20 @@ export function whatsappMovida(c: CitaPanel): string {
   );
 }
 
+/** WhatsApp para recordarle su cita a la clienta. `manana`: la cita es al día siguiente. */
+export function whatsappRecordatorio(c: CitaPorRecordar, manana: boolean): string {
+  const nombre = c.nombre.split(' ')[0];
+  const cuando = manana
+    ? `mañana, ${formatoDia(fechaDeClave(c.fecha))}, ${aLas(c.hora)}`.replace(/\.$/, '')
+    : cuandoEs(c);
+  return whatsappCliente(
+    c.telefono,
+    `Hola, ${nombre}. Te recuerdo tu cita de uñas: es ${cuando}. ¿Me confirmas que vienes? — Ivonne, Nails Ivonne`,
+  );
+}
+
 /** 'el martes 29 de diciembre a las 4:00 p. m', sin el punto final: lo pone la frase. */
-function cuandoEs(c: CitaPanel): string {
+function cuandoEs(c: Pick<CitaPanel, 'fecha' | 'hora'>): string {
   return `el ${formatoDia(fechaDeClave(c.fecha))} ${aLas(c.hora)}`.replace(/\.$/, '');
 }
 

@@ -1,6 +1,7 @@
 import type { Db } from './db';
 import { Agenda, formatoHora, instanteEn } from './agenda';
 import { guardarAjuste, leerAjuste } from './ajustes';
+import { citasPorRecordar } from './citas';
 import { limpiarVencidos } from './limites';
 import { avisarATodos, notificacion, pushConfigurado } from './push';
 
@@ -36,9 +37,16 @@ interface CitaAviso {
   estado: string;
 }
 
-/** Título y texto del resumen, o null si no hay nada que avisar. */
-export function textoResumen(deHoy: CitaAviso[], pendientes: number): { titulo: string; cuerpo: string } | null {
-  if (deHoy.length === 0 && pendientes === 0) return null;
+/**
+ * Título y texto del resumen, o null si no hay nada que avisar. `porRecordar`: clientas a las que
+ * Ivonne todavía no les recuerda su cita de mañana.
+ */
+export function textoResumen(
+  deHoy: CitaAviso[],
+  pendientes: number,
+  porRecordar = 0,
+): { titulo: string; cuerpo: string } | null {
+  if (deHoy.length === 0 && pendientes === 0 && porRecordar === 0) return null;
   const n = deHoy.length;
   const titulo = n === 0 ? 'Hoy no tienes citas' : n === 1 ? 'Hoy tienes 1 cita' : `Hoy tienes ${n} citas`;
   const partes = deHoy.map(
@@ -46,6 +54,9 @@ export function textoResumen(deHoy: CitaAviso[], pendientes: number): { titulo: 
   );
   if (pendientes > 0) {
     partes.push(pendientes === 1 ? '1 solicitud por confirmar' : `${pendientes} solicitudes por confirmar`);
+  }
+  if (porRecordar > 0) {
+    partes.push(porRecordar === 1 ? '1 recordatorio por mandar' : `${porRecordar} recordatorios por mandar`);
   }
   return { titulo, cuerpo: partes.join(' · ') };
 }
@@ -80,7 +91,8 @@ export async function mandarResumen(db: Db, ahora = new Date()): Promise<string>
     `select count(*)::int as n from citas where estado = 'pendiente' and fecha >= $1`,
     [hoy],
   );
-  const resumen = textoResumen(deHoy, pendientes);
+  const porRecordar = (await citasPorRecordar(db, agenda)).filter((c) => !c.avisada).length;
+  const resumen = textoResumen(deHoy, pendientes, porRecordar);
   if (!resumen) return `Hoy (${hoy}) no hay citas ni pendientes: no se manda aviso.`;
   if (!pushConfigurado()) return 'Faltan las claves de push (PUSH_PUBLIC_KEY y PUSH_PRIVATE_KEY).';
 

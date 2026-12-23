@@ -246,6 +246,16 @@
                 Avisarle por WhatsApp
               </a>
             }
+            @if (calendario(); as c) {
+              <a
+                class="boton"
+                [href]="c.url"
+                [target]="c.otraPestana ? '_blank' : '_self'"
+                rel="noopener"
+              >
+                Agregar a mi calendario
+              </a>
+            }
             <button type="button" (click)="cerrar()">Cerrar</button>
             <button type="button" class="enlace" (click)="otraCita()">Pedir otra cita</button>
           </div>

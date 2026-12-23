@@ -26,6 +26,50 @@
     </a>
   }
 
+  @if (recordar().length) {
+    <section class="recordar" aria-labelledby="recordar-titulo">
+      <h2 id="recordar-titulo">Recuérdales su cita</h2>
+      <p class="ayuda">
+        {{
+          faltaRecordar()
+            ? 'Se abre WhatsApp con el mensaje listo; solo falta enviarlo.'
+            : 'Ya les escribiste a todas.'
+        }}
+      </p>
+      <ul>
+        @for (c of recordar(); track c.id) {
+          <li>
+            <p>
+              <a [routerLink]="['/admin/citas', c.id]"
+                >{{ c.nombre }}<span class="sr-only"> (ver la cita)</span></a
+              >
+              <span class="cuando">{{ c.cuando }}</span>
+            </p>
+            <a
+              class="btn chico"
+              [class.btn-primario]="!c.avisada"
+              [class.btn-secundario]="c.avisada"
+              [href]="c.url"
+              target="_blank"
+              rel="noopener"
+              (click)="anotarRecordatorio(c)"
+            >
+              @if (c.avisada) {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+                <span class="sr-only">Ya le escribiste a {{ c.nombre }}. </span>Otra vez
+              } @else {
+                Recordarle
+              }
+              <span class="sr-only"> por WhatsApp</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <nav class="semanas" aria-label="Cambiar de semana">
     <button type="button" class="icono" (click)="ir(-1)" [disabled]="ocupado()">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>

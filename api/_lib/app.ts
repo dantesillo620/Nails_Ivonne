@@ -51,6 +51,7 @@ ruta('GET', '/disenos/([A-Za-z0-9-]{1,20})', (c) => publico.paginaDiseno(c.db, c
 ruta('GET', '/sitemap\\.xml', (c) => publico.sitemap(c.db, c.p));
 // Agenda pública.
 ruta('GET', '/agenda/disponibilidad', (c) => publico.disponibilidad(c.db));
+ruta('GET', '/agenda/cita\\.ics', (c) => publico.calendario(c.db, c.p));
 ruta('POST', '/agenda/citas', (c) => publico.crearCita(c.db, c.p), { csrf: false });
 // Sesión del panel.
 ruta('GET', '/auth/sesion', (c) => auth.sesion(c.db, c.p));
@@ -67,6 +68,7 @@ ruta('GET', '/admin/agenda', (c) => agenda.semana(c.db, c.p));
 ruta('POST', '/admin/citas', (c) => agenda.crearCitaPanel(c.db, c.p));
 ruta('GET', `/admin/citas/${ID}`, (c) => agenda.verCita(c.db, n(c)));
 ruta('PATCH', `/admin/citas/${ID}`, (c) => agenda.cambiarCita(c.db, c.p, n(c)));
+ruta('POST', `/admin/citas/${ID}/recordatorio`, (c) => agenda.anotarRecordatorio(c.db, n(c)));
 ruta('POST', '/admin/bloqueos', (c) => agenda.bloquear(c.db, c.p));
 ruta('DELETE', `/admin/bloqueos/${ID}`, (c) => agenda.desbloquear(c.db, n(c)));
 ruta('GET', '/admin/push', (c) => push.avisos(c.db, c.usuario));

@@ -58,6 +58,8 @@ create index if not exists citas_estado_fecha on citas (estado, fecha);
 alter table citas add column if not exists probador jsonb;
 -- Fotos del diseño que ya trae pensado la clienta: [{"url", "ancho", "alto"}].
 alter table citas add column if not exists referencias jsonb;
+-- Cuándo le escribió Ivonne a la clienta para recordarle su cita (desde el panel).
+alter table citas add column if not exists clienta_avisada timestamptz;
 
 create table if not exists citas_trabajos (
   cita_id integer not null references citas (id) on delete cascade,

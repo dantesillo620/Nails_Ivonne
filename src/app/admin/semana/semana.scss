@@ -48,6 +48,73 @@ h1 {
   }
 }
 
+.recordar {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--linea);
+  border-radius: 8px;
+  background: #fff;
+
+  h2 {
+    font-family: var(--font-sans);
+    font-size: 1.05rem;
+    font-weight: 500;
+  }
+
+  ul {
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+
+    & + li {
+      border-top: 1px solid var(--linea);
+    }
+  }
+
+  p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  li a:not(.btn) {
+    color: var(--tinta);
+    font-weight: 500;
+  }
+
+  .cuando {
+    display: block;
+    font-size: 0.9rem;
+    color: var(--tinta-suave);
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  .btn {
+    flex: none;
+    gap: 0.35rem;
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
 .semanas {
   display: flex;
   align-items: center;

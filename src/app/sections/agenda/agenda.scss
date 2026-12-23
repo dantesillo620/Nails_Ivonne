@@ -477,6 +477,11 @@
   color: var(--texto-suave);
 }
 
+.btn-contorno {
+  border-color: color-mix(in srgb, var(--marfil) 45%, transparent);
+  color: var(--marfil);
+}
+
 .otra {
   min-height: 44px;
   padding: 0;

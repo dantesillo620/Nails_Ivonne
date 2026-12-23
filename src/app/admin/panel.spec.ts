@@ -8,6 +8,7 @@ import {
   PanelAgendaService,
   whatsappCita,
   whatsappMovida,
+  whatsappRecordatorio,
 } from './panel-agenda.service';
 import { PanelCatalogoService, TrabajoPanel } from './panel-catalogo.service';
 import { SesionService, explicarError, panelConocido, panelInterceptor } from './sesion.service';
@@ -115,6 +116,15 @@ describe('Panel', () => {
     expect(texto(whatsappCita(cita))).toContain(
       'Te confirmo tu cita el sábado 26 de diciembre a la 1:00 p. m. ¡Te espero!',
     );
+  });
+
+  it('arma el WhatsApp para recordar una cita', () => {
+    const texto = (manana: boolean) =>
+      new URL(whatsappRecordatorio({ ...cita, avisada: null }, manana)).searchParams.get('text');
+    expect(texto(true)).toBe(
+      'Hola, Ana. Te recuerdo tu cita de uñas: es mañana, sábado 26 de diciembre, a la 1:00 p. m. ¿Me confirmas que vienes? — Ivonne, Nails Ivonne',
+    );
+    expect(texto(false)).toContain('es el sábado 26 de diciembre a la 1:00 p. m. ¿Me confirmas');
   });
 
   it('un diseño que está en una cita se queda en el panel, oculto', async () => {

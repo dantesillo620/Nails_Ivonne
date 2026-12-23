@@ -54,7 +54,9 @@ Todo está en **`src/app/core/site.config.ts`**:
 - La clienta elige día y hora, escribe su nombre y su WhatsApp y toca **Apartar mi cita**: la cita
   se guarda como *pendiente* y ese horario deja de ofrecerse. En la confirmación puede avisarle a
   Ivonne por WhatsApp con un mensaje ya armado (incluye el número de solicitud y los diseños).
-  Su nombre y WhatsApp se recuerdan en ese navegador para la siguiente vez.
+  Su nombre y WhatsApp se recuerdan en ese navegador para la siguiente vez. También puede tocar
+  **Agregar a mi calendario**: en iPhone y Mac es un archivo `.ics` de la API
+  (`/api/agenda/cita.ics`) y en los demás, Google Calendar.
 - Un WhatsApp de 10 dígitos se toma como de México (+52); para otro país se escribe con `+`.
 - **Si la API no responde**, la agenda funciona como antes: arma un WhatsApp para Ivonne y no
   aparta nada.
@@ -97,6 +99,8 @@ Desde el celular o la computadora, Ivonne:
 - **confirma o cancela** cada cita y le avisa a la clienta por WhatsApp con el mensaje ya escrito;
 - **cambia una cita de día u hora** sin perder los diseños, las fotos ni los comentarios. Si
   estaba cancelada, queda confirmada;
+- **les recuerda su cita a las clientas**: arriba de la agenda salen las confirmadas de mañana
+  (el sábado, las del lunes) con el WhatsApp ya escrito, y el panel anota a quién ya le escribió;
 - **agrega citas** que le llegaron por otro lado (a cualquier hora) y **bloquea** un día o una
   hora: deja de ofrecerse en la página, sin cancelar lo que ya estaba. Si una cita se encima con
   otra o cae en algo bloqueado, el panel pregunta antes de guardarla (a la misma hora nunca se puede);
@@ -133,7 +137,8 @@ El sitio compilado es una **PWA** (service worker de Angular, `ngsw-config.json`
   una recarga completa, para no mezclar archivos de dos versiones.
 - **Avisos (Web Push)** en la pestaña *Avisos* del panel: *Nueva cita por confirmar* cada vez que
   alguien aparta (al tocarlo abre la semana de la cita), un **recordatorio antes de cada cita**
-  (Ivonne elige con cuánta anticipación, o lo apaga) y un resumen del día cada mañana a las 8:00.
+  (Ivonne elige con cuánta anticipación, o lo apaga) y un resumen del día cada mañana a las 8:00,
+  que también dice cuántos recordatorios faltan por mandar a las clientas.
   Los dos últimos los corre **Vercel Schedules** (`schedules` en `vercel.json`, funciones de
   `api/cron/`). En el plan gratis la tarea corre cada 15 minutos con hasta 15 de retraso, así que
   el recordatorio llega entre la anticipación elegida y media hora antes (dice cuánto falta). A las

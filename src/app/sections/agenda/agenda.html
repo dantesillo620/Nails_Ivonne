@@ -42,6 +42,27 @@
             <span class="sr-only">(abre WhatsApp)</span>
           </a>
         }
+        @if (calendario(); as c) {
+          <a
+            class="btn btn-contorno"
+            [href]="c.url"
+            [target]="c.otraPestana ? '_blank' : '_self'"
+            rel="noopener"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <rect x="4" y="5" width="16" height="15" rx="2" />
+              <path d="M4 10h16M9 3v4M15 3v4M12 13v4M10 15h4" />
+            </svg>
+            Agregar a mi calendario
+          </a>
+        }
         <button type="button" class="otra" (click)="otra()">Pedir otra cita</button>
       </div>
     } @else {

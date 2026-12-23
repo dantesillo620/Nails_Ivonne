@@ -15,6 +15,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import {
   DiaAgenda,
+  aLas,
   claveFecha,
   fechaDeClave,
   formatoDia,
@@ -24,6 +25,7 @@ import {
   relojEstudio,
 } from '../../core/agenda';
 import { AgendaService } from '../../core/agenda.service';
+import { enlaceCalendario, type EnlaceCalendario } from '../../core/calendario';
 import { CatalogoService } from '../../core/catalogo.service';
 import { ChatService } from '../../core/chat.service';
 import { whatsappUrl } from '../../core/contacto';
@@ -117,6 +119,7 @@ export class ChatCita {
   protected readonly fotos = this.fotosCita.fotos;
   protected readonly probador = signal<ParaAgenda | null>(null);
   protected readonly urlAviso = signal<string | null>(null);
+  protected readonly calendario = signal<EnlaceCalendario | null>(null);
   protected readonly urlWhatsapp = whatsappUrl();
 
   private siguienteId = 0;
@@ -467,6 +470,7 @@ export class ChatCita {
           }),
         ),
       );
+      this.calendario.set(enlaceCalendario(cita.fecha, cita.hora));
       this.seleccion.vaciar();
       this.fotosCita.vaciar();
       this.quitarProbador();
@@ -474,7 +478,7 @@ export class ChatCita {
       this.escribiendo.set(false);
       const primer = this.nombre().trim().split(/\s+/)[0];
       await this.bot(
-        `¡Listo, ${primer}! Tu cita quedó apartada para el ${formatoDia(fechaDeClave(cita.fecha))} a las ${conPunto(formatoHora(cita.hora))} Ivonne te confirma por WhatsApp.`,
+        `¡Listo, ${primer}! Tu cita quedó apartada para el ${formatoDia(fechaDeClave(cita.fecha))} ${conPunto(aLas(cita.hora))} Ivonne te confirma por WhatsApp.`,
         { exito: true },
       );
       if (fotosFallidas > 0) {

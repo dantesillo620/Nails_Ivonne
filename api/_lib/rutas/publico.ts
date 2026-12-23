@@ -1,10 +1,11 @@
 import type { Db } from '../db';
 import { esDuplicado } from '../db';
 import { Agenda, formatoDia, formatoHora } from '../agenda';
+import { eventoIcs } from '../calendario';
 import { catalogoPublico, imagenCompartir, ruta, trabajoPublico, trabajoPublico1, trabajosPublicos } from '../catalogo';
 import { citaEncimada, citaPublica, citasPorVenir, esperarTurno, validarCita, validarProbador } from '../citas';
 import { guardarReferencia, MAX_REFERENCIAS, type Referencia } from '../fotos';
-import { ErrorHttp, json, noEncontrado, type Peticion } from '../http';
+import { ErrorHttp, esFecha, hora, json, noEncontrado, type Peticion } from '../http';
 import { claveLimite, cuenta, sumar } from '../limites';
 import { conMetas, leerShell } from '../pagina';
 import { avisarATodos, notificacion } from '../push';
@@ -133,6 +134,30 @@ export async function disponibilidad(db: Db): Promise<Response> {
     200,
     { 'Cache-Control': 'no-store' },
   );
+}
+
+/**
+ * GET /agenda/cita.ics?fecha=AAAA-MM-DD&hora=HH:MM: el evento para el calendario del iPhone o la
+ * Mac. No consulta ninguna cita: solo convierte ese día y hora, así que no revela nada.
+ */
+export async function calendario(db: Db, p: Peticion): Promise<Response> {
+  const fecha = p.query('fecha');
+  const h = hora(p.query('hora'));
+  if (!esFecha(fecha) || h === null) throw new ErrorHttp(400, 'Falta el día o la hora de la cita.');
+  const agenda = await Agenda.desdeDb(db);
+  const ics = eventoIcs({
+    fecha,
+    hora: h,
+    duracion: agenda.duracion(),
+    zona: agenda.config.zonaHoraria,
+    sitio: p.origen,
+  });
+  return new Response(ics, {
+    headers: {
+      'Content-Type': 'text/calendar; charset=UTF-8',
+      'Content-Disposition': 'inline; filename="cita-nails-ivonne.ics"',
+    },
+  });
 }
 
 /**

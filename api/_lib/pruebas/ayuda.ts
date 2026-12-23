@@ -56,10 +56,14 @@ export class Navegador {
   }
 }
 
+/** Hoy en Guadalajara (AAAA-MM-DD). */
+export function hoyGdl(ahora = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(ahora);
+}
+
 /** Fecha (AAAA-MM-DD) del próximo día de la semana pedido (0 domingo … 6 sábado), después de hoy. */
 export function proximo(dia: number, desde = new Date()): string {
-  const local = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(desde);
-  const d = new Date(`${local}T00:00:00Z`);
+  const d = new Date(`${hoyGdl(desde)}T00:00:00Z`);
   do d.setUTCDate(d.getUTCDate() + 1);
   while (d.getUTCDay() !== dia);
   return d.toISOString().slice(0, 10);

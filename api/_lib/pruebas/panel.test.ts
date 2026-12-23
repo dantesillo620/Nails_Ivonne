@@ -4,7 +4,7 @@ import type { Db } from '../db';
 import { usarAlmacen, type Almacen } from '../fotos';
 import { usarShell } from '../pagina';
 import { usarEnvio } from '../push';
-import { baseDePrueba, Navegador, proximo } from './ayuda';
+import { baseDePrueba, hoyGdl, Navegador, proximo } from './ayuda';
 
 let db: Db & { cerrar(): Promise<void> };
 const archivos = new Map<string, Buffer>();
@@ -253,6 +253,25 @@ describe('agenda en el panel', () => {
       expect(await db.query('select 1 from citas where recordada is null')).toHaveLength(1);
       const { datos } = await n.json('GET', '/agenda/disponibilidad');
       expect(datos['ocupados']).toEqual([`${martes} 18:00`, `${martes} 18:30`, `${martes} 20:00`]);
+    });
+
+    it('anota a quién ya le recordó su cita y empieza de cero si cambia de horario', async () => {
+      const manana = proximo((new Date(`${hoyGdl()}T00:00:00Z`).getUTCDay() + 1) % 7);
+      const creada = await agregar('14:00', { fecha: manana });
+      const id = creada.datos['cita'].id;
+      const recordar = async () => (await n.json('GET', '/admin/agenda')).datos['recordar'];
+      expect(await recordar()).toEqual([
+        { id, nombre: 'Bety', telefono: '523399998888', fecha: manana, hora: '14:00', avisada: null },
+      ]);
+      expect((await n.json('POST', `/admin/citas/${id}/recordatorio`)).status).toBe(200);
+      expect((await recordar())[0].avisada).toEqual(expect.any(String));
+      await n.json('PATCH', `/admin/citas/${id}`, { fecha: manana, hora: '18:00' });
+      expect(await recordar()).toMatchObject([{ hora: '18:00', avisada: null }]);
+
+      // Solo con sesión, y solo si está confirmada.
+      expect((await new Navegador(db).pedir('POST', `/admin/citas/${id}/recordatorio`)).status).toBe(403);
+      await n.json('PATCH', `/admin/citas/${id}`, { estado: 'cancelada' });
+      expect((await n.json('POST', `/admin/citas/${id}/recordatorio`)).status).toBe(404);
     });
 
     it('puede moverse un poco: no se encima consigo misma', async () => {
