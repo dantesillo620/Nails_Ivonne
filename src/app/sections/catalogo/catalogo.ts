@@ -69,10 +69,11 @@ export class Catalogo {
   protected readonly filtrados = computed(() => {
     const f = this.filtro();
     const trabajos = this.catalogo.trabajos();
-    // Primero los que Ivonne marcó como destacados.
+    // Primero los que Ivonne marcó como destacados. La API solo manda `destacado` cuando es
+    // verdadero: sin el `!!`, los demás darían NaN y no se ordenaría nada.
     return trabajos
       .filter((t) => f === 'todos' || t.categoria === f)
-      .sort((a, b) => Number(b.destacado) - Number(a.destacado));
+      .sort((a, b) => Number(!!b.destacado) - Number(!!a.destacado));
   });
   protected readonly mostrados = computed(() => this.filtrados().slice(0, this.limite()));
   protected readonly quedan = computed(() => this.filtrados().length - this.mostrados().length);
