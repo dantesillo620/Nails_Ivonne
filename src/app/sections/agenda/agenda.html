@@ -45,21 +45,18 @@
         @switch (avisos.estado()) {
           @case ('activo') {
             <p class="confirmacion-texto" role="status">
-              <strong>Avisos activados.</strong> Te llegan a este teléfono cuando Ivonne confirme o
-              cambie tu cita, un día antes y dos horas antes.
+              <strong>Avisos activados.</strong> {{ textoAvisos.activo }}
             </p>
           }
           @case ('bloqueado') {
-            <p class="confirmacion-texto" role="status">
-              Tu navegador bloqueó los avisos. Puedes agregar la cita a tu calendario.
-            </p>
+            <p class="confirmacion-texto" role="status">{{ textoAvisos.bloqueado }}</p>
           }
           @case ('oculto') {}
           @default {
             @if (avisos.estado() === 'error') {
-              <p class="confirmacion-texto" role="alert">
-                No se pudieron activar los avisos. Intenta de nuevo.
-              </p>
+              <p class="confirmacion-texto" role="alert">{{ textoAvisos.error }}</p>
+            } @else if (avisos.estado() === 'sin-permiso') {
+              <p class="confirmacion-texto" role="alert">{{ textoAvisos['sin-permiso'] }}</p>
             }
             <button
               type="button"

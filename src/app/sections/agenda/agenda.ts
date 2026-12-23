@@ -23,7 +23,7 @@ import {
   mensajeCita,
 } from '../../core/agenda';
 import { AgendaService } from '../../core/agenda.service';
-import { AvisosCita } from '../../core/avisos-cita';
+import { AvisosCita, TEXTO_AVISOS } from '../../core/avisos-cita';
 import { enlaceCalendario } from '../../core/calendario';
 import { guardarContacto, leerContacto } from '../../core/contacto-guardado';
 import { whatsappUrl } from '../../core/contacto';
@@ -78,6 +78,7 @@ export class Agenda {
   private readonly agenda = inject(AgendaService);
   private readonly fotosCita = inject(FotosCitaService);
   protected readonly avisos = inject(AvisosCita);
+  protected readonly textoAvisos = TEXTO_AVISOS;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 

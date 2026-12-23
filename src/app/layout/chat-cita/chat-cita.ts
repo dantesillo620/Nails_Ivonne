@@ -25,7 +25,7 @@ import {
   relojEstudio,
 } from '../../core/agenda';
 import { AgendaService } from '../../core/agenda.service';
-import { AvisosCita } from '../../core/avisos-cita';
+import { AvisosCita, TEXTO_AVISOS } from '../../core/avisos-cita';
 import { enlaceCalendario, type EnlaceCalendario } from '../../core/calendario';
 import { CatalogoService } from '../../core/catalogo.service';
 import { ChatService } from '../../core/chat.service';
@@ -548,14 +548,12 @@ export class ChatCita {
     await this.avisos.activar();
     const estado = this.avisos.estado();
     if (estado === 'activo') {
-      await this.bot(
-        'Avisos activados. Te llegan a este teléfono cuando Ivonne confirme o cambie tu cita, un día antes y dos horas antes.',
-      );
-    } else if (estado === 'bloqueado') {
-      await this.bot('Tu navegador bloqueó los avisos. Puedes agregar la cita a tu calendario.');
-    } else if (estado === 'error') {
-      await this.bot('No se pudieron activar los avisos. Intenta de nuevo.', { error: true });
+      await this.bot(`Avisos activados. ${TEXTO_AVISOS.activo}`);
+    } else if (estado === 'bloqueado' || estado === 'sin-permiso' || estado === 'error') {
+      await this.bot(TEXTO_AVISOS[estado], { error: estado === 'error' });
     }
+    // bot() quita los botones mientras escribe: regresan el calendario y los demás.
+    this.mostrar('lista');
   }
 
   protected async otraCita(): Promise<void> {

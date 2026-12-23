@@ -2,13 +2,25 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SwPush } from '@angular/service-worker';
+import type { Mock } from 'vitest';
 import { AvisosCita } from './avisos-cita';
 
 const permiso = { clavePublica: 'clave', firma: 'firma-3' };
 const turno = () => new Promise((listo) => setTimeout(listo));
 
-function preparar(permission: NotificationPermission, isEnabled = true) {
-  const notificacion = { permission };
+function preparar(
+  permission: NotificationPermission,
+  isEnabled = true,
+): {
+  avisos: AvisosCita;
+  backend: HttpTestingController;
+  notificacion: { permission: NotificationPermission; requestPermission: Mock };
+  requestSubscription: Mock;
+} {
+  const notificacion = {
+    permission,
+    requestPermission: vi.fn(async () => (notificacion.permission = 'granted')),
+  };
   vi.stubGlobal('Notification', notificacion);
   const requestSubscription = vi.fn(async () => ({
     toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/x', keys: { p256dh: 'p', auth: 'a' } }),
@@ -73,14 +85,40 @@ describe('avisos de la cita', () => {
     expect(sinSoporte.estado()).toBe('oculto');
   });
 
-  it('explica si dijo que no', async () => {
+  it('distingue si cerró la pregunta o si dijo que no', async () => {
     const { avisos, notificacion, requestSubscription } = preparar('default');
     avisos.preparar(3, permiso);
-    requestSubscription.mockImplementation(async () => {
-      notificacion.permission = 'denied';
-      throw new Error('NotAllowedError');
-    });
+    notificacion.requestPermission.mockResolvedValueOnce('default');
+    await avisos.activar();
+    expect(avisos.estado()).toBe('sin-permiso');
+    notificacion.requestPermission.mockImplementationOnce(
+      async () => (notificacion.permission = 'denied'),
+    );
     await avisos.activar();
     expect(avisos.estado()).toBe('bloqueado');
+    expect(requestSubscription).not.toHaveBeenCalled();
+  });
+
+  it('si el navegador falla, lo intenta otra vez antes de rendirse', async () => {
+    vi.useFakeTimers();
+    try {
+      const { avisos, backend, requestSubscription } = preparar('default');
+      const falla = new Error('Registration failed - push service error');
+      avisos.preparar(3, permiso);
+      requestSubscription.mockRejectedValueOnce(falla);
+      const activar = avisos.activar();
+      await vi.advanceTimersByTimeAsync(2000);
+      backend.expectOne('/api/agenda/citas/3/avisos').flush({ ok: true });
+      await activar;
+      expect(avisos.estado()).toBe('activo');
+
+      avisos.preparar(4, null);
+      requestSubscription.mockRejectedValue(falla);
+      avisos.preparar(4, permiso);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(avisos.estado()).toBe('error');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

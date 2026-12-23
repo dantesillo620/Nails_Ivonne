@@ -246,7 +246,7 @@
                 Avisarle por WhatsApp
               </a>
             }
-            @if (['ofrecer', 'activando', 'error'].includes(avisos.estado())) {
+            @if (['ofrecer', 'activando', 'sin-permiso', 'error'].includes(avisos.estado())) {
               <button
                 type="button"
                 (click)="activarAvisos()"
