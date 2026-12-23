@@ -573,7 +573,7 @@ export class ChatCita {
     };
   }
 
-  /** El isotipo va junto al último mensaje de cada grupo del chat, como en WhatsApp. */
+  /** El NB va junto al último mensaje de cada grupo del chat, como en WhatsApp. */
   protected conAvatar(i: number): boolean {
     const lista = this.mensajes();
     return lista[i]?.de === 'bot' && (lista[i + 1]?.de ?? 'yo') !== 'bot';

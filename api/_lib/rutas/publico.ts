@@ -11,7 +11,7 @@ import { conMetas, leerShell } from '../pagina';
 import { avisarATodos, clavesPush, leerSuscripcion, notificacion } from '../push';
 import { firmaCita, firmaCitaValida } from '../sesion';
 
-const NOMBRE_SITIO = 'Nails Ivonne';
+const NOMBRE_SITIO = 'Nails by Ivonne';
 /** Solicitudes de cita por IP cada hora. */
 export const MAX_CITAS_POR_HORA = 5;
 /** Citas por venir que puede tener un mismo WhatsApp (la suya y la de alguien más, por ejemplo). */
@@ -23,7 +23,7 @@ export const MAX_DISENOS = 10;
 
 /** GET / — comprueba que la API responde. */
 export function estado(): Response {
-  return json({ ok: true, servicio: 'Nails Ivonne API' });
+  return json({ ok: true, servicio: 'Nails by Ivonne API' });
 }
 
 /** GET /catalogo: categorías y diseños visibles, en orden. */

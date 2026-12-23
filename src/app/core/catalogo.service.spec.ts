@@ -37,7 +37,7 @@ describe('CatalogoService', () => {
     expect(catalogo.trabajos()).toBe(CATALOGO_COMPILADO.trabajos);
     expect(catalogo.buscar('ni-25')?.titulo).toBe('Conchas y perla');
     expect(catalogo.nombreCategoria('arte')).toBe('Arte y color');
-    expect(catalogo.portada().principal.id).toBe('NI-05');
+    expect(catalogo.portada().principal.id).toBe('NI-16');
     expect(catalogo.experiencia().id).toBe('NI-10');
     expect(catalogo.actualizado()).toBe(false);
   });

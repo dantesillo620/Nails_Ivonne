@@ -12,7 +12,7 @@ const enviados: string[] = [];
 beforeAll(async () => {
   db = await baseDePrueba();
   usarShell(
-    '<html><head><title>Nails Ivonne</title><meta name="description" content="x"><meta property="og:title" content="x"><link rel="canonical" href="/"></head><body></body></html>',
+    '<html><head><title>Nails by Ivonne</title><meta name="description" content="x"><meta property="og:title" content="x"><link rel="canonical" href="/"></head><body></body></html>',
   );
 });
 afterAll(async () => {

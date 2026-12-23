@@ -7,7 +7,7 @@
 }
 
 h1 {
-  font-size: 2.25rem;
+  font-size: 1.8rem;
 }
 
 .resumen {
@@ -24,7 +24,7 @@ h1 {
   /* Es solo un mensaje: no debe tapar los toques a la lista al desplazarse. */
   pointer-events: none;
   font-weight: 500;
-  color: var(--vino);
+  color: var(--tinta);
 
   &:not(:empty) {
     padding: 0.6rem 0.9rem;
@@ -33,8 +33,8 @@ h1 {
   }
 
   &.es-error:not(:empty) {
-    background: var(--vino);
-    color: var(--marfil);
+    background: var(--error);
+    color: var(--blanco);
   }
 }
 
@@ -54,7 +54,7 @@ h1 {
   gap: 1rem;
   justify-items: start;
   padding: 1.25rem;
-  border: 1px solid var(--vino);
+  border: 1px solid var(--error);
   border-radius: var(--radio);
 }
 
@@ -78,9 +78,9 @@ h1 {
   cursor: pointer;
 
   &.activo {
-    border-color: var(--vino);
-    background: var(--vino);
-    color: var(--marfil);
+    border-color: var(--tinta);
+    background: var(--tinta);
+    color: var(--blanco);
   }
 }
 
@@ -107,7 +107,7 @@ h1 {
   gap: 0.75rem 1rem;
   padding: 0.75rem;
   border: 1px solid var(--linea);
-  border-radius: 8px;
+  border-radius: 18px;
   background: #fff;
   transition: opacity 200ms ease;
 
@@ -132,8 +132,8 @@ h1 {
   display: block;
   aspect-ratio: 3 / 4;
   overflow: hidden;
-  border-radius: 4px;
-  background: var(--marfil-2);
+  border-radius: 10px;
+  background: var(--rosa-tenue);
 
   img {
     width: 100%;
@@ -189,7 +189,7 @@ h1 {
 }
 
 .marca-oculto {
-  background: var(--marfil-2);
+  background: var(--rosa-tenue);
   color: var(--tinta-suave);
 }
 
@@ -241,7 +241,7 @@ h1 {
     width: 44px;
     height: 26px;
     border-radius: 999px;
-    background: var(--linea);
+    background: color-mix(in srgb, var(--borde-campo) 55%, var(--blanco));
     transition: background-color 200ms ease;
 
     &::after {
@@ -259,7 +259,7 @@ h1 {
   }
 
   input:checked + .pista {
-    background: var(--vino);
+    background: var(--tinta);
 
     &::after {
       transform: translateX(18px);
@@ -267,7 +267,7 @@ h1 {
   }
 
   input:focus-visible + .pista {
-    outline: 2px solid var(--vino);
+    outline: 2px solid var(--tinta);
     outline-offset: 2px;
   }
 
@@ -310,7 +310,7 @@ h1 {
 
   @media (hover: hover) and (pointer: fine) {
     &:not(:disabled):hover {
-      background: var(--marfil-2);
+      background: var(--rosa-tenue);
     }
   }
 }

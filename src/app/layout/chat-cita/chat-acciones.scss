@@ -7,7 +7,7 @@
   gap: 0.6rem;
   padding: 0.75rem 1rem max(0.9rem, env(safe-area-inset-bottom));
   border-top: 1px solid var(--linea);
-  background: var(--marfil);
+  background: var(--blanco);
 
   &:empty {
     display: none;
@@ -50,12 +50,12 @@
   justify-content: center;
   min-height: 44px;
   padding: 0 1.1rem;
-  border: 1px solid var(--vino);
+  border: 1px solid var(--tinta);
   border-radius: 999px;
   background: #fff;
-  color: var(--vino);
+  color: var(--tinta);
   font: inherit;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -70,13 +70,13 @@
 
   &:focus-visible,
   &:has(:focus-visible) {
-    outline: 2px solid var(--vino);
+    outline: 2px solid var(--tinta);
     outline-offset: 2px;
   }
 
   &.principal {
-    background: var(--vino);
-    color: var(--marfil);
+    background: var(--tinta);
+    color: var(--blanco);
   }
 
   &.enlace {
@@ -95,7 +95,7 @@
 
   .opciones button.principal:hover,
   .boton.principal:hover {
-    background: var(--vino-hover);
+    background: var(--tinta-hover);
   }
 }
 
@@ -112,7 +112,7 @@
     gap: 0.1rem;
     min-height: 54px;
     padding: 0.4rem;
-    border: 1px solid var(--linea);
+    border: 1px solid color-mix(in srgb, var(--borde-campo) 55%, transparent);
     border-radius: 14px;
     background: #fff;
     color: var(--tinta);
@@ -128,24 +128,26 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--vino);
+      outline: 2px solid var(--tinta);
       outline-offset: 2px;
     }
 
     span {
+      font-size: 0.92rem;
       font-weight: 500;
     }
 
     small {
       color: var(--tinta-suave);
-      font-size: 0.8rem;
+      font-size: 0.76rem;
     }
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .dias button:hover {
-    border-color: var(--vino);
+    border-color: var(--tinta);
+    background: var(--rosa-claro);
   }
 }
 
@@ -168,7 +170,7 @@
     border: 0;
     border-radius: 12px;
     overflow: hidden;
-    background: var(--marfil-2);
+    background: var(--rosa-tenue);
     cursor: pointer;
 
     &::after {
@@ -181,11 +183,11 @@
     }
 
     &[aria-pressed='true']::after {
-      border-color: var(--vino);
+      border-color: var(--tinta);
     }
 
     &:focus-visible {
-      outline: 2px solid var(--vino);
+      outline: 2px solid var(--tinta);
       outline-offset: 2px;
     }
   }
@@ -205,7 +207,7 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    background: var(--vino);
+    background: var(--tinta);
     opacity: 0;
     transform: scale(0.6);
     transition:
@@ -216,7 +218,7 @@
       width: 16px;
       height: 16px;
       fill: none;
-      stroke: var(--marfil);
+      stroke: var(--blanco);
       stroke-width: 2.4;
       stroke-linecap: round;
       stroke-linejoin: round;
@@ -255,16 +257,16 @@
     place-items: center;
     width: 28px;
     height: 28px;
-    border: 2px solid var(--marfil);
+    border: 2px solid var(--blanco);
     border-radius: 50%;
-    background: var(--ciruela);
+    background: var(--tinta);
     cursor: pointer;
 
     svg {
       width: 14px;
       height: 14px;
       fill: none;
-      stroke: var(--marfil);
+      stroke: var(--blanco);
       stroke-width: 2.4;
       stroke-linecap: round;
     }
@@ -280,7 +282,7 @@
     min-width: 0;
     min-height: 48px;
     padding: 0 1rem;
-    border: 1px solid var(--linea);
+    border: 1px solid var(--borde-campo);
     border-radius: 999px;
     background: #fff;
     color: var(--tinta);
@@ -289,9 +291,9 @@
     font-size: 1rem;
 
     &:focus {
-      border-color: var(--vino);
+      border-color: var(--tinta);
       outline: none;
-      box-shadow: 0 0 0 1px var(--vino);
+      box-shadow: 0 0 0 1px var(--tinta);
     }
   }
 
@@ -303,8 +305,8 @@
     height: 48px;
     border: 0;
     border-radius: 50%;
-    background: var(--vino);
-    color: var(--marfil);
+    background: var(--tinta);
+    color: var(--blanco);
     cursor: pointer;
 
     svg {
@@ -318,7 +320,7 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--vino);
+      outline: 2px solid var(--tinta);
       outline-offset: 2px;
     }
   }

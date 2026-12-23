@@ -58,7 +58,7 @@ import { explicarError, SesionService } from '../sesion.service';
       margin: clamp(1rem, 8vh, 4rem) auto 0;
     }
     h1 {
-      font-size: 2.25rem;
+      font-size: 1.8rem;
     }
     .intro {
       margin-top: 0.5rem;
@@ -77,7 +77,7 @@ import { explicarError, SesionService } from '../sesion.service';
       width: 100%;
       min-height: 48px;
       padding: 0.6rem 0.9rem;
-      border: 1px solid var(--linea);
+      border: 1px solid var(--borde-campo);
       border-radius: var(--radio);
       background: #fff;
       font: inherit;
@@ -85,7 +85,7 @@ import { explicarError, SesionService } from '../sesion.service';
       font-size: 1rem;
     }
     input[aria-invalid='true'] {
-      border-color: var(--vino);
+      border-color: var(--error);
     }
     .con-boton {
       position: relative;
@@ -100,14 +100,14 @@ import { explicarError, SesionService } from '../sesion.service';
       border: 0;
       border-radius: var(--radio);
       background: none;
-      color: var(--vino);
+      color: var(--tinta);
       font-size: 0.9rem;
       cursor: pointer;
     }
     .error {
       min-height: 1.5em;
       margin-top: 0.5rem;
-      color: var(--vino);
+      color: var(--error);
       font-weight: 500;
     }
     .btn {

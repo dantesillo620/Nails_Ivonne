@@ -7,10 +7,10 @@ import { RouterLink } from '@angular/router';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="contenedor seccion no-encontrada">
-      <img src="/brand/isotipo-nails-ivonne.svg" alt="" width="100" height="132" />
+      <img src="/brand/logo-nails-by-ivonne.svg" alt="" width="790" height="500" />
       <h1 class="titulo-seccion">Esta página <em>no existe</em></h1>
       <p class="texto-seccion">Puede que el enlace haya cambiado. Te invitamos a ver los diseños.</p>
-      <a class="btn btn-primario" routerLink="/" fragment="trabajos">Explorar diseños</a>
+      <a class="btn btn-primario" routerLink="/" fragment="catalogo">Explorar diseños</a>
     </section>
   `,
   styles: `
@@ -23,9 +23,9 @@ import { RouterLink } from '@angular/router';
       align-content: center;
     }
     img {
-      width: 56px;
+      width: clamp(10rem, 40vw, 14rem);
       height: auto;
-      margin-bottom: 1rem;
+      margin-bottom: 1.5rem;
     }
     .btn {
       margin-top: 2rem;

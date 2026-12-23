@@ -1,11 +1,7 @@
 .pie {
-  background: var(--ciruela);
-  color: var(--rosa-claro);
+  background: var(--rosa-logo);
+  color: var(--tinta);
   padding-top: clamp(3.5rem, 8vw, 5.5rem);
-
-  :focus-visible {
-    outline-color: var(--rosa);
-  }
 }
 
 .rejilla {
@@ -13,22 +9,24 @@
   gap: 2.5rem;
 
   @media (min-width: 768px) {
-    grid-template-columns: 1.4fr 1fr auto;
+    grid-template-columns: 1.5fr 1fr auto;
     align-items: start;
   }
 }
 
 .identidad {
   img {
-    height: 64px;
-    width: auto;
+    width: clamp(11rem, 20vw, 14rem);
+    height: auto;
+    /* La firma sobresale un poco a la izquierda: se alinea la N con el texto */
+    margin-left: -0.15rem;
   }
 
   p {
-    margin-top: 1.25rem;
-    max-width: 22rem;
+    margin-top: 1.5rem;
+    max-width: 21rem;
     font-size: 0.95rem;
-    color: color-mix(in srgb, var(--rosa-claro) 85%, transparent);
+    color: var(--tinta-suave);
   }
 }
 
@@ -40,7 +38,11 @@ ul {
 
 nav ul {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.15rem;
+
+  @media (max-width: 767px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 a {
@@ -48,27 +50,35 @@ a {
   align-items: center;
   gap: 0.6rem;
   min-height: 44px;
-  color: var(--marfil);
-  text-decoration: none;
-  transition: color 200ms ease;
+  font-size: 0.95rem;
+  color: var(--tinta);
+  text-decoration: underline transparent;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color 200ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   a:hover {
-    color: var(--dorado-claro);
+    text-decoration-color: var(--tinta);
   }
 }
 
 .redes {
   display: grid;
-  gap: 0.25rem;
+  gap: 0.15rem;
+
+  a {
+    font-weight: 500;
+  }
 
   svg {
-    width: 20px;
-    height: 20px;
+    flex: none;
+    width: 22px;
+    height: 22px;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.5;
+    stroke-width: 1.6;
     stroke-linejoin: round;
   }
 
@@ -82,11 +92,16 @@ a {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  /* Juntos a la izquierda: en la otra orilla flota el botón del chat */
   gap: 0 1.5rem;
   margin-top: clamp(2.5rem, 6vw, 4rem);
-  padding-block: 1.5rem;
-  border-top: 1px solid color-mix(in srgb, var(--rosa) 18%, transparent);
+  padding-block: 1.25rem;
+  border-top: 1px solid rgb(var(--sombra) / 0.18);
   font-size: 0.85rem;
-  color: color-mix(in srgb, var(--rosa-claro) 75%, transparent);
+  color: var(--tinta-suave);
+
+  a {
+    font-size: inherit;
+    color: inherit;
+  }
 }

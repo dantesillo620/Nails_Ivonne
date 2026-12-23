@@ -32,18 +32,19 @@ export type Cerca = Dedo | 'todas';
       border: 0;
       border-bottom: 2px solid transparent;
       background: none;
-      color: var(--rosa-claro);
+      color: var(--tinta-suave);
       font-family: inherit;
       font-size: clamp(0.74rem, 3.2vw, 0.86rem);
       cursor: pointer;
 
       &[aria-pressed='true'] {
         border-color: currentColor;
-        color: #fff;
+        color: var(--tinta);
+        font-weight: 500;
       }
 
       &:focus-visible {
-        outline: 2px solid #fff;
+        outline: 2px solid var(--tinta);
         outline-offset: -3px;
       }
     }

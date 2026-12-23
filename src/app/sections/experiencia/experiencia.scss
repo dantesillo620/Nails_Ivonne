@@ -1,5 +1,4 @@
 .experiencia {
-  background: var(--marfil-2);
   /* El sello gira al bajar y no debe ensanchar la página en el teléfono. */
   overflow-x: clip;
 }
@@ -23,24 +22,41 @@
   app-foto {
     aspect-ratio: 3 / 4;
     overflow: hidden;
-    border-radius: var(--radio) var(--radio) 999px 999px;
+    border-radius: 28px 28px 50% 50% / 28px 28px 37.5% 37.5%;
   }
 }
 
-/* Monograma como sello sobre la foto */
+/* Sello sobre la esquina de la foto */
 .sello {
   position: absolute;
-  right: -0.5rem;
-  top: 2rem;
-  width: clamp(64px, 12vw, 92px);
+  right: -0.4rem;
+  top: -1.75rem;
+  width: clamp(118px, 26vw, 168px);
   height: auto;
-  padding: 0.85rem 0.75rem;
-  background: var(--marfil);
-  border-radius: 999px;
-  box-shadow: 0 20px 40px -24px rgb(62 18 36 / 0.4);
+  filter: drop-shadow(0 16px 24px rgb(var(--sombra) / 0.22));
 
   @media (min-width: 960px) {
-    right: -2rem;
+    right: -3rem;
+    top: -2.25rem;
+  }
+
+  circle {
+    fill: var(--blanco);
+  }
+
+  .aro {
+    transform-origin: 100px 100px;
+
+    path {
+      fill: none;
+    }
+  }
+
+  text {
+    font-family: var(--font-sans);
+    font-size: 15.5px;
+    font-weight: 700;
+    fill: var(--tinta);
   }
 }
 
@@ -71,8 +87,7 @@
   }
 
   h3 {
-    font-size: 1.55rem;
-    font-style: italic;
+    font-size: 1.2rem;
   }
 
   p {
@@ -82,10 +97,14 @@
 }
 
 .numero {
-  padding-top: 0.35rem;
-  font-size: 0.8rem;
-  letter-spacing: 0.16em;
-  color: var(--vino);
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--rosa-claro);
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 @supports (animation-timeline: view()) {
@@ -96,9 +115,14 @@
       animation-range: entry 0% cover 60%;
     }
 
-    .sello {
+    /* El aro no tiene caja propia: sigue la posición de la foto completa. */
+    .foto {
+      view-timeline: --foto-experiencia;
+    }
+
+    .sello .aro {
       animation: experiencia-sello linear both;
-      animation-timeline: view();
+      animation-timeline: --foto-experiencia;
       animation-range: entry 0% exit 100%;
     }
   }
@@ -106,18 +130,18 @@
 
 @keyframes experiencia-foto {
   from {
-    clip-path: inset(30% 0 0 0 round var(--radio) var(--radio) 999px 999px);
+    clip-path: inset(30% 0 0 0);
   }
   to {
-    clip-path: inset(0 round var(--radio) var(--radio) 999px 999px);
+    clip-path: inset(0);
   }
 }
 
 @keyframes experiencia-sello {
   from {
-    transform: rotate(-35deg) translateY(30px);
+    transform: rotate(-90deg);
   }
   to {
-    transform: rotate(20deg) translateY(-30px);
+    transform: rotate(90deg);
   }
 }

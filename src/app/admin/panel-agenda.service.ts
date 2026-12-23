@@ -197,10 +197,10 @@ export function whatsappCita(c: CitaPanel): string {
   const nombre = c.nombre.split(' ')[0];
   const texto =
     c.estado === 'confirmada'
-      ? `Hola, ${nombre}. Te confirmo tu cita ${cuando}. ¡Te espero! — Ivonne, Nails Ivonne`
+      ? `Hola, ${nombre}. Te confirmo tu cita ${cuando}. ¡Te espero! — Nails by Ivonne`
       : c.estado === 'cancelada'
-        ? `Hola, ${nombre}. Por un imprevisto no podré atenderte ${cuando}. ¿Te acomoda otro horario? — Ivonne, Nails Ivonne`
-        : `Hola, ${nombre}. Recibí tu solicitud de cita para ${cuando}. En un momento te confirmo. — Ivonne, Nails Ivonne`;
+        ? `Hola, ${nombre}. Por un imprevisto no podré atenderte ${cuando}. ¿Te acomoda otro horario? — Nails by Ivonne`
+        : `Hola, ${nombre}. Recibí tu solicitud de cita para ${cuando}. En un momento te confirmo. — Nails by Ivonne`;
   return whatsappCliente(c.telefono, texto);
 }
 
@@ -209,7 +209,7 @@ export function whatsappMovida(c: CitaPanel): string {
   const nombre = c.nombre.split(' ')[0];
   return whatsappCliente(
     c.telefono,
-    `Hola, ${nombre}. Tu cita cambió de horario: ahora es ${cuandoEs(c)}. Si no te queda, avísame. — Ivonne, Nails Ivonne`,
+    `Hola, ${nombre}. Tu cita cambió de horario: ahora es ${cuandoEs(c)}. Si no te queda, avísame. — Nails by Ivonne`,
   );
 }
 
@@ -221,7 +221,7 @@ export function whatsappRecordatorio(c: CitaPorRecordar, manana: boolean): strin
     : cuandoEs(c);
   return whatsappCliente(
     c.telefono,
-    `Hola, ${nombre}. Te recuerdo tu cita de uñas: es ${cuando}. ¿Me confirmas que vienes? — Ivonne, Nails Ivonne`,
+    `Hola, ${nombre}. Te recuerdo tu cita de uñas: es ${cuando}. ¿Me confirmas que vienes? — Nails by Ivonne`,
   );
 }
 

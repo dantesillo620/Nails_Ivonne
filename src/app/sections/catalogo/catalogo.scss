@@ -21,11 +21,11 @@
   gap: 0.5rem;
   min-height: 44px;
   padding: 0.5rem 1.1rem;
-  border: 1px solid var(--linea);
+  border: 1px solid color-mix(in srgb, var(--borde-campo) 50%, transparent);
   border-radius: 999px;
-  background: transparent;
+  background: var(--blanco);
   color: var(--tinta);
-  font-size: 0.92rem;
+  font-size: 0.88rem;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -39,9 +39,9 @@
   }
 
   &.activo {
-    background: var(--vino);
-    border-color: var(--vino);
-    color: var(--marfil);
+    background: var(--tinta);
+    border-color: var(--tinta);
+    color: var(--blanco);
 
     .cantidad {
       color: var(--rosa);
@@ -51,8 +51,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .filtro:not(.activo):hover {
-    border-color: var(--rosa);
-    background: color-mix(in srgb, var(--rosa) 30%, transparent);
+    border-color: var(--tinta);
+    background: var(--rosa-claro);
   }
 }
 
@@ -106,15 +106,15 @@
   gap: 0.25rem;
   min-height: 44px;
   padding: 0 0.65rem 0 0.55rem;
-  border: 1px solid color-mix(in srgb, var(--vino) 18%, transparent);
+  border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--marfil) 92%, transparent);
-  color: var(--vino);
+  background: color-mix(in srgb, var(--blanco) 94%, transparent);
+  color: var(--tinta);
   font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  box-shadow: 0 2px 10px rgb(44 12 25 / 0.12);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 10px rgb(20 17 19 / 0.16);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -138,8 +138,8 @@
 
 @media (hover: hover) and (pointer: fine) {
   .ver-3d:hover {
-    background: var(--vino);
-    color: var(--marfil);
+    background: var(--tinta);
+    color: var(--blanco);
   }
 }
 
@@ -171,7 +171,7 @@ app-elegir {
   display: block;
   overflow: hidden;
   border-radius: var(--radio);
-  background: var(--marfil-2);
+  background: var(--rosa-tenue);
 
   ::ng-deep img {
     transition: transform 600ms var(--ease-out);
@@ -194,9 +194,8 @@ app-elegir {
 
 .titulo {
   font-family: var(--font-display);
-  font-size: 1.15rem;
-  font-style: italic;
-  line-height: 1.25;
+  font-size: 0.98rem;
+  line-height: 1.35;
 }
 
 .mas {

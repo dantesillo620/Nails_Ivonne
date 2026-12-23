@@ -60,13 +60,13 @@ svg {
   min-width: 44px;
   height: 44px;
   padding: 0 0.65rem 0 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--vino) 18%, transparent);
+  border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--marfil) 92%, transparent);
-  color: var(--vino);
-  box-shadow: 0 2px 10px rgb(44 12 25 / 0.12);
+  background: color-mix(in srgb, var(--blanco) 94%, transparent);
+  color: var(--tinta);
+  box-shadow: 0 2px 10px rgb(20 17 19 / 0.16);
   font-family: var(--font-sans);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
   font-weight: 500;
 
   svg {
@@ -83,9 +83,8 @@ svg {
   }
 
   &.elegido {
-    border-color: var(--vino);
-    background: var(--vino);
-    color: var(--marfil);
+    background: var(--tinta);
+    color: var(--blanco);
   }
 }
 
@@ -100,15 +99,15 @@ svg {
   background: transparent;
   color: inherit;
   font-family: var(--font-sans);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
 
   &.elegido {
     border-color: var(--rosa);
     background: var(--rosa);
-    color: var(--ciruela);
+    color: var(--tinta);
   }
 }
 

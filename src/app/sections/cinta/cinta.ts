@@ -40,8 +40,7 @@ const PALABRAS = [
   styles: `
     :host {
       display: block;
-      border-block: 1px solid var(--linea);
-      background: var(--marfil-2);
+      background: var(--rosa-logo);
       overflow: hidden;
     }
 
@@ -63,13 +62,19 @@ const PALABRAS = [
       display: flex;
       align-items: center;
       gap: clamp(1.25rem, 3vw, 2.25rem);
-      padding: clamp(0.9rem, 2vw, 1.25rem) 0 clamp(0.9rem, 2vw, 1.25rem)
-        clamp(1.25rem, 3vw, 2.25rem);
+      min-height: clamp(3.9rem, 7vw, 5.25rem);
+      padding-left: clamp(1.25rem, 3vw, 2.25rem);
       font-family: var(--font-display);
-      font-size: clamp(1.35rem, 2.6vw, 2rem);
-      font-style: italic;
-      color: var(--vino);
+      font-size: clamp(1.1rem, 2vw, 1.55rem);
+      color: var(--tinta);
       white-space: nowrap;
+    }
+
+    /* Una sí y una no van escritas a mano, como el logo: letra clásica y firma. */
+    li:nth-child(even) span {
+      font-family: var(--font-firma);
+      font-size: 1.55em;
+      line-height: 1;
     }
 
     svg {

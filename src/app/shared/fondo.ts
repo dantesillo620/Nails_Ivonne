@@ -45,7 +45,7 @@ const DESTELLOS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     'aria-hidden': 'true',
-    '[class.oscuro]': "tono() === 'oscuro'",
+    '[class.rosa]': "tono() === 'rosa'",
     '[class.pausado]': '!visible()',
   },
   template: `
@@ -71,10 +71,10 @@ const DESTELLOS = [
   `,
   styles: `
     :host {
-      --c1: rgb(233 201 195 / 0.55);
-      --c2: rgb(217 185 138 / 0.32);
-      --c3: rgb(220 187 166 / 0.38);
-      --brillo: var(--dorado);
+      --c1: rgb(250 201 214 / 0.42);
+      --c2: rgb(251 221 230 / 0.7);
+      --c3: rgb(250 201 214 / 0.3);
+      --orilla: var(--blanco);
 
       position: absolute;
       inset: 0;
@@ -83,11 +83,31 @@ const DESTELLOS = [
       pointer-events: none;
     }
 
-    :host(.oscuro) {
-      --c1: rgb(107 31 58 / 0.75);
-      --c2: rgb(180 138 78 / 0.18);
-      --c3: rgb(233 201 195 / 0.1);
-      --brillo: var(--dorado-claro);
+    :host(.rosa) {
+      --c1: rgb(255 255 255 / 0.8);
+      --c2: rgb(250 201 214 / 0.7);
+      --c3: rgb(255 255 255 / 0.6);
+      --orilla: var(--rosa-claro);
+    }
+
+    /* Las manchas se desvanecen arriba y abajo: entre dos secciones blancas no se ve el corte. */
+    :host::before,
+    :host::after {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset-inline: 0;
+      height: min(11rem, 30%);
+    }
+
+    :host::before {
+      top: 0;
+      background: linear-gradient(var(--orilla), transparent);
+    }
+
+    :host::after {
+      bottom: 0;
+      background: linear-gradient(transparent, var(--orilla));
     }
 
     /* Manchas: degradados radiales (sin filtro de desenfoque, que cuesta en el teléfono). */
@@ -140,7 +160,8 @@ const DESTELLOS = [
 
     .destello {
       position: absolute;
-      fill: var(--brillo);
+      z-index: 2;
+      fill: var(--dorado);
       opacity: 0;
       animation: flotar 9s ease-in-out infinite;
     }
@@ -181,8 +202,8 @@ const DESTELLOS = [
   `,
 })
 export class Fondo {
-  /** 'claro' para fondos marfil o rosa; 'oscuro' para la sección ciruela. */
-  readonly tono = input<'claro' | 'oscuro'>('claro');
+  /** 'claro' para secciones blancas; 'rosa' para las de fondo rosa. */
+  readonly tono = input<'claro' | 'rosa'>('claro');
 
   protected readonly destellos = DESTELLOS;
   protected readonly visible = signal(false);

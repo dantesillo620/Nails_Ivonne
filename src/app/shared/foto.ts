@@ -39,7 +39,7 @@ import { Imagen } from '../data/trabajos';
   styles: `
     :host {
       display: block;
-      background: var(--marfil-2);
+      background: var(--rosa-tenue);
     }
     img {
       display: block;

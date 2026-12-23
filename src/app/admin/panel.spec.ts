@@ -111,7 +111,7 @@ describe('Panel', () => {
   it('arma el WhatsApp de una cita que cambió de horario', () => {
     const texto = (url: string) => new URL(url).searchParams.get('text');
     expect(texto(whatsappMovida(cita))).toBe(
-      'Hola, Ana. Tu cita cambió de horario: ahora es el sábado 26 de diciembre a la 1:00 p. m. Si no te queda, avísame. — Ivonne, Nails Ivonne',
+      'Hola, Ana. Tu cita cambió de horario: ahora es el sábado 26 de diciembre a la 1:00 p. m. Si no te queda, avísame. — Nails by Ivonne',
     );
     expect(texto(whatsappCita(cita))).toContain(
       'Te confirmo tu cita el sábado 26 de diciembre a la 1:00 p. m. ¡Te espero!',
@@ -124,7 +124,7 @@ describe('Panel', () => {
         whatsappRecordatorio({ ...cita, avisada: null, automatico: false }, manana),
       ).searchParams.get('text');
     expect(texto(true)).toBe(
-      'Hola, Ana. Te recuerdo tu cita de uñas: es mañana, sábado 26 de diciembre, a la 1:00 p. m. ¿Me confirmas que vienes? — Ivonne, Nails Ivonne',
+      'Hola, Ana. Te recuerdo tu cita de uñas: es mañana, sábado 26 de diciembre, a la 1:00 p. m. ¿Me confirmas que vienes? — Nails by Ivonne',
     );
     expect(texto(false)).toContain('es el sábado 26 de diciembre a la 1:00 p. m. ¿Me confirmas');
   });

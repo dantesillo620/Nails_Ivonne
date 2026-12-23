@@ -186,7 +186,7 @@ export function dibujarUna(
   const forma = trazo(c, pxPorMm);
   ctx.save();
   ctx.save();
-  ctx.shadowColor = 'rgb(62 18 36 / 0.28)';
+  ctx.shadowColor = 'rgb(94 44 62 / 0.3)';
   ctx.shadowBlur = pxPorMm * 1.6;
   ctx.shadowOffsetY = pxPorMm * 0.6;
   ctx.fillStyle = plan.color;
@@ -219,28 +219,53 @@ export function dibujarUna(
 }
 
 /**
- * Las cinco uñas en abanico, del pulgar al meñique, en un lienzo transparente.
- * Devuelve el lienzo para mostrarlo o convertirlo en imagen.
+ * Las cinco uñas en abanico, del pulgar al meñique, en un lienzo transparente: tan
+ * grandes como quepan y centradas. Devuelve el lienzo para mostrarlo o hacerlo imagen.
  */
 export function abanico(diseno: Diseno, ancho: number, alto: number): HTMLCanvasElement {
   const lienzo = document.createElement('canvas');
   lienzo.width = ancho;
   lienzo.height = alto;
   const ctx = lienzo.getContext('2d')!;
-  // Cinco lugares parejos en un arco suave; el pulgar un poco más abajo y girado.
-  const paso = ancho * 0.185;
-  const largoMax = Math.max(
-    ...DEDOS.map(({ valor }) => contorno(diseno.forma, diseno.largo, valor).largo),
-  );
-  const pxPorMm = Math.min((paso * 0.86) / MEDIDAS.pulgar.ancho, (alto * 0.7) / largoMax);
-  DEDOS.forEach(({ valor }, i) => {
+  // Cinco lugares parejos en un arco suave; el pulgar un poco más abajo y girado. En mm.
+  const paso = MEDIDAS.pulgar.ancho / 0.86;
+  const lugares = DEDOS.map(({ valor }, i) => {
     const k = i - 2;
-    const x = ancho / 2 + k * paso;
-    const y = alto * 0.84 - (1 - (k / 2) ** 2) * alto * 0.08 + (i === 0 ? alto * 0.04 : 0);
+    return {
+      dedo: valor,
+      x: k * paso,
+      y: (k / 2) ** 2 * paso * 0.26 + (i === 0 ? paso * 0.13 : 0),
+      giro: k * 0.13,
+    };
+  });
+
+  // Lo que ocupan ya giradas, con aire para la sombra: así ninguna sale cortada.
+  const xs: number[] = [];
+  const ys: number[] = [];
+  for (const { dedo, x, y, giro } of lugares) {
+    const c = contorno(diseno.forma, diseno.largo, dedo);
+    for (const px of [-c.ancho / 2, c.ancho / 2]) {
+      for (const py of [0, -c.largo]) {
+        xs.push(x + px * Math.cos(giro) - py * Math.sin(giro));
+        ys.push(y + px * Math.sin(giro) + py * Math.cos(giro));
+      }
+    }
+  }
+  const aire = 2.4;
+  const izquierda = Math.min(...xs) - aire;
+  const derecha = Math.max(...xs) + aire;
+  const arriba = Math.min(...ys) - aire;
+  const abajo = Math.max(...ys) + aire;
+  const pxPorMm = Math.min(ancho / (derecha - izquierda), alto / (abajo - arriba));
+
+  lugares.forEach(({ dedo, x, y, giro }, i) => {
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(k * 0.13);
-    dibujarUna(ctx, diseno, valor, pxPorMm, 1234 + i * 977);
+    ctx.translate(
+      ancho / 2 + (x - (izquierda + derecha) / 2) * pxPorMm,
+      alto / 2 + (y - (arriba + abajo) / 2) * pxPorMm,
+    );
+    ctx.rotate(giro);
+    dibujarUna(ctx, diseno, dedo, pxPorMm, 1234 + i * 977);
     ctx.restore();
   });
   return lienzo;

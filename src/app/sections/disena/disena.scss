@@ -1,7 +1,3 @@
-.disena {
-  background: linear-gradient(180deg, var(--marfil) 0%, var(--rosa-claro) 100%);
-}
-
 .rejilla {
   display: grid;
   gap: clamp(2rem, 5vw, 4.5rem);
@@ -22,7 +18,7 @@
   li {
     display: flex;
     gap: 1rem;
-    align-items: baseline;
+    align-items: center;
     color: var(--tinta-suave);
   }
 
@@ -33,10 +29,16 @@
 }
 
 .numero {
-  font-family: var(--font-display);
-  font-size: 1.35rem;
-  font-style: italic;
-  color: var(--dorado);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--rosa);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--tinta);
 }
 
 .vitrina {
@@ -44,15 +46,15 @@
   display: block;
   aspect-ratio: 720 / 440;
   overflow: hidden;
-  border-radius: 24px;
-  background: radial-gradient(ellipse 80% 70% at 50% 75%, #5a2038 0%, var(--ciruela) 70%);
-  box-shadow: 0 30px 60px -30px rgb(62 18 36 / 0.55);
+  border-radius: 28px;
+  background: var(--fondo-unas);
+  box-shadow: 0 30px 60px -36px rgb(var(--sombra) / 0.5);
 
   img {
     position: absolute;
-    inset: 6% 4% 0;
+    inset: 5% 4%;
     width: 92%;
-    height: 94%;
+    height: 90%;
     object-fit: contain;
     opacity: 0;
     transform: translateY(8px) scale(0.98);
@@ -67,18 +69,9 @@
   }
 
   &:focus-visible {
-    outline: 2px solid var(--vino);
+    outline: 2px solid var(--tinta);
     outline-offset: 4px;
   }
-}
-
-/* Luz suave detrás del abanico */
-.brillo {
-  position: absolute;
-  inset: auto 15% -30% 15%;
-  height: 70%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(255 214 223 / 0.28), transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

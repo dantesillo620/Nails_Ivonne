@@ -11,7 +11,7 @@
   margin: 0 calc(-1 * var(--gutter)) clamp(1.25rem, 4vw, 2.5rem);
   padding-inline: var(--gutter);
   border-bottom: 1px solid var(--linea);
-  background: color-mix(in srgb, var(--marfil) 90%, transparent);
+  background: color-mix(in srgb, var(--blanco) 90%, transparent);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
@@ -24,7 +24,7 @@
   margin-left: -0.5rem;
   padding: 0 0.75rem 0 0.4rem;
   border-radius: 999px;
-  color: var(--vino);
+  color: var(--tinta);
   font-size: 0.9rem;
   font-weight: 500;
   text-decoration: none;
@@ -53,7 +53,7 @@
   display: inline-flex;
   padding: 3px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--vino) 8%, transparent);
+  background: var(--rosa-claro);
 
   a {
     display: inline-flex;
@@ -61,8 +61,8 @@
     min-height: 38px;
     padding: 0 clamp(0.6rem, 2.6vw, 1.2rem);
     border-radius: 999px;
-    color: var(--vino);
-    font-size: 0.88rem;
+    color: var(--tinta);
+    font-size: 0.84rem;
     font-weight: 500;
     white-space: nowrap;
     text-decoration: none;
@@ -73,14 +73,14 @@
   }
 
   [aria-current] {
-    background: var(--vino);
-    color: var(--marfil);
+    background: var(--tinta);
+    color: var(--blanco);
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .volver:hover,
   .pestanas a:not([aria-current]):hover {
-    background: color-mix(in srgb, var(--vino) 10%, transparent);
+    background: var(--rosa);
   }
 }

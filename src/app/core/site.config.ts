@@ -1,5 +1,5 @@
 /**
- * Configuración central de Nails Ivonne.
+ * Configuración central de Nails by Ivonne.
  *
  * Aquí se editan los datos del negocio, los textos principales y el SEO.
  * Los campos vacíos ('' o []) no se muestran en la página ni en los datos
@@ -44,8 +44,10 @@ export interface SiteConfig {
      * código de país + número. EE. UU.: '1' + 10 dígitos, p. ej. '13855221123'; México: '52' + 10 dígitos.
      */
     whatsapp: string;
-    /** Usuario de Instagram sin '@', p. ej. 'nails.ivonne'. */
+    /** Usuario de Instagram sin '@', p. ej. 'nails_byivonne'. */
     instagram: string;
+    /** Usuario de TikTok sin '@'. */
+    tiktok: string;
     direccion: Direccion;
     /** Enlace de Google Maps a la ubicación. Opcional. */
     mapsUrl: string;
@@ -73,16 +75,19 @@ export interface SiteConfig {
     /** Minutos que dura una cita: dos que empiezan con menos diferencia se enciman. */
     duracionMinutos: number;
   };
+  /** `tituloEnfasis` son las palabras del título que van escritas a mano, como la firma. */
   textos: {
     hero: { etiqueta: string; titulo: string; tituloEnfasis: string; texto: string };
     catalogo: { titulo: string; texto: string; textoElegir: string };
     experiencia: {
       titulo: string;
+      tituloEnfasis: string;
       texto: string;
       puntos: { titulo: string; texto: string }[];
     };
     agenda: {
       titulo: string;
+      tituloEnfasis: string;
       /** Texto y aviso cuando la cita se aparta en la página. */
       texto: string;
       aviso: string;
@@ -90,7 +95,7 @@ export interface SiteConfig {
       textoWhatsapp: string;
       avisoWhatsapp: string;
     };
-    contacto: { titulo: string; texto: string; textoSinWhatsapp: string };
+    contacto: { titulo: string; tituloEnfasis: string; texto: string; textoSinWhatsapp: string };
     whatsapp: {
       /** Mensaje general para consultar una cita. */
       consulta: string;
@@ -101,24 +106,25 @@ export interface SiteConfig {
 }
 
 export const SITE: SiteConfig = {
-  name: 'Nails Ivonne',
+  name: 'Nails by Ivonne',
   // TODO: reemplazar por el dominio definitivo (sin "/" al final).
   url: 'https://nails-ivonne.vercel.app',
   locale: 'es_MX',
   defaultDescription:
-    'Nails Ivonne: diseños de uñas con detalle, desde un nude impecable hasta arte, brillo y dorado. Explora el catálogo y consulta tu cita.',
+    'Nails by Ivonne, salón de uñas en Guadalajara: desde un nude impecable hasta arte, brillo y dorado. Mira el catálogo de trabajos reales y agenda tu cita.',
   // Imagen para compartir en redes (1200×630).
-  defaultImage: '/brand/og-nails-ivonne.jpg',
+  defaultImage: '/brand/og-nails-by-ivonne.jpg',
   api: '/api',
 
   fotos: {
-    portada: ['NI-05', 'NI-21'],
+    portada: ['NI-16', 'NI-29'],
     experiencia: 'NI-10',
   },
 
   contacto: {
     whatsapp: '13855221123',
-    instagram: '', // TODO
+    instagram: 'nails_byivonne',
+    tiktok: 'nails_byivonne',
     direccion: {
       calle: '', // TODO
       colonia: '',
@@ -152,9 +158,10 @@ export const SITE: SiteConfig = {
     duracionMinutos: 120,
   },
 
+  /** `tituloEnfasis` son las palabras del título que van escritas a mano, como la firma. */
   textos: {
     hero: {
-      etiqueta: 'Estudio de uñas',
+      etiqueta: 'Salón de uñas en Guadalajara',
       titulo: 'Un diseño para cada',
       tituloEnfasis: 'versión de ti',
       texto:
@@ -167,7 +174,8 @@ export const SITE: SiteConfig = {
       textoElegir: 'Con “Elegir” la agregas a tu cita.',
     },
     experiencia: {
-      titulo: 'Cada detalle, pensado para ti',
+      titulo: 'Cada detalle,',
+      tituloEnfasis: 'pensado para ti',
       texto: 'Desde la forma hasta el último detalle, el diseño se adapta a ti.',
       puntos: [
         {
@@ -185,7 +193,8 @@ export const SITE: SiteConfig = {
       ],
     },
     agenda: {
-      titulo: 'Agenda tu cita',
+      titulo: 'Agenda',
+      tituloEnfasis: 'tu cita',
       texto: 'Elige día y hora. Tu horario queda apartado e Ivonne te confirma por WhatsApp.',
       aviso: '¿Necesitas cambiarla después? Escríbele a Ivonne.',
       textoWhatsapp:
@@ -194,7 +203,8 @@ export const SITE: SiteConfig = {
         'Es una solicitud: Ivonne te responde por WhatsApp para confirmar si el horario está libre.',
     },
     contacto: {
-      titulo: 'Tu próximo diseño empieza aquí',
+      titulo: 'Tu próximo diseño',
+      tituloEnfasis: 'empieza aquí',
       texto:
         '¿Tienes una idea especial o alguna duda? Escríbele directo a Ivonne. Si ya sabes qué día te acomoda, usa la agenda.',
       textoSinWhatsapp:

@@ -41,9 +41,11 @@
               }
             ],
             "styles": [
-              "@fontsource-variable/cormorant-garamond/wght.css",
-              "@fontsource-variable/cormorant-garamond/wght-italic.css",
-              "@fontsource-variable/jost/wght.css",
+              "@fontsource/poppins/latin-400.css",
+              "@fontsource/poppins/latin-500.css",
+              "@fontsource/poppins/latin-700.css",
+              "@fontsource/prata/latin-400.css",
+              "@fontsource/ms-madi/latin-400.css",
               "src/styles.scss"
             ],
             "server": "src/main.server.ts",

@@ -102,8 +102,8 @@ export function notificacion(titulo: string, cuerpo: string, url: string, etique
     notification: {
       title: titulo,
       body: cuerpo,
-      icon: '/brand/app/panel-192.png',
-      badge: '/brand/app/insignia-96.png',
+      icon: '/brand/app/panel-nb-192.png',
+      badge: '/brand/app/insignia-nb-96.png',
       tag: etiqueta,
       renotify: true,
       lang: 'es-MX',
@@ -115,7 +115,7 @@ export function notificacion(titulo: string, cuerpo: string, url: string, etique
 /** Como notificacion(), con el ícono del sitio. Al tocarla se abre Contacto, con el WhatsApp de Ivonne. */
 export function notificacionClienta(titulo: string, cuerpo: string, citaId: number): Notificacion {
   const n = notificacion(titulo, cuerpo, '/#contacto', `mi-cita-${citaId}`);
-  n.notification.icon = '/brand/app/icono-192.png';
+  n.notification.icon = '/brand/app/nb-192.png';
   return n;
 }
 

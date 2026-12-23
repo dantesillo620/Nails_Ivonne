@@ -1,5 +1,5 @@
 /**
- * Tipos y utilidades del catálogo de Nails Ivonne.
+ * Tipos y utilidades del catálogo de Nails by Ivonne.
  *
  * Los diseños viven en la base de datos (api/) y se agregan desde el panel.
  * catalogo.json es la copia que se descarga de la API al compilar

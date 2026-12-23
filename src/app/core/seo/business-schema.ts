@@ -1,4 +1,4 @@
-import { instagramUrl, whatsappNumero } from '../contacto';
+import { instagramUrl, tiktokUrl, whatsappNumero } from '../contacto';
 import { SITE } from '../site.config';
 
 /** Quita propiedades vacías ('' , [] o undefined) para no publicar datos incompletos. */
@@ -22,7 +22,6 @@ export function buildBusinessSchema(): object {
     addressCountry: d.pais,
   });
   const telefono = whatsappNumero();
-  const instagram = instagramUrl();
 
   return compact({
     '@context': 'https://schema.org',
@@ -30,13 +29,13 @@ export function buildBusinessSchema(): object {
     name: SITE.name,
     url: SITE.url,
     image: SITE.url + SITE.defaultImage,
-    logo: `${SITE.url}/brand/logo-nails-ivonne.svg`,
+    logo: `${SITE.url}/brand/logo-nails-by-ivonne.svg`,
     description: SITE.defaultDescription,
     telephone: telefono ? `+${telefono}` : '',
     // Solo se publica la dirección si hay calle o ciudad, no únicamente el país.
     address: d.calle || d.ciudad ? { '@type': 'PostalAddress', ...address } : '',
     hasMap: contacto.mapsUrl,
     openingHours: contacto.horarios.map((h) => h.schema).filter((s): s is string => !!s),
-    sameAs: instagram ? [instagram] : [],
+    sameAs: [instagramUrl(), tiktokUrl()].filter((u): u is string => !!u),
   });
 }

@@ -1,9 +1,8 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { instagramUrl, instagramUsuario, whatsappUrl } from '../../core/contacto';
+import { instagramUrl, tiktokUrl, whatsappNumero, whatsappUrl } from '../../core/contacto';
 import { SITE } from '../../core/site.config';
 import { NAV } from '../nav';
-import { whatsappNumero } from '../../core/contacto';
 
 @Component({
   selector: 'app-site-footer',
@@ -20,5 +19,5 @@ export class SiteFooter {
   protected readonly anio = new Date().getFullYear();
   protected readonly whatsapp = whatsappUrl();
   protected readonly instagram = instagramUrl();
-  protected readonly instagramUsuario = instagramUsuario();
+  protected readonly tiktok = tiktokUrl();
 }

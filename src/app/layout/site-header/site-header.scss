@@ -13,10 +13,10 @@
 
 :host(.con-fondo),
 :host(.menu-abierto) {
-  background: color-mix(in srgb, var(--marfil) 92%, transparent);
+  background: color-mix(in srgb, var(--blanco) 90%, transparent);
   border-bottom-color: var(--linea);
-  backdrop-filter: saturate(1.2) blur(10px);
-  -webkit-backdrop-filter: saturate(1.2) blur(10px);
+  backdrop-filter: saturate(1.4) blur(12px);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
 }
 
 /* Enlace para teclado: invisible hasta recibir foco */
@@ -26,8 +26,8 @@
   top: 0.75rem;
   z-index: 60;
   padding: 0.6rem 1rem;
-  background: var(--vino);
-  color: var(--marfil);
+  background: var(--tinta);
+  color: var(--blanco);
   border-radius: var(--radio);
   text-decoration: none;
 
@@ -52,10 +52,9 @@
 .marca {
   display: block;
   flex: none;
-  padding-block: 0.25rem;
 
   img {
-    height: 46px;
+    height: 54px;
     width: auto;
   }
 }
@@ -65,7 +64,7 @@
 
   ul {
     display: flex;
-    gap: clamp(1.25rem, 2.5vw, 2.5rem);
+    gap: clamp(1.1rem, 2.3vw, 2.25rem);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -75,30 +74,29 @@
     position: relative;
     display: inline-block;
     padding-block: 0.5rem;
-    font-size: 0.95rem;
-    letter-spacing: 0.03em;
+    font-size: 0.9rem;
+    font-weight: 500;
     text-decoration: none;
     color: var(--tinta);
 
-    /* Filete que crece desde la izquierda al pasar el cursor */
+    /* Pincelada que se pinta desde la izquierda al pasar el cursor */
     &::after {
       content: '';
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0.25rem;
-      height: 1px;
-      background: var(--dorado);
-      transform: scaleX(0);
+      z-index: -1;
+      inset: 52% -0.35rem 0.4rem;
+      border-radius: 3px 6px 4px 7px;
+      background: var(--rosa);
+      transform: skewX(-12deg) scaleX(0);
       transform-origin: left;
-      transition: transform 250ms var(--ease-out);
+      transition: transform 280ms var(--ease-out);
     }
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .nav-escritorio a:hover::after {
-    transform: scaleX(1);
+    transform: skewX(-12deg) scaleX(1);
   }
 }
 
@@ -113,10 +111,11 @@
   align-items: center;
   min-height: 44px;
   padding-inline: 1.1rem;
-  border: 1px solid var(--vino);
+  border: 1px solid var(--tinta);
   border-radius: 999px;
-  color: var(--vino);
-  font-size: 0.95rem;
+  color: var(--tinta);
+  font-size: 0.9rem;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -146,7 +145,7 @@
 
   span {
     display: block;
-    height: 1.5px;
+    height: 2px;
     background: var(--tinta);
     border-radius: 2px;
     transition: transform 250ms var(--ease-out);
@@ -167,9 +166,9 @@
   top: 100%;
   left: 0;
   right: 0;
-  background: var(--marfil);
+  background: var(--blanco);
   border-bottom: 1px solid var(--linea);
-  box-shadow: 0 24px 40px -24px rgb(62 18 36 / 0.25);
+  box-shadow: 0 24px 40px -24px rgb(var(--sombra) / 0.25);
   visibility: hidden;
   opacity: 0;
   transform: translateY(-8px);
@@ -200,7 +199,7 @@
     min-height: 56px;
     border-bottom: 1px solid var(--linea);
     font-family: var(--font-display);
-    font-size: 1.75rem;
+    font-size: 1.4rem;
     text-decoration: none;
   }
 
@@ -231,7 +230,7 @@
     display: none;
   }
   .marca img {
-    height: 52px;
+    height: 60px;
   }
 }
 

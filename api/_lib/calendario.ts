@@ -45,7 +45,7 @@ export function eventoIcs(
     [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//Nails Ivonne//Agenda//ES',
+      'PRODID:-//Nails by Ivonne//Agenda//ES',
       'METHOD:PUBLISH',
       'BEGIN:VEVENT',
       `UID:cita-${fechaIcs(inicio)}@nails-ivonne`,

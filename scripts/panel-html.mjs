@@ -10,9 +10,9 @@ let html = readFileSync(`${dir}/index.csr.html`, 'utf8');
 
 const cambios = [
   [/(<link rel="manifest" href=")[^"]*(")/, '$1/panel.webmanifest$2'],
-  [/(<link rel="apple-touch-icon" href=")[^"]*(")/, '$1/brand/app/panel-180.png$2'],
+  [/(<link rel="apple-touch-icon" href=")[^"]*(")/, '$1/brand/app/panel-nb-180.png$2'],
   [/(<meta name="apple-mobile-web-app-title" content=")[^"]*(")/, '$1Panel Ivonne$2'],
-  [/(<meta name="theme-color" content=")[^"]*(")/, '$1#3e1224$2'],
+  [/(<meta name="theme-color" content=")[^"]*(")/, '$1#ffffff$2'],
   [/<title>[^<]*<\/title>/, '<title>Panel Ivonne</title>'],
 ];
 for (const [patron, nuevo] of cambios) {

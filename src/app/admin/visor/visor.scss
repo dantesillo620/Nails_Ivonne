@@ -3,14 +3,14 @@
   max-height: 94dvh;
   padding: 0;
   border: 0;
-  border-radius: 18px;
-  background: var(--marfil);
+  border-radius: 24px;
+  background: var(--blanco);
   color: var(--tinta);
   overflow: auto;
   overscroll-behavior: contain;
 
   &::backdrop {
-    background: rgb(43 26 33 / 0.6);
+    background: rgb(20 17 19 / 0.6);
     backdrop-filter: blur(3px);
   }
 }
@@ -24,10 +24,10 @@
   align-items: flex-start;
   gap: 1rem;
   padding: 1rem 1.25rem 0.75rem;
-  background: var(--marfil);
+  background: var(--blanco);
 
   h2 {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
   }
 }
 
@@ -66,12 +66,13 @@
   margin: 0 1.25rem;
   border-radius: 14px;
   overflow: hidden;
-  background: radial-gradient(ellipse 80% 70% at 50% 60%, #5a2038 0%, var(--ciruela) 75%);
+  background: var(--fondo-unas);
 
   canvas {
     display: block;
     width: 100%;
     aspect-ratio: 4 / 3;
+    filter: var(--sombra-unas);
     touch-action: pan-y;
   }
 }
@@ -81,7 +82,6 @@
   inset: 0;
   display: grid;
   place-items: center;
-  color: var(--marfil);
   font-size: 0.9rem;
 }
 
@@ -99,7 +99,7 @@
   justify-content: center;
   padding: 3px;
   border-radius: 999px;
-  background: rgb(255 255 255 / 0.1);
+  background: var(--blanco);
 
   button {
     min-height: 36px;
@@ -107,14 +107,14 @@
     border: 0;
     border-radius: 999px;
     background: transparent;
-    color: var(--marfil);
     font-size: 0.82rem;
+    white-space: nowrap;
     cursor: pointer;
   }
 
   [aria-checked='true'] {
-    background: var(--marfil);
-    color: var(--ciruela);
+    background: var(--tinta);
+    color: var(--blanco);
   }
 }
 
@@ -182,7 +182,7 @@
   padding: 0.75rem 1.25rem;
   overflow-x: auto;
   list-style: none;
-  background: var(--marfil);
+  background: var(--blanco);
   border-top: 1px solid var(--linea);
 }
 
@@ -205,12 +205,11 @@
   }
 
   &[aria-current='true'] {
-    border-color: var(--vino);
+    border-color: var(--tinta);
   }
 
   &.probador {
-    background: radial-gradient(circle at 50% 70%, #5a2038, var(--ciruela));
-    color: var(--marfil);
+    background: var(--rosa);
     font-weight: 500;
     font-size: 0.85rem;
   }

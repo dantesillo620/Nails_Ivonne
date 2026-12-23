@@ -3,12 +3,11 @@
   scroll-margin-top: 1rem;
   margin-top: 1.75rem;
   padding: clamp(1.1rem, 3vw, 1.75rem);
-  border: 1px solid var(--linea);
-  border-radius: 16px;
-  background: #fff;
+  border-radius: 28px;
+  background: var(--rosa-claro);
 
   h2 {
-    font-size: clamp(1.4rem, 1.2rem + 1vw, 1.9rem);
+    font-size: clamp(1.2rem, 1.05rem + 0.8vw, 1.55rem);
   }
 
   h2 + p {
@@ -37,7 +36,7 @@
   position: relative;
 
   &:has(:focus-visible) {
-    outline: 2px solid var(--vino);
+    outline: 2px solid var(--tinta);
     outline-offset: 3px;
   }
 }
@@ -45,9 +44,9 @@
 .error {
   grid-column: 1 / -1;
   padding: 0.75rem 1rem;
-  border-radius: 10px;
-  background: var(--rosa-claro);
-  color: var(--vino);
+  border-radius: var(--radio);
+  background: var(--blanco);
+  color: var(--error);
   font-size: 0.92rem;
 }
 
@@ -75,7 +74,7 @@
   height: min(17svh, 15rem);
   border-radius: 12px;
   object-fit: cover;
-  background: var(--rosa-claro);
+  background: var(--blanco);
 
   @media (min-width: 620px) {
     height: 19rem;
@@ -96,17 +95,17 @@
   max-width: 34rem;
   height: auto;
   border-radius: 12px;
-  background: radial-gradient(circle at 50% 55%, #5a2038, #2a0b18);
+  background: var(--blanco);
 }
 
 .muestrario {
   overflow: hidden;
-  color: var(--marfil);
 
   canvas {
     display: block;
     width: 100%;
     height: clamp(180px, 27svh, 280px);
+    filter: var(--sombra-unas);
     cursor: grab;
 
     &:active {
@@ -117,7 +116,7 @@
   p {
     text-align: center;
     font-size: 0.78rem;
-    color: var(--rosa-claro);
+    color: var(--tinta-suave);
   }
 }
 
@@ -140,7 +139,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  color: var(--vino);
+  color: var(--tinta);
   text-decoration: underline;
   text-underline-offset: 0.3em;
   cursor: pointer;
@@ -153,7 +152,7 @@
   height: 4px;
   max-width: 22rem;
   border-radius: 4px;
-  background: var(--rosa-claro);
+  background: var(--blanco);
   overflow: hidden;
 
   &::after {
@@ -162,7 +161,7 @@
     inset: 0;
     width: 40%;
     border-radius: inherit;
-    background: var(--vino);
+    background: var(--tinta);
     animation: avanzar 1.3s ease-in-out infinite;
   }
 
@@ -198,14 +197,14 @@
     border: 1px solid var(--linea);
     border-radius: 999px;
     background: #fff;
-    color: var(--vino);
+    color: var(--tinta);
     font: inherit;
     cursor: pointer;
 
     &[aria-pressed='true'] {
-      border-color: var(--vino);
-      background: var(--vino);
-      color: var(--marfil);
+      border-color: var(--tinta);
+      background: var(--tinta);
+      color: var(--blanco);
     }
   }
 }

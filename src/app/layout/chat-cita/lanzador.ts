@@ -63,15 +63,15 @@ import { ChatCita } from './chat-cita';
       padding: 0 1.2rem 0 0.95rem;
       border: 0;
       border-radius: 999px;
-      background: var(--vino);
-      color: var(--marfil);
+      background: var(--tinta);
+      color: var(--blanco);
       font: inherit;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 500;
-      /* El anillo claro lo separa de las secciones oscuras. */
+      /* El anillo rosa lo separa de las fotos oscuras. */
       box-shadow:
-        0 10px 28px rgb(44 12 25 / 0.3),
-        0 0 0 1px rgb(233 201 195 / 0.45);
+        0 12px 28px rgb(20 17 19 / 0.28),
+        0 0 0 2px var(--rosa);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition:
@@ -90,7 +90,7 @@ import { ChatCita } from './chat-cita';
       }
 
       &:focus-visible {
-        outline: 2px solid var(--vino);
+        outline: 2px solid var(--tinta);
         outline-offset: 3px;
       }
 
@@ -160,7 +160,7 @@ import { ChatCita } from './chat-cita';
 
     @media (hover: hover) and (pointer: fine) {
       .lanzador:hover {
-        background: var(--vino-hover);
+        background: var(--tinta-hover);
         transform: translateY(-2px);
       }
     }

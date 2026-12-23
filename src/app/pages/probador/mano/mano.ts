@@ -626,7 +626,7 @@ export class Mano {
       // Dedo inclinado hacia la cámara: la uña se ve más corta.
       ctx.scale(1, c.escorzo);
       // Sombra suave para que la uña se asiente sobre el dedo.
-      ctx.shadowColor = 'rgba(40, 10, 20, 0.35)';
+      ctx.shadowColor = 'rgba(30, 14, 20, 0.35)';
       ctx.shadowBlur = Math.max(2, c.pxPorMm * 0.8);
       ctx.shadowOffsetY = c.pxPorMm * 0.25;
       ctx.drawImage(
@@ -665,18 +665,18 @@ export class Mano {
     this.dibujar(ctx, foto, base, calcas, this.ajustes(), this.ajusteTodas(), null, this.tonos());
 
     const tam = Math.round(Math.max(14, foto.ancho * 0.028));
-    ctx.font = `500 ${tam}px Jost, system-ui, sans-serif`;
-    const texto = 'Nails Ivonne · probador';
+    ctx.font = `500 ${tam}px Poppins, system-ui, sans-serif`;
+    const texto = 'Nails by Ivonne · probador';
     const w = ctx.measureText(texto).width + tam * 1.4;
-    ctx.fillStyle = 'rgba(62, 18, 36, 0.72)';
+    ctx.fillStyle = 'rgba(20, 17, 19, 0.7)';
     ctx.beginPath();
     ctx.roundRect(foto.ancho - w - tam, foto.alto - tam * 2.6, w, tam * 1.8, tam * 0.9);
     ctx.fill();
-    ctx.fillStyle = '#faf6f0';
+    ctx.fillStyle = '#ffffff';
     ctx.fillText(texto, foto.ancho - w - tam + tam * 0.7, foto.alto - tam * 1.32);
 
     const blob = await new Promise<Blob | null>((r) => lienzo.toBlob(r, 'image/jpeg', 0.9));
-    return blob ? new File([blob], 'nails-ivonne-mi-diseno.jpg', { type: 'image/jpeg' }) : null;
+    return blob ? new File([blob], 'nails-by-ivonne-mi-diseno.jpg', { type: 'image/jpeg' }) : null;
   }
 
   protected async compartir(): Promise<void> {

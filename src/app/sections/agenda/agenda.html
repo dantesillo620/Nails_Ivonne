@@ -1,9 +1,10 @@
 <section id="agenda" class="agenda seccion" aria-labelledby="agenda-titulo">
-  <app-fondo tono="oscuro" />
+  <app-fondo tono="rosa" />
   <div class="contenedor">
     <header class="encabezado escalonado" appReveal>
-      <p class="etiqueta">Agenda</p>
-      <h2 id="agenda-titulo" class="titulo-seccion">{{ textos.titulo }}</h2>
+      <h2 id="agenda-titulo" class="titulo-seccion">
+        {{ textos.titulo }} <em>{{ textos.tituloEnfasis }}</em>
+      </h2>
       <p class="texto-seccion">{{ modo() === 'whatsapp' ? textos.textoWhatsapp : textos.texto }}</p>
     </header>
 
@@ -28,7 +29,7 @@
           </p>
         }
         @if (urlAviso(); as u) {
-          <a class="btn btn-claro" [href]="u" target="_blank" rel="noopener">
+          <a class="btn btn-primario" [href]="u" target="_blank" rel="noopener">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -60,7 +61,7 @@
             }
             <button
               type="button"
-              class="btn btn-contorno"
+              class="btn btn-secundario"
               (click)="avisos.activar()"
               [disabled]="avisos.estado() === 'activando'"
             >
@@ -80,7 +81,7 @@
         }
         @if (calendario(); as c) {
           <a
-            class="btn btn-contorno"
+            class="btn btn-secundario"
             [href]="c.url"
             [target]="c.otraPestana ? '_blank' : '_self'"
             rel="noopener"
@@ -344,7 +345,7 @@
             @if (modo() !== 'whatsapp') {
               <button
                 type="submit"
-                class="btn btn-claro enviar"
+                class="btn btn-primario enviar"
                 [disabled]="enviando() || modo() === 'cargando'"
               >
                 <svg
@@ -365,7 +366,7 @@
               <p class="aviso">{{ textos.aviso }}</p>
             } @else {
               @if (url(); as u) {
-                <a class="btn btn-claro enviar" [href]="u" target="_blank" rel="noopener">
+                <a class="btn btn-primario enviar" [href]="u" target="_blank" rel="noopener">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -379,7 +380,7 @@
                   <span class="sr-only">(abre WhatsApp)</span>
                 </a>
               } @else {
-                <button type="submit" class="btn btn-claro enviar">
+                <button type="submit" class="btn btn-primario enviar">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"

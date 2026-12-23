@@ -3,13 +3,26 @@
   <div class="contenedor rejilla">
     <figure class="foto" appReveal>
       <app-foto [imagen]="foto().imagen" [alt]="foto().alt" sizes="(min-width: 960px) 40vw, 90vw" />
-      <img class="sello" src="/brand/isotipo-nails-ivonne.svg" alt="" width="100" height="132" loading="lazy" />
+      <!-- Sello: NB del logo con el nombre alrededor; gira al bajar -->
+      <svg class="sello" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="100" />
+        <g class="aro">
+          <path id="sello-vuelta" d="M100 24a76 76 0 1 1-.01 0" />
+          <text>
+            <textPath href="#sello-vuelta" textLength="466" lengthAdjust="spacing">
+              NAILS BY IVONNE ✦ SALÓN DE UÑAS ✦
+            </textPath>
+          </text>
+        </g>
+        <image href="/brand/logo-nails-by-ivonne-corto.svg" x="45" y="69.8" width="110" height="60.4" />
+      </svg>
     </figure>
 
     <div class="texto">
       <div class="escalonado" appReveal>
-        <p class="etiqueta">La experiencia Nails Ivonne</p>
-        <h2 id="experiencia-titulo" class="titulo-seccion">{{ textos.titulo }}</h2>
+        <h2 id="experiencia-titulo" class="titulo-seccion">
+          {{ textos.titulo }} <em>{{ textos.tituloEnfasis }}</em>
+        </h2>
         <p class="intro">{{ textos.texto }}</p>
       </div>
 

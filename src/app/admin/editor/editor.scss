@@ -18,7 +18,7 @@
 
 h1 {
   margin-top: 0.5rem;
-  font-size: 2.25rem;
+  font-size: 1.8rem;
 }
 
 .formulario {
@@ -52,9 +52,9 @@ h1 {
   aspect-ratio: 3 / 4;
   max-height: 60vh;
   overflow: hidden;
-  border: 2px dashed color-mix(in srgb, var(--vino) 35%, transparent);
-  border-radius: 8px;
-  background: var(--marfil-2);
+  border: 2px dashed color-mix(in srgb, var(--tinta) 35%, transparent);
+  border-radius: 18px;
+  background: var(--rosa-tenue);
   text-align: center;
   cursor: pointer;
 
@@ -62,7 +62,7 @@ h1 {
     width: 44px;
     height: 44px;
     fill: none;
-    stroke: var(--vino);
+    stroke: var(--tinta);
     stroke-width: 1.5;
   }
 
@@ -73,7 +73,7 @@ h1 {
   }
 
   &.invalido {
-    border-color: var(--vino);
+    border-color: var(--error);
   }
 
   img {
@@ -89,8 +89,8 @@ h1 {
     transform: translateX(-50%);
     padding: 0.5rem 1rem;
     border-radius: 999px;
-    background: rgb(44 12 25 / 0.8);
-    color: var(--marfil);
+    background: rgb(20 17 19 / 0.78);
+    color: var(--blanco);
     font-size: 0.9rem;
     white-space: nowrap;
   }
@@ -101,20 +101,20 @@ input[type='file']:focus-visible + * {
   outline: none;
 }
 .columna-foto:has(input[type='file']:focus-visible) .selector-foto {
-  outline: 2px solid var(--vino);
+  outline: 2px solid var(--tinta);
   outline-offset: 3px;
 }
 
 .elige {
   font-weight: 500;
-  color: var(--vino);
+  color: var(--tinta);
 }
 
 .foto-actual {
   margin: 0;
   overflow: hidden;
-  border-radius: 8px;
-  background: var(--marfil-2);
+  border-radius: 18px;
+  background: var(--rosa-tenue);
 
   img {
     width: 100%;
@@ -127,7 +127,7 @@ input[type='file']:focus-visible + * {
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  color: var(--vino);
+  color: var(--tinta);
 }
 
 .columna-datos {
@@ -150,7 +150,7 @@ select {
   width: 100%;
   min-height: 48px;
   padding: 0.6rem 0.9rem;
-  border: 1px solid var(--linea);
+  border: 1px solid var(--borde-campo);
   border-radius: var(--radio);
   background: #fff;
   font: inherit;
@@ -158,7 +158,7 @@ select {
   color: inherit;
 
   &[aria-invalid='true'] {
-    border-color: var(--vino);
+    border-color: var(--error);
   }
 }
 
@@ -180,7 +180,7 @@ textarea {
 .error-campo {
   font-size: 0.9rem;
   font-weight: 500;
-  color: var(--vino);
+  color: var(--error);
 }
 
 .opciones {
@@ -205,7 +205,7 @@ textarea {
     width: 22px;
     height: 22px;
     margin: 0.1rem 0 0;
-    accent-color: var(--vino);
+    accent-color: var(--tinta);
   }
 
   strong {
@@ -217,7 +217,7 @@ textarea {
 .error {
   min-height: 1.5em;
   font-weight: 500;
-  color: var(--vino);
+  color: var(--error);
 
   &:focus {
     outline: none;
@@ -245,7 +245,7 @@ textarea {
   padding: 0 0.25rem;
   border: 0;
   background: none;
-  color: var(--vino);
+  color: var(--error);
   font-size: 0.95rem;
   text-decoration: underline;
   cursor: pointer;

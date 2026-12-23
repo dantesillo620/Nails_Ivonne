@@ -25,9 +25,14 @@
     </a>
   </header>
 
-  <p class="aviso" [class.es-error]="aviso()?.error" role="status" aria-live="polite">
-    {{ aviso()?.texto }}
-  </p>
+  <!-- Con [textContent] queda de verdad vacío (sin espacios) cuando no hay mensaje -->
+  <p
+    class="aviso"
+    [class.es-error]="aviso()?.error"
+    role="status"
+    aria-live="polite"
+    [textContent]="aviso()?.texto ?? ''"
+  ></p>
 
   @if (error()) {
     <div class="estado-error" role="alert">

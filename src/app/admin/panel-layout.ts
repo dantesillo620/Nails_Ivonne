@@ -21,8 +21,13 @@ import { SesionService } from './sesion.service';
     <div class="panel">
       <header class="barra">
         <a routerLink="/admin" class="marca">
-          <img src="/brand/isotipo-nails-ivonne.svg" alt="" width="22" height="29" />
-          <span>Nails Ivonne <span class="sub">Panel</span></span>
+          <img
+            src="/brand/logo-nails-by-ivonne-corto.svg"
+            alt="Nails by Ivonne"
+            width="790"
+            height="434"
+          />
+          <span class="sub">Panel</span>
         </a>
         @if (sesion.usuario(); as u) {
           <nav class="acciones" aria-label="Panel">
@@ -62,7 +67,7 @@ import { SesionService } from './sesion.service';
   styles: `
     .panel {
       min-height: 100dvh;
-      background: var(--marfil);
+      background: var(--blanco);
     }
     .barra {
       position: sticky;
@@ -76,29 +81,28 @@ import { SesionService } from './sesion.service';
       padding: 0.5rem max(1rem, env(safe-area-inset-left)) 0.5rem
         max(1rem, env(safe-area-inset-right));
       padding-top: max(0.5rem, env(safe-area-inset-top));
-      background: var(--ciruela);
-      color: var(--marfil);
+      background: var(--blanco);
+      border-bottom: 1px solid var(--linea);
     }
     .marca {
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.7rem;
       min-height: 44px;
-      font-family: var(--font-display);
-      font-size: 1.35rem;
       text-decoration: none;
     }
     .marca img {
-      filter: brightness(0) invert(1);
-      opacity: 0.9;
+      width: auto;
+      height: 42px;
     }
     .sub {
-      font-family: var(--font-sans);
-      font-size: 0.7rem;
-      letter-spacing: 0.2em;
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      background: var(--rosa);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
-      color: var(--dorado-claro);
-      margin-left: 0.3rem;
     }
     .acciones {
       display: flex;
@@ -119,7 +123,7 @@ import { SesionService } from './sesion.service';
       cursor: pointer;
     }
     .acciones button {
-      border: 1px solid color-mix(in srgb, var(--marfil) 35%, transparent);
+      border: 1px solid color-mix(in srgb, var(--tinta) 45%, transparent);
     }
     .pestanas {
       position: sticky;
@@ -129,7 +133,7 @@ import { SesionService } from './sesion.service';
       justify-content: center;
       gap: 0.25rem;
       padding: 0.4rem 1rem;
-      background: var(--marfil);
+      background: var(--blanco);
       border-bottom: 1px solid var(--linea);
     }
     .pestanas a {
@@ -143,26 +147,23 @@ import { SesionService } from './sesion.service';
       color: var(--tinta-suave);
     }
     .pestanas a.activa {
-      background: var(--ciruela);
-      color: var(--marfil);
+      background: var(--tinta);
+      color: var(--blanco);
     }
     .contador {
       min-width: 1.4rem;
       padding: 0 0.4rem;
       border-radius: 999px;
-      background: var(--dorado);
-      color: var(--ciruela-2);
+      background: var(--rosa);
+      color: var(--tinta);
       font-size: 0.8rem;
-      font-weight: 600;
+      font-weight: 700;
       text-align: center;
     }
     .contenido {
       max-width: 960px;
       margin-inline: auto;
       padding: 1.5rem 1rem calc(3rem + env(safe-area-inset-bottom));
-    }
-    :focus-visible {
-      outline-color: var(--dorado-claro);
     }
   `,
 })
@@ -187,15 +188,15 @@ export default class PanelLayout {
 
   /**
    * Dentro del panel, "Agregar a pantalla de inicio" instala la app del panel (abre en la
-   * agenda, ícono ciruela) y no la del sitio. Al salir del panel se deja todo como estaba.
+   * agenda, ícono rosa) y no la del sitio. Al salir del panel se deja todo como estaba.
    */
   private usarAppDelPanel(): void {
     const head = inject(DOCUMENT).head;
     const cambios: [Element | null, string, string][] = [
       [head.querySelector('link[rel="manifest"]'), 'href', '/panel.webmanifest'],
-      [head.querySelector('link[rel="apple-touch-icon"]'), 'href', '/brand/app/panel-180.png'],
+      [head.querySelector('link[rel="apple-touch-icon"]'), 'href', '/brand/app/panel-nb-180.png'],
       [head.querySelector('meta[name="apple-mobile-web-app-title"]'), 'content', 'Panel Ivonne'],
-      [head.querySelector('meta[name="theme-color"]'), 'content', '#3e1224'],
+      [head.querySelector('meta[name="theme-color"]'), 'content', '#ffffff'],
     ];
     const antes = cambios.map(([el, attr]) => el?.getAttribute(attr) ?? null);
     for (const [el, attr, valor] of cambios) el?.setAttribute(attr, valor);

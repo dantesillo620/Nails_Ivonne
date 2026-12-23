@@ -40,6 +40,21 @@ export function instagramUrl(): string | null {
   return user ? `https://www.instagram.com/${user}/` : null;
 }
 
+/** Usuario de TikTok normalizado (sin @ ni URL) o null. */
+export function tiktokUsuario(): string | null {
+  const user = SITE.contacto.tiktok
+    .trim()
+    .replace(/^https?:\/\/(www\.)?tiktok\.com\//i, '')
+    .replace(/^@/, '')
+    .replace(/[/?].*$/, '');
+  return /^[A-Za-z0-9._]{2,24}$/.test(user) ? user : null;
+}
+
+export function tiktokUrl(): string | null {
+  const user = tiktokUsuario();
+  return user ? `https://www.tiktok.com/@${user}` : null;
+}
+
 /** Líneas de dirección no vacías, listas para mostrarse. */
 export function direccionLineas(): string[] {
   const d = SITE.contacto.direccion;

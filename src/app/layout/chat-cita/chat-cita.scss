@@ -10,9 +10,9 @@
   padding: 0;
   border: 0;
   border-radius: 22px 22px 0 0;
-  background: var(--marfil);
+  background: var(--blanco);
   color: var(--tinta);
-  box-shadow: 0 -12px 40px rgb(44 12 25 / 0.25);
+  box-shadow: 0 -12px 40px rgb(20 17 19 / 0.22);
   overflow: hidden;
 
   &[open] {
@@ -20,7 +20,7 @@
   }
 
   &::backdrop {
-    background: rgb(44 12 25 / 0.45);
+    background: rgb(20 17 19 / 0.45);
     animation: aparecer 240ms ease;
   }
 
@@ -29,10 +29,10 @@
     width: 390px;
     height: min(640px, calc(100dvh - 3rem));
     border-radius: 22px;
-    box-shadow: 0 24px 60px rgb(44 12 25 / 0.3);
+    box-shadow: 0 24px 60px rgb(20 17 19 / 0.28);
 
     &::backdrop {
-      background: rgb(44 12 25 / 0.2);
+      background: rgb(20 17 19 / 0.18);
     }
   }
 }
@@ -63,31 +63,29 @@
   display: flex;
   align-items: center;
   gap: 0.8rem;
-  padding: 1rem 0.75rem 1rem 1rem;
+  padding: 0.85rem 0.75rem 0.85rem 1rem;
   overflow: hidden;
-  /* Brillo vino sobre ciruela, como la sección de la agenda. */
-  background:
-    radial-gradient(120% 140% at 0% 0%, rgb(107 31 58 / 0.9), transparent 60%), var(--ciruela);
-  color: var(--marfil);
+  background: var(--rosa-logo);
+  color: var(--tinta);
 
-  > * {
+  > :not(.letras) {
     position: relative;
     z-index: 1;
   }
 }
 
-/* Silueta de uña en filete dorado, como en la portada. */
-.filete {
+/* NB del logo en blanco, asomándose por detrás */
+.letras {
   position: absolute;
   z-index: 0;
-  right: 3.2rem;
-  top: -1.4rem;
-  width: 4.6rem;
-  fill: none;
-  stroke: var(--dorado);
-  stroke-width: 1.4;
-  opacity: 0.55;
-  transform: rotate(18deg);
+  right: 2.6rem;
+  top: 50%;
+  width: 10.5rem;
+  aspect-ratio: 790 / 434;
+  background: var(--blanco);
+  mask: url('/brand/monograma-nb.svg') center / contain no-repeat;
+  opacity: 0.6;
+  translate: 0 -50%;
 }
 
 .marca {
@@ -95,33 +93,17 @@
   min-width: 0;
 
   h2 {
-    font-family: var(--font-display);
-    font-size: 1.32rem;
+    font-size: 1.12rem;
+    line-height: 1.1;
     white-space: nowrap;
-    font-weight: 500;
-    line-height: 1.05;
 
     em {
-      font-style: italic;
-      color: var(--rosa);
+      font-family: var(--font-firma);
+      font-size: 1.6em;
+      font-style: normal;
+      line-height: 0.8;
+      letter-spacing: 0;
     }
-  }
-}
-
-.sobre {
-  display: flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.62rem;
-  font-weight: 500;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--dorado-claro);
-
-  svg {
-    width: 9px;
-    height: 9px;
-    fill: var(--dorado-claro);
   }
 }
 
@@ -129,43 +111,38 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  margin-top: 0.2rem;
+  margin-top: 0.3rem;
   font-size: 0.78rem;
-  color: rgb(250 246 240 / 0.72);
+  color: var(--tinta-suave);
 }
 
 .punto {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #7fd39a;
-  box-shadow: 0 0 0 0 rgb(127 211 154 / 0.6);
+  background: #3d9c62;
+  box-shadow: 0 0 0 0 rgb(61 156 98 / 0.55);
   animation: latido 2.4s ease-out infinite;
 }
 
 @keyframes latido {
   70%,
   100% {
-    box-shadow: 0 0 0 6px rgb(127 211 154 / 0);
+    box-shadow: 0 0 0 6px rgb(61 156 98 / 0);
   }
 }
 
+/* El logo redondo, igual que su foto de perfil en Instagram */
 .avatar {
-  display: grid;
-  place-items: center;
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
-  background: var(--vino);
-  /* Anillo dorado de la marca. */
-  box-shadow:
-    0 0 0 1.5px var(--dorado-claro),
-    0 0 0 5px rgb(217 185 138 / 0.18);
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 0.65);
 
   img {
-    width: 22px;
-    height: auto;
+    width: 100%;
+    height: 100%;
   }
 }
 
@@ -190,11 +167,12 @@
   }
 
   &:hover {
-    background: rgb(250 246 240 / 0.12);
+    background: rgb(255 255 255 / 0.6);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--dorado-claro);
+    outline: 2px solid var(--tinta);
+    outline-offset: -2px;
   }
 }
 
@@ -205,12 +183,11 @@
   flex-direction: column;
   gap: 0.5rem;
   padding: 1rem 1rem 1rem 2.9rem;
-  /* Marca de agua con el isotipo. */
-  /* Marca de agua con el isotipo, muy tenue (el velo marfil la apaga). */
+  /* Marca de agua con el NB, muy tenue (el velo blanco la apaga). */
   background:
-    linear-gradient(rgb(250 246 240 / 0.94), rgb(250 246 240 / 0.94)),
-    url('/brand/isotipo-nails-ivonne.svg') no-repeat center 55% / 130px auto,
-    var(--marfil);
+    linear-gradient(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.55)),
+    url('/brand/monograma-nb.svg') no-repeat center 55% / 220px auto,
+    var(--blanco);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -221,27 +198,27 @@
   max-width: 85%;
   padding: 0.65rem 0.9rem;
   border-radius: 18px 18px 18px 6px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(44 12 25 / 0.08);
-  font-size: 0.95rem;
-  line-height: 1.4;
+  background: var(--rosa-claro);
+  font-size: 0.92rem;
+  line-height: 1.5;
   animation: entrar 260ms var(--ease-out);
 
   &.yo {
     align-self: flex-end;
     border-radius: 18px 18px 6px 18px;
-    background: linear-gradient(160deg, #7d2747, var(--vino));
-    color: var(--marfil);
+    background: var(--tinta);
+    color: var(--blanco);
   }
 
   &.exito {
-    border: 1px solid var(--dorado-claro);
-    background: linear-gradient(160deg, #fff, var(--rosa-claro));
+    border: 1px solid var(--rosa);
+    background: linear-gradient(160deg, var(--blanco), var(--rosa-claro));
   }
 
   &.error {
-    background: #fbeaea;
-    color: #7a1d1d;
+    border: 1px solid color-mix(in srgb, var(--error) 35%, transparent);
+    background: var(--blanco);
+    color: var(--error);
   }
 }
 
@@ -252,23 +229,13 @@
   }
 }
 
-/* Isotipo pequeño junto al último mensaje de cada grupo. */
+/* NB pequeño junto al último mensaje de cada grupo. */
 .mini {
   position: absolute;
   left: -2.15rem;
   bottom: 0;
-  display: grid;
-  place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 50%;
-  background: var(--vino);
-  box-shadow: 0 0 0 1px var(--dorado-claro);
-
-  img {
-    width: 12px;
-    height: auto;
-  }
 }
 
 /* Cita apartada: destellos dorados que salen de la burbuja. */
@@ -329,7 +296,7 @@
   gap: 0.35rem;
   margin: 0.6rem 0 0.1rem;
   padding-top: 0.6rem;
-  border-top: 1px solid var(--linea);
+  border-top: 1px solid var(--rosa);
 
   div {
     display: grid;
@@ -357,7 +324,7 @@
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: var(--dorado);
+    background: var(--tinta-suave);
     animation: punto 1s infinite ease-in-out;
 
     &:nth-child(2) {

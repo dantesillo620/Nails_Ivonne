@@ -5,7 +5,7 @@
 }
 
 .titulo-seccion {
-  font-size: clamp(2rem, 1.5rem + 2.2vw, 3rem);
+  font-size: clamp(1.7rem, 1.25rem + 1.9vw, 2.5rem);
 }
 
 .inicio {
@@ -37,7 +37,7 @@
   }
 
   &:has(:focus-visible) {
-    outline: 2px solid var(--vino);
+    outline: 2px solid var(--tinta);
     outline-offset: 3px;
   }
 }
@@ -52,10 +52,14 @@
 .aviso {
   max-width: 34rem;
   padding: 0.75rem 1rem;
-  border-radius: 10px;
+  border-radius: var(--radio);
   background: var(--rosa-claro);
-  color: var(--vino);
+  color: var(--tinta);
   font-size: 0.92rem;
+}
+
+.error {
+  color: var(--error);
 }
 
 .opciones-inicio {
@@ -66,7 +70,7 @@
 
 .trabajando {
   font-size: 0.92rem;
-  color: var(--vino);
+  color: var(--tinta);
 }
 
 .video-oculto {
@@ -88,7 +92,7 @@
 
 .marco.oscuro {
   position: relative;
-  background: var(--ciruela-2);
+  background: var(--negro);
 }
 
 .pista-vivo {
@@ -98,8 +102,8 @@
   translate: -50% 0;
   padding: 0.5rem 1rem;
   border-radius: 999px;
-  background: rgb(44 12 25 / 0.75);
-  color: var(--marfil);
+  background: rgb(20 17 19 / 0.75);
+  color: var(--blanco);
   font-size: 0.85rem;
   white-space: nowrap;
 }
@@ -133,8 +137,8 @@
   display: grid;
   place-items: center;
   padding: 0.5rem;
-  border-radius: 16px;
-  background: var(--marfil-2);
+  border-radius: 28px;
+  background: var(--rosa-claro);
 
   canvas {
     display: block;
@@ -142,7 +146,7 @@
     max-height: 72svh;
     width: auto;
     height: auto;
-    border-radius: 10px;
+    border-radius: 20px;
     cursor: grab;
     /* Sobre la foto se arrastran las uñas: sin pellizco ni doble toque, sí scroll */
     touch-action: pan-y;
@@ -166,7 +170,7 @@
 
 .ajustando {
   font-weight: 500;
-  color: var(--vino);
+  color: var(--tinta);
 }
 
 .dedos {
@@ -185,9 +189,9 @@
   }
 
   [aria-checked='true'] {
-    background: var(--vino);
-    border-color: var(--vino);
-    color: var(--marfil);
+    background: var(--tinta);
+    border-color: var(--tinta);
+    color: var(--blanco);
   }
 }
 
@@ -213,7 +217,7 @@
   input {
     width: 100%;
     min-height: 32px;
-    accent-color: var(--vino);
+    accent-color: var(--tinta);
   }
 }
 
@@ -235,7 +239,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--vino);
+  color: var(--tinta);
   text-decoration: underline;
   text-underline-offset: 0.3em;
   cursor: pointer;

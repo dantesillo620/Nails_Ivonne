@@ -3,6 +3,7 @@
 .ayuda {
   font-size: 0.9rem;
   color: var(--tinta-suave);
+  text-wrap: balance;
 }
 
 .dia::first-letter {
@@ -40,9 +41,9 @@ legend {
   cursor: pointer;
 
   &[aria-pressed='true'] {
-    border-color: var(--vino);
-    background: var(--vino);
-    color: var(--marfil);
+    border-color: var(--tinta);
+    background: var(--tinta);
+    color: var(--blanco);
   }
 
   &:disabled {

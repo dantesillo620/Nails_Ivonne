@@ -1,29 +1,76 @@
 /* ==========================================================================
-   Nails Ivonne · estilos globales
+   Nails by Ivonne · estilos globales
    Paleta, tipografía, botones y movimiento compartidos por todo el sitio.
+   Todo sale del logo de Ivonne: fondo blanco, "NB" en rosa pastel, la firma
+   negra escrita a mano y las pinceladas rosas de sus historias destacadas.
    ========================================================================== */
+
+/*
+ * Letras del sistema con las medidas de las nuestras: se ven solo mientras cargan las de la
+ * marca y ocupan lo mismo, así la página no brinca al cambiar. (Georgia y Arial están en
+ * iPhone, Mac y Windows; Noto Serif y Roboto, en Android.)
+ */
+@font-face {
+  font-family: 'Prata respaldo';
+  src: local('Georgia'), local('Noto Serif'), local('NotoSerif');
+  size-adjust: 108.7%;
+  ascent-override: 91.36%;
+  descent-override: 33.3%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Ms Madi respaldo';
+  src:
+    local('Georgia Italic'), local('Georgia-Italic'), local('Noto Serif Italic'),
+    local('NotoSerif-Italic');
+  size-adjust: 66.69%;
+  ascent-override: 134.96%;
+  descent-override: 62.98%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Poppins respaldo';
+  font-weight: 400 700;
+  src: local('Arial'), local('ArialMT'), local('Roboto');
+  size-adjust: 112.43%;
+  ascent-override: 93.39%;
+  descent-override: 31.13%;
+  line-gap-override: 8.89%;
+}
 
 :root {
   /* Paleta */
-  --marfil: #faf6f0; /* fondo principal */
-  --marfil-2: #f3ebe2; /* superficies */
-  --rosa: #e9c9c3; /* rosa empolvado */
-  --rosa-claro: #f4e2dd;
-  --nude: #dcbba6;
-  --vino: #6b1f3a; /* contraste y botones */
-  --vino-hover: #561730;
-  --ciruela: #3e1224; /* fondos oscuros */
-  --ciruela-2: #2c0c19;
-  --dorado: #b48a4e; /* solo detalles decorativos, no texto */
-  --dorado-claro: #d9b98a;
-  --tinta: #2b1a21; /* texto principal */
-  --tinta-suave: #66525a; /* texto secundario (contraste AA sobre marfil) */
-  --linea: #e6d8cf;
+  --blanco: #ffffff; /* fondo de la página y letras sobre negro */
+  --rosa-tenue: #fef3f6; /* superficies suaves y espera de las fotos */
+  --rosa-claro: #fde7ed; /* secciones y tarjetas rosas */
+  --rosa-logo: #fbdde6; /* las letras NB */
+  --rosa: #fac9d6; /* pinceladas y detalles; no para texto sobre blanco */
+  --tinta: #141113; /* letras, botones y lo elegido: el negro de la firma */
+  --tinta-hover: #3d3439;
+  --tinta-suave: #64555b; /* texto secundario (contraste AA sobre blanco y rosas) */
+  --negro: #0b090a; /* visor de fotos */
+  --linea: #f3dde3;
+  --borde-campo: #a3848f; /* contorno de los campos (3:1 sobre blanco) */
+  --dorado: #c69a4e; /* solo destellos, no texto */
+  --dorado-claro: #e6c48d;
+  --error: #b3123f;
+  --sombra: 94 44 62; /* para rgb(var(--sombra) / x): sombras con un toque rosa */
+  /* Detrás de las uñas en 3D y de sus miniaturas */
+  --fondo-unas: radial-gradient(
+    ellipse 75% 70% at 50% 45%,
+    #ffffff 0%,
+    var(--rosa-claro) 62%,
+    var(--rosa-logo) 100%
+  );
+  /* Las despega del fondo: sin ella, una punta blanca o un nude rosado se pierden */
+  --sombra-unas: drop-shadow(0 6px 8px rgb(var(--sombra) / 0.42));
 
-  /* Tipografía (máximo dos familias, autoalojadas) */
-  --font-display:
-    'Cormorant Garamond Variable', 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --font-sans: 'Jost Variable', 'Jost', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Tipografía (autoalojada). Poppins es la letra de "SALÓN DE UÑAS" en el logo. */
+  --font-display: 'Prata', 'Prata respaldo', Georgia, 'Times New Roman', serif;
+  --font-firma: 'Ms Madi', 'Ms Madi respaldo', 'Snell Roundhand', cursive;
+  --font-sans: 'Poppins', 'Poppins respaldo', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Espaciado y medidas */
   --gutter: clamp(1rem, 4vw, 3rem);
@@ -33,7 +80,7 @@
   --header-fijo: var(--header-h);
   /* Barra de regreso y pestañas del probador */
   --ruta-h: 56px;
-  --radio: 4px;
+  --radio: 14px;
 
   /* Movimiento */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -52,6 +99,8 @@ html {
   font-family: var(--font-sans);
   font-size: 100%;
   line-height: 1.65;
+  /* Prata y Ms Madi solo existen en un grosor: que el navegador no invente otros. */
+  font-synthesis: none;
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -115,9 +164,9 @@ html:has(dialog[open]) {
 
 body {
   margin: 0;
-  background: var(--marfil);
+  background: var(--blanco);
   color: var(--tinta);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   overflow-x: clip;
 }
 
@@ -135,8 +184,8 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 500;
-  line-height: 1.08;
+  font-weight: 400;
+  line-height: 1.16;
   letter-spacing: -0.01em;
   margin: 0;
   text-wrap: balance;
@@ -157,14 +206,14 @@ button {
 }
 
 :focus-visible {
-  outline: 2px solid var(--vino);
+  outline: 2px solid var(--tinta);
   outline-offset: 3px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 ::selection {
   background: var(--rosa);
-  color: var(--ciruela);
+  color: var(--tinta);
 }
 
 /* ---------- Utilidades ---------- */
@@ -192,32 +241,56 @@ button {
   padding-block: clamp(4.5rem, 10vw, 8.5rem);
 }
 
-/* Etiqueta pequeña sobre los títulos, con filete dorado */
+/* Etiqueta pequeña sobre los títulos: la letra del lema del logo y un toque de pincel */
 .etiqueta {
   display: inline-flex;
   align-items: center;
-  gap: 0.75rem;
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.22em;
+  gap: 0.7rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
   text-transform: uppercase;
-  color: var(--vino);
+  color: var(--tinta);
 
   &::before {
     content: '';
-    width: 2rem;
-    height: 1px;
-    background: var(--dorado);
+    flex: none;
+    width: 1.9rem;
+    height: 0.55rem;
+    border-radius: 3px 5px 4px 6px;
+    background: var(--rosa);
+    transform: skewX(-14deg);
   }
 }
 
 .titulo-seccion {
-  font-size: clamp(2.25rem, 1.5rem + 3vw, 3.75rem);
+  font-size: clamp(1.85rem, 1.3rem + 2.2vw, 2.9rem);
   margin-top: 1rem;
+}
 
-  em {
-    font-style: italic;
-    color: var(--vino);
+/*
+ * Palabras escritas a mano, como la firma del logo, sobre una pincelada rosa.
+ * Es un <em>: lo que resalta dentro de un título.
+ */
+.titulo-seccion em,
+.a-mano {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  padding-inline: 0.1em 0.16em;
+  font-family: var(--font-firma);
+  font-size: 1.5em;
+  font-style: normal;
+  line-height: 0.92;
+  letter-spacing: 0;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 40% -2% 6%;
+    z-index: -1;
+    background: url('/brand/pincelada.svg') center / 100% 100% no-repeat;
   }
 }
 
@@ -239,10 +312,10 @@ button {
   border: 1px solid transparent;
   border-radius: 999px;
   font-family: var(--font-sans);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
   text-decoration: none;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -264,28 +337,29 @@ button {
 }
 
 .btn-primario {
-  background: var(--vino);
-  color: var(--marfil);
+  background: var(--tinta);
+  color: var(--blanco);
 }
 
 .btn-secundario {
   background: transparent;
-  border-color: color-mix(in srgb, var(--vino) 45%, transparent);
-  color: var(--vino);
+  border-color: color-mix(in srgb, var(--tinta) 55%, transparent);
+  color: var(--tinta);
 }
 
+/* Botón principal sobre fondo negro (visor de fotos) */
 .btn-claro {
-  background: var(--marfil);
-  color: var(--vino);
+  background: var(--blanco);
+  color: var(--tinta);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .btn-primario:hover {
-    background: var(--vino-hover);
+    background: var(--tinta-hover);
   }
   .btn-secundario:hover {
-    border-color: var(--vino);
-    background: color-mix(in srgb, var(--rosa) 35%, transparent);
+    border-color: var(--tinta);
+    background: color-mix(in srgb, var(--rosa) 45%, transparent);
   }
   .btn-claro:hover {
     background: var(--rosa-claro);
@@ -299,9 +373,10 @@ button {
   gap: 0.5rem;
   min-height: 44px;
   font-weight: 500;
-  color: var(--vino);
+  color: var(--tinta);
   text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--vino) 30%, transparent);
+  text-decoration-color: var(--rosa);
+  text-decoration-thickness: 2px;
   text-underline-offset: 0.35em;
   transition: text-decoration-color 200ms ease;
 
@@ -314,7 +389,7 @@ button {
 
 @media (hover: hover) and (pointer: fine) {
   .enlace-flecha:hover {
-    text-decoration-color: var(--vino);
+    text-decoration-color: var(--tinta);
 
     svg {
       transform: translateX(3px);
@@ -395,24 +470,23 @@ app-site-header {
   }
 }
 
-/* El filete dorado de las etiquetas se dibuja al aparecer. */
+/* Las pinceladas se pintan al aparecer: la de la etiqueta y la de las palabras a mano. */
 [data-reveal='visible'] .etiqueta::before,
 [data-reveal='visible'] .etiqueta::after {
-  animation: dibujar-filete 900ms var(--ease-out) 250ms backwards;
+  animation: pintar 600ms var(--ease-out) 250ms backwards;
 }
 
-@keyframes dibujar-filete {
+[data-reveal='visible'] em::before {
+  animation: pintar 900ms var(--ease-in-out) 350ms backwards;
+}
+
+@keyframes pintar {
   from {
-    transform: scaleX(0);
+    clip-path: inset(0 100% 0 0);
   }
-}
-
-.etiqueta::before {
-  transform-origin: right;
-}
-
-.etiqueta::after {
-  transform-origin: left;
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }
 
 /* Brillo que cruza los botones principales al pasar el mouse. */
@@ -446,7 +520,8 @@ app-site-header {
 @media (prefers-reduced-motion: reduce) {
   [data-reveal='visible'].escalonado > *,
   [data-reveal='visible'] .etiqueta::before,
-  [data-reveal='visible'] .etiqueta::after {
+  [data-reveal='visible'] .etiqueta::after,
+  [data-reveal='visible'] em::before {
     animation: none;
   }
 }

@@ -1,6 +1,6 @@
-# Nails Ivonne
+# Nails by Ivonne
 
-Sitio web de Nails Ivonne hecho con Angular 22 y **prerenderizado (SSG)**: la página se
+Sitio web de Nails by Ivonne (salón de uñas en Guadalajara) hecho con Angular 22 y **prerenderizado (SSG)**: la página se
 genera como HTML estático con su SEO incluido.
 
 Está publicado en **https://nails-ivonne.vercel.app** (Vercel, plan gratis). La API son funciones
@@ -22,7 +22,7 @@ de Vercel en TypeScript ([`api/`](api/)) con una base **Postgres en Neon** y las
 | `npx ng test` | Pruebas del sitio |
 | `npm run test:api` | Pruebas de la API (con un Postgres en memoria) |
 | `npm run db -- <acción>` | Administra la base de producción (ver [Base de datos](#base-de-datos)) |
-| `npm run iconos` | Vuelve a generar los íconos de las apps instalables desde `public/brand/app/*.svg` (macOS) |
+| `npm run iconos` | Vuelve a generar los íconos (apps, iPhone, pestaña) y la imagen para compartir desde los SVG de `public/brand` |
 | `npm run fotos -- "<archivo>" ni-37` | Genera las copias WebP y la vista previa JPEG de una foto nueva (macOS) |
 
 ## Datos del negocio y textos
@@ -31,7 +31,7 @@ Todo está en **`src/app/core/site.config.ts`**:
 
 - `contacto.whatsapp`: número internacional, solo dígitos (EE. UU.: `1` + 10 dígitos; México: `52` + 10 dígitos).
   Mientras esté vacío no se muestra ningún enlace de WhatsApp.
-- `contacto.instagram`: usuario sin `@`.
+- `contacto.instagram` y `contacto.tiktok`: usuario sin `@`.
 - `contacto.direccion`, `contacto.mapsUrl`, `contacto.horarios`: se muestran solo si se llenan.
 - `agenda`: zona horaria del estudio (`America/Mexico_City`, Guadalajara), horas de inicio de
   cita por día (`0` domingo … `6` sábado; un día sin horas no se atiende), semanas visibles y
@@ -126,9 +126,9 @@ Los cambios se ven en el sitio al recargar, sin compilar.
 El sitio compilado es una **PWA** (service worker de Angular, `ngsw-config.json`). Con
 `npm start` no hay service worker: se prueba con `npm run build` y un servidor.
 
-- **Dos apps.** Desde el sitio se instala *Nails Ivonne* (`manifest.webmanifest`, abre la
+- **Dos apps.** Desde el sitio se instala *Nails by Ivonne* (`manifest.webmanifest`, abre la
   página). Dentro de `/admin`, el panel cambia el manifest, el ícono de iPhone y el color, así
-  que desde ahí se instala *Panel Ivonne* (`panel.webmanifest`, abre en la agenda, ícono ciruela).
+  que desde ahí se instala *Panel Ivonne* (`panel.webmanifest`, abre en la agenda, ícono rosa).
   En Chrome, Edge y Android el panel muestra un botón **Instalar** en *Avisos*. En iPhone se instala
   desde Safari: *Compartir → Agregar a inicio*.
 - **Sin internet** se siguen viendo las páginas visitadas y el catálogo guardado. Las navegaciones
@@ -156,19 +156,32 @@ El sitio compilado es una **PWA** (service worker de Angular, `ngsw-config.json`
 
 ## Identidad visual
 
+Es la de su Instagram y TikTok (**@nails_byivonne**): las letras **NB** en rosa pastel, la firma
+**Ivonne Rincon** a mano encima y "SALÓN DE UÑAS" abajo; pinceladas rosas y destellos negros como
+en las portadas de sus historias. Los destellos dorados que flotan son del sitio.
+
+Instagram solo entrega el logo en 150 px, así que está **redibujado en vectores** a partir de esa
+imagen. Si Ivonne tiene el archivo original, se puede poner en su lugar con los mismos nombres.
 En `public/brand/`, en SVG con las letras convertidas a trazos (no dependen de fuentes instaladas):
 
 | Archivo | Uso |
 |---|---|
-| `logo-nails-ivonne.svg` | Logo principal, fondos claros |
-| `logo-nails-ivonne-claro.svg` | Logo para fondos oscuros |
-| `isotipo-nails-ivonne.svg` / `-claro.svg` | Monograma NI en silueta de uña |
-| `favicon.svg`, `apple-touch-icon.png`, `/favicon.ico` | Iconos del sitio |
-| `og-nails-ivonne.jpg` | Imagen para compartir en redes (1200×630) |
+| `logo-nails-by-ivonne.svg` | Logo completo, sobre blanco |
+| `logo-nails-by-ivonne-corto.svg` | Sin "SALÓN DE UÑAS": encabezado y panel, donde va chico |
+| `logo-nails-by-ivonne-rosa.svg` | Con las letras NB en blanco, para fondos rosas |
+| `monograma-nb.svg` | Solo las letras NB (de fondo en la portada y en el chat) |
+| `avatar-logo.svg`, `avatar-nb.svg` | Redondos, para el chat |
+| `pincelada.svg`, `mancha.svg` | Una pasada de pincel (detrás de las palabras a mano) y un bloque |
+| `favicon.svg`, `apple-touch-icon.png`, `/favicon.ico` | Íconos del sitio |
+| `og-nails-by-ivonne.jpg` | Imagen para compartir en redes (1200×630) |
 
-Tipografías (licencia OFL, autoalojadas con Fontsource): **Cormorant Garamond** para títulos
-y **Jost** para textos. Colores en `src/styles.scss` (`--marfil`, `--rosa`, `--nude`, `--vino`,
-`--ciruela`, `--dorado`).
+La firma que "se escribe sola" en la portada es el componente `src/app/shared/firma.ts`.
+
+Tipografías (licencia OFL, autoalojadas con Fontsource): **Prata** para títulos, **Ms Madi** para las
+palabras escritas a mano (`<em>` en los títulos de sección o la clase `a-mano`) y **Poppins** para
+textos (400, 500 y 700, la de "SALÓN DE UÑAS"). Colores en `src/styles.scss`: `--rosa-tenue`,
+`--rosa-claro`, `--rosa-logo`, `--rosa`, `--tinta` (casi negro), `--dorado` (solo adorno: no tiene
+contraste para texto) y `--error`.
 
 ## Estructura
 

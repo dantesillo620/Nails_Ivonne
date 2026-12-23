@@ -10,21 +10,13 @@
   <div class="ventana">
     <header class="cabeza">
       <span class="avatar" aria-hidden="true">
-        <img src="/brand/isotipo-nails-ivonne-claro.svg" alt="" width="30" height="40" />
+        <img src="/brand/avatar-logo.svg" alt="" width="52" height="52" />
       </span>
       <div class="marca">
-        <p class="sobre" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path [attr.d]="destello" /></svg>
-          Nails
-        </p>
         <h2 id="chat-titulo">Agenda con <em>Ivonne</em></h2>
         <p class="estado"><span class="punto" aria-hidden="true"></span> Responde al instante</p>
       </div>
-      <svg class="filete" viewBox="0 0 100 132" aria-hidden="true">
-        <path
-          d="M50 4C63.44 8.96 92 36.24 92 68.48L92 86C92 112.88 75.2 128 50 128C24.8 128 8 112.88 8 86L8 68.48C8 36.24 36.56 8.96 50 4Z"
-        />
-      </svg>
+      <span class="letras" aria-hidden="true"></span>
       <button type="button" class="cerrar" (click)="cerrar()" aria-label="Cerrar el chat">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
       </button>
@@ -41,7 +33,7 @@
         >
           @if (conAvatar(i)) {
             <span class="mini" aria-hidden="true">
-              <img src="/brand/isotipo-nails-ivonne-claro.svg" alt="" width="14" height="19" />
+              <img src="/brand/avatar-nb.svg" alt="" width="28" height="28" />
             </span>
           }
           @if (m.exito) {

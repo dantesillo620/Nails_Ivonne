@@ -41,7 +41,6 @@
     </div>
 
     <a class="vitrina" routerLink="/disena" appReveal aria-label="Diseñar mis uñas">
-      <span class="brillo" aria-hidden="true"></span>
       @for (img of imagenes(); track img.id; let i = $index) {
         <img [src]="img.src" alt="" width="720" height="440" [class.visible]="i === actual()" />
       }

@@ -59,7 +59,8 @@ export function montar(
     alpha: true,
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Al doble también en pantallas normales: la orilla de las uñas sale limpia.
+  renderer.setPixelRatio(2);
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
 
@@ -257,7 +258,12 @@ export function montar(
       const copia = document.createElement('canvas');
       copia.width = ancho;
       copia.height = alto;
-      copia.getContext('2d')!.drawImage(canvas, 0, 0, ancho, alto);
+      const ctx = copia.getContext('2d')!;
+      // La misma sombra que tienen en pantalla (--sombra-unas), para que se vean sobre claro.
+      ctx.shadowColor = 'rgb(94 44 62 / 0.42)';
+      ctx.shadowBlur = ancho * 0.028;
+      ctx.shadowOffsetY = ancho * 0.012;
+      ctx.drawImage(canvas, 0, 0, ancho, alto);
       const webp = copia.toDataURL('image/webp', 0.86);
       // Safari antiguo no sabe hacer WebP y devuelve PNG; así está bien.
       return webp;

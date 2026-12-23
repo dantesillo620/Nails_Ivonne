@@ -16,7 +16,7 @@ export const routes: Routes = [
     data: {
       seo: {
         description:
-          'Nails Ivonne: diseños de uñas con detalle, desde un nude impecable hasta arte, brillo y dorado. Explora el catálogo de trabajos reales y consulta tu cita.',
+          'Nails by Ivonne, salón de uñas en Guadalajara: desde un nude impecable hasta arte, brillo y dorado. Mira el catálogo de trabajos reales y agenda tu cita.',
       } satisfies SeoData,
     },
   },
@@ -29,7 +29,7 @@ export const routes: Routes = [
     data: {
       seo: {
         description:
-          'Arma tu diseño de uñas en 3D: forma, colores, estilo, uñas de acento y pedrería. Pruébalo en tu mano con la cámara y agenda tu cita con Nails Ivonne.',
+          'Arma tu diseño de uñas en 3D: forma, colores, estilo, uñas de acento y pedrería. Pruébalo en tu mano con la cámara y agenda tu cita con Nails by Ivonne.',
       } satisfies SeoData,
     },
   },

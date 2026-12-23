@@ -26,7 +26,7 @@ const seo: ResolveFn<SeoData> = (route) => {
   const t = inject(CatalogoService).buscar(route.paramMap.get('id'))!;
   const img = imagenCompartir(t);
   return {
-    description: `${t.alt} Diseño ${t.id} de Nails Ivonne: elígelo y agenda tu cita por WhatsApp.`,
+    description: `${t.alt} Diseño ${t.id} de Nails by Ivonne: elígelo y agenda tu cita por WhatsApp.`,
     image: img.src,
     imageWidth: img.width,
     imageHeight: img.height,

@@ -10,7 +10,7 @@
   gap: 0.25rem;
   min-height: 44px;
   margin: -0.75rem 0 0.5rem -0.35rem;
-  color: var(--vino);
+  color: var(--tinta);
   text-decoration: none;
 
   svg {
@@ -33,8 +33,7 @@
 }
 
 .marca-pendiente {
-  background: color-mix(in srgb, var(--dorado) 25%, transparent);
-  color: #6a4a1c;
+  background: var(--rosa);
 }
 
 .marca-confirmada {
@@ -43,13 +42,13 @@
 }
 
 .marca-cancelada {
-  background: var(--marfil-2);
+  background: var(--rosa-tenue);
   color: var(--tinta-suave);
 }
 
 h1 {
   margin-top: 0.4rem;
-  font-size: 2.25rem;
+  font-size: 1.8rem;
   overflow-wrap: anywhere;
 }
 
@@ -66,7 +65,7 @@ h1 {
 
   strong {
     font-weight: 500;
-    color: var(--vino);
+    color: var(--tinta);
   }
 }
 
@@ -81,12 +80,12 @@ h1 {
   padding: 0.6rem 0.9rem;
   border-radius: var(--radio);
   background: var(--rosa-claro);
-  color: var(--vino);
+  color: var(--tinta);
   font-weight: 500;
 
   &.es-error {
-    background: var(--vino);
-    color: var(--marfil);
+    background: var(--error);
+    color: var(--blanco);
   }
 }
 
@@ -109,7 +108,7 @@ h1 {
   padding: 0 0.5rem;
   border: 0;
   background: none;
-  color: var(--vino);
+  color: var(--tinta);
   font: inherit;
   text-decoration: underline;
   text-underline-offset: 0.25em;
@@ -159,15 +158,14 @@ h2 {
   }
 
   img {
-    background: var(--marfil-2);
+    background: var(--rosa-tenue);
   }
 }
 
 .tres-d {
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 50% 70%, #5a2038, var(--ciruela));
-  color: var(--marfil);
+  background: var(--fondo-unas);
   font-size: 1.5rem;
   font-weight: 500;
 }
@@ -189,6 +187,6 @@ h2 {
   justify-items: start;
   margin-top: 1rem;
   padding: 1.25rem;
-  border: 1px solid var(--vino);
+  border: 1px solid var(--error);
   border-radius: var(--radio);
 }

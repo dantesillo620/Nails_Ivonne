@@ -3,7 +3,7 @@
 }
 
 .titulo-seccion {
-  font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.4rem);
+  font-size: clamp(1.9rem, 1.35rem + 2.2vw, 2.9rem);
 }
 
 /*
@@ -32,7 +32,7 @@
 
 .titulo-armar {
   margin-top: clamp(1.75rem, 4vw, 2.75rem);
-  font-size: clamp(1.5rem, 1.3rem + 1vw, 2rem);
+  font-size: clamp(1.25rem, 1.1rem + 0.8vw, 1.6rem);
 }
 
 /* ---------- Vista 3D ---------- */
@@ -41,10 +41,7 @@
   position: relative;
   display: grid;
   overflow: hidden;
-  color: var(--marfil);
-  background:
-    radial-gradient(ellipse 70% 55% at 50% 42%, #5c2340 0%, transparent 70%),
-    linear-gradient(180deg, var(--ciruela) 0%, var(--ciruela-2) 100%);
+  background: var(--fondo-unas);
 
   @media (max-width: 979px) {
     z-index: 30;
@@ -61,7 +58,7 @@
     position: sticky;
     top: calc(var(--header-fijo) + var(--ruta-h) + 1rem);
     grid-row: 1 / 3;
-    border-radius: 20px;
+    border-radius: 28px;
   }
 }
 
@@ -73,6 +70,7 @@
     display: block;
     width: 100%;
     height: 100%;
+    filter: var(--sombra-unas);
     cursor: grab;
 
     &:active {
@@ -89,7 +87,7 @@
   grid-auto-columns: 1fr;
   height: var(--pasos-h);
   border-bottom: 1px solid var(--linea);
-  background: var(--marfil);
+  background: var(--blanco);
 
   @media (max-width: 979px) {
     z-index: 30;
@@ -109,17 +107,17 @@
     background: none;
     color: var(--tinta-suave);
     font-family: inherit;
-    font-size: clamp(0.78rem, 3.5vw, 0.95rem);
+    font-size: clamp(0.76rem, 3.3vw, 0.92rem);
     cursor: pointer;
 
     &[aria-current] {
-      border-color: var(--vino);
-      color: var(--vino);
+      border-color: var(--tinta);
+      color: var(--tinta);
       font-weight: 500;
     }
 
     &:focus-visible {
-      outline: 2px solid var(--vino);
+      outline: 2px solid var(--tinta);
       outline-offset: -3px;
     }
   }
@@ -132,7 +130,7 @@
   place-items: center;
   padding: 2rem;
   text-align: center;
-  color: var(--rosa-claro);
+  color: var(--tinta);
 }
 
 .pista {
@@ -142,10 +140,8 @@
 
   padding-bottom: 0.5rem;
   text-align: center;
-  font-size: 0.68rem;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: rgb(255 255 255 / 0.5);
+  font-size: 0.8rem;
+  color: var(--tinta-suave);
 }
 
 .en-mano {
@@ -157,9 +153,11 @@
   min-height: 44px;
   margin: 0.75rem 0 1.25rem;
   padding: 0.4rem 1.1rem;
-  border: 1px solid rgb(255 255 255 / 0.3);
+  border: 1px solid color-mix(in srgb, var(--tinta) 55%, transparent);
   border-radius: 999px;
+  background: rgb(255 255 255 / 0.6);
   font-size: 0.88rem;
+  font-weight: 500;
   text-decoration: none;
 
   @media (min-width: 980px) {
@@ -224,12 +222,12 @@ legend {
   }
 
   &.elegida {
-    border-color: var(--vino);
-    box-shadow: 0 0 0 1px var(--vino);
+    border-color: var(--tinta);
+    box-shadow: 0 0 0 1px var(--tinta);
   }
 
   &:has(:focus-visible) {
-    outline: 2px solid var(--vino);
+    outline: 2px solid var(--tinta);
     outline-offset: 2px;
   }
 }
@@ -237,7 +235,7 @@ legend {
 .formas {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: clamp(0.3rem, 1.5vw, 0.5rem);
 }
 
 .forma {
@@ -250,7 +248,7 @@ legend {
     height: 40px;
     margin-bottom: 0.35rem;
     fill: var(--rosa);
-    stroke: var(--vino);
+    stroke: var(--tinta);
     stroke-width: 0.8;
   }
 
@@ -259,8 +257,11 @@ legend {
   }
 
   @media (max-width: 520px) {
+    padding-inline: 0;
+
     .nombre {
-      font-size: 0.74rem;
+      /* "Cuadrada" y "Almendra" caben en su cuadro hasta en teléfonos de 320 px */
+      font-size: clamp(0.58rem, 2.85vw, 0.76rem);
     }
     .detalle {
       display: none;
@@ -298,13 +299,13 @@ legend {
   }
 
   label.elegida {
-    border-color: var(--vino);
-    box-shadow: 0 0 0 1px var(--vino);
-    color: var(--vino);
+    border-color: var(--tinta);
+    box-shadow: 0 0 0 1px var(--tinta);
+    color: var(--tinta);
   }
 
   label:has(:focus-visible) {
-    outline: 2px solid var(--vino);
+    outline: 2px solid var(--tinta);
     outline-offset: 2px;
   }
 }
@@ -332,11 +333,11 @@ legend {
   transition: border-color 200ms ease;
 
   &.elegida {
-    border-color: var(--vino);
+    border-color: var(--tinta);
   }
 
   &:has(:focus-visible) {
-    outline: 2px solid var(--vino);
+    outline: 2px solid var(--tinta);
     outline-offset: 2px;
   }
 }
@@ -371,7 +372,7 @@ legend {
   width: 24px;
   height: 44px;
   margin-bottom: 0.4rem;
-  filter: drop-shadow(0 1px 1.5px rgb(60 20 35 / 0.25));
+  filter: drop-shadow(0 1px 1.5px rgb(var(--sombra) / 0.3));
 }
 
 span.vista-estilo {
@@ -463,16 +464,16 @@ span.vista-estilo {
   }
 
   &[aria-pressed='true'] {
-    color: var(--vino);
+    color: var(--tinta);
     font-weight: 500;
 
     img {
-      border-color: var(--vino);
+      border-color: var(--tinta);
     }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--vino);
+    outline: 2px solid var(--tinta);
     outline-offset: 2px;
     border-radius: 12px;
   }
@@ -508,7 +509,7 @@ span.vista-estilo {
   padding: 0;
   border: 0;
   background: none;
-  color: var(--vino);
+  color: var(--tinta);
   text-decoration: underline;
   text-underline-offset: 0.3em;
   cursor: pointer;

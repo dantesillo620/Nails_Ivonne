@@ -28,7 +28,7 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     const logo = compiled.querySelector<HTMLImageElement>('app-site-header .marca img');
-    expect(logo?.getAttribute('src')).toBe('/brand/logo-nails-ivonne.svg');
-    expect(logo?.alt).toContain('Nails Ivonne');
+    expect(logo?.getAttribute('src')).toBe('/brand/logo-nails-by-ivonne-corto.svg');
+    expect(logo?.alt).toContain('Nails by Ivonne');
   });
 });

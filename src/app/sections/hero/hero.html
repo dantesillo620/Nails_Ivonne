@@ -2,10 +2,12 @@
   <app-fondo />
   <div class="contenedor rejilla">
     <div class="texto">
+      <!-- Las letras NB del logo, detrás del título -->
+      <span class="monograma" aria-hidden="true"></span>
       <p class="etiqueta entrada" style="--d: 0">{{ textos.etiqueta }}</p>
 
       <h1 id="hero-titulo" class="entrada" style="--d: 1">
-        {{ textos.titulo }} <em>{{ textos.tituloEnfasis }}</em>
+        {{ textos.titulo }} <em class="a-mano">{{ textos.tituloEnfasis }}</em>
       </h1>
 
       <p class="bajada entrada" style="--d: 2">{{ textos.texto }}</p>
@@ -13,7 +15,13 @@
       <div class="botones entrada" style="--d: 3">
         <a class="btn btn-primario" routerLink="/" fragment="catalogo">
           Explorar diseños
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
             <path d="M12 5v14M6 13l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </a>
@@ -24,12 +32,12 @@
     </div>
 
     <div class="composicion">
-      <!-- Detalle de marca: silueta de uña en filete dorado -->
-      <svg class="silueta" viewBox="0 0 100 132" aria-hidden="true">
-        <path
-          pathLength="1"
-          d="M50 4C63.44 8.96 92 36.24 92 68.48L92 86C92 112.88 75.2 128 50 128C24.8 128 8 112.88 8 86L8 68.48C8 36.24 36.56 8.96 50 4Z"
-        />
+      <!-- Pinceladas y destellos, como las portadas de sus historias destacadas -->
+      <img class="mancha" src="/brand/mancha.svg" alt="" width="600" height="474" />
+      <svg class="brillos" viewBox="0 0 100 120" aria-hidden="true">
+        <path d="M38 22c2 17 14 29 31 31-17 2-29 14-31 31-2-17-14-29-31-31 17-2 29-14 31-31z" />
+        <path d="M80 2c1 9 7 15 16 16-9 1-15 7-16 16-1-9-7-15-16-16 9-1 15-7 16-16z" />
+        <path d="M84 86c1 7 6 12 13 13-7 1-12 6-13 13-1-7-6-12-13-13 7-1 12-6 13-13z" />
       </svg>
 
       <figure class="principal">
@@ -49,10 +57,10 @@
         />
       </figure>
 
-      <p class="firma" aria-hidden="true">
-        <span>Trabajo real</span>
-        <em>{{ portada().principal.titulo }}</em>
-      </p>
+      <div class="credito" aria-hidden="true">
+        <span>Trabajo real de</span>
+        <app-firma />
+      </div>
     </div>
   </div>
 </section>
